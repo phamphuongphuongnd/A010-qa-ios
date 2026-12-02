@@ -9,7 +9,6 @@ name: 14_backup_folder
     element:
       id: "more-backup"
     timeout: 10000
-    centerElement: true
 - tapOn:
     id: "more-backup"
 - extendedWaitUntil:
@@ -28,7 +27,11 @@ name: 14_backup_folder
 - tapOn:
     id: "pw-2"
 - inputText: "qa-backup-pass-1"
-- tapOn: "Set a backup password"
+# The keyboard half-covers the footer button on a small iPhone: scroll the sheet up, then tap.
+- swipe:
+    start: "50%,45%"
+    end: "50%,20%"
+    duration: 300
 - takeScreenshot: ${LANE}_14b_password
 - tapOn:
     id: "pw-set"
@@ -69,7 +72,6 @@ name: 14_backup_folder
     element:
       id: "more-backup"
     timeout: 10000
-    centerElement: true
 - tapOn:
     id: "more-backup"
 - tapOn:

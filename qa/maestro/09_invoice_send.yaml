@@ -16,17 +16,15 @@ name: 09_invoice_send
     element:
       text: '.*\$978\.00.*'
     timeout: 15000
-    centerElement: true
 - tapOn: '.*\$978\.00.*'
 - extendedWaitUntil:
-    visible: "Review & send"
+    visible: "Lines"
     timeout: 10000
 - takeScreenshot: ${LANE}_09b_s12_top
 - scrollUntilVisible:
     element:
       text: "Explanation of charges"
     timeout: 15000
-    centerElement: true
 - takeScreenshot: ${LANE}_09c_s12_lines
 - scrollUntilVisible:
     element:

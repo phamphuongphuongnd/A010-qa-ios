@@ -8,7 +8,6 @@ name: 13_reminders
     element:
       text: "Reminders & holidays"
     timeout: 10000
-    centerElement: true
 - tapOn: "Reminders & holidays"
 - extendedWaitUntil:
     visible: "Invoice period ended"
@@ -40,5 +39,4 @@ name: 13_reminders
     element:
       text: "Holidays.*"
     timeout: 10000
-    centerElement: true
 - takeScreenshot: ${LANE}_13d_holidays

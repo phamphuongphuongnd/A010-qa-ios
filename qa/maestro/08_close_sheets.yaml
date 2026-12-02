@@ -11,6 +11,9 @@ name: 08_close_sheets
 - tapOn:
     text: "Cancelled"
     index: 0
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${LANE}_08a0_after_tap
 - extendedWaitUntil:
     visible: 'When were you told\?'
     timeout: 10000

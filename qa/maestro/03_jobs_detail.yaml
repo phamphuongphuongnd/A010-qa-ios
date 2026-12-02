@@ -24,7 +24,6 @@ name: 03_jobs_detail
     element:
       text: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
     timeout: 10000
-    centerElement: true
 - tapOn: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
 - extendedWaitUntil:
     visible: "How this was billed"
@@ -34,12 +33,10 @@ name: 03_jobs_detail
     element:
       text: ".*1 h 10 min.*"
     timeout: 10000
-    centerElement: true
 - takeScreenshot: ${LANE}_03d_s06_breakdown
 - scrollUntilVisible:
     element:
       text: ".*Rules as of.*"
     timeout: 10000
-    centerElement: true
 - assertVisible: '.*\$120\.00.*'
 - takeScreenshot: ${LANE}_03e_s06_total

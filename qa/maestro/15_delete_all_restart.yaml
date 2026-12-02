@@ -8,7 +8,6 @@ name: 15_delete_all_restart
     element:
       id: "more-delete-all"
     timeout: 10000
-    centerElement: true
 - tapOn:
     id: "more-delete-all"
 - extendedWaitUntil:
@@ -23,7 +22,6 @@ name: 15_delete_all_restart
     element:
       id: "delete-all"
     timeout: 10000
-    centerElement: true
 - tapOn:
     id: "delete-all"
 - extendedWaitUntil:

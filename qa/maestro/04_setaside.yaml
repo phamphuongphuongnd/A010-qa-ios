@@ -12,7 +12,6 @@ name: 04_setaside
     element:
       text: '.*\$328\.13.*'
     timeout: 15000
-    centerElement: true
 - assertVisible: '.*\$937\.50.*'
 - assertVisible: '.*\$234\.38.*'
 - assertVisible: '.*\$93\.75.*'

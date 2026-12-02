@@ -12,17 +12,15 @@ name: 10_payment_cuts
     element:
       text: ".*LKS-100.*"
     timeout: 15000
-    centerElement: true
 - tapOn: ".*LKS-100.*"
 - extendedWaitUntil:
-    visible: "Record payment"
+    visible: "Lines"
     timeout: 10000
 - takeScreenshot: ${LANE}_10a_s12_lks100
 - scrollUntilVisible:
     element:
       text: "Possible cuts.*"
     timeout: 15000
-    centerElement: true
 - assertVisible: ".*Matches the shortfall.*"
 - takeScreenshot: ${LANE}_10b_possible_cuts
 - scrollUntilVisible:

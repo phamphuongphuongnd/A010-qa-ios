@@ -14,13 +14,16 @@ name: 11_portal_period
     element:
       text: '.*\$298\.50.*'
     timeout: 15000
-    centerElement: true
 - tapOn: '.*\$298\.50.*'
 - extendedWaitUntil:
-    visible: "Copy summary"
+    visible: "Lines"
     timeout: 10000
 - assertVisible: ".*uses its own portal.*"
 - takeScreenshot: ${LANE}_11a_s15
+- scrollUntilVisible:
+    element:
+      text: "Copy summary"
+    timeout: 15000
 - tapOn: "Copy summary"
 - extendedWaitUntil:
     visible: "Summary copied.*"

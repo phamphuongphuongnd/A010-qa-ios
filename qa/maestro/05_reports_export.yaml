@@ -22,19 +22,16 @@ name: 05_reports_export
     element:
       text: '.*384\.00.*'
     timeout: 10000
-    centerElement: true
 - takeScreenshot: ${LANE}_05b_s16_w2_chart
 - scrollUntilVisible:
     element:
       text: "By agency"
     timeout: 15000
-    centerElement: true
 - takeScreenshot: ${LANE}_05c_s16_by_agency
 - scrollUntilVisible:
     element:
       text: "Export CSV"
     timeout: 20000
-    centerElement: true
 - takeScreenshot: ${LANE}_05d_s16_bottom
 - tapOn: "Export CSV"
 - extendedWaitUntil:
