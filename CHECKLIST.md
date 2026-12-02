@@ -22,7 +22,7 @@
 - [x] P1A Khung: chép khung A008, cài sẵn mọi thư viện, route S-01…S-24 (stub), i18n EN, Jest, lint, CI iOS, metro `cacheStores` riêng — 99176ea: tsc + lint + jest 24 xanh, `expo config` ok (dev client build ở 1D)
 - [x] P1B Engine `src/domain/billing/` + kỳ hoá đơn + Set-aside + test §3.11 (mọi Job mẫu §8 đúng tới cent) — 03dd2a3, 131 test
 - [x] P1C DB: schema Drizzle + migration, repository, `useLive`, service đóng Job → hoá đơn, nạp / xoá dữ liệu mẫu §8 — d137ed7; ghép dev: mẫu §8.3 chạy qua engine thật khớp, jest 232
-- [ ] P1D UI: theme sáng/tối từ token mockup, UI kit + gallery, icon / splash, thanh hệ thống theo theme (`apr=` trên A13)
+- [ ] P1D UI: theme sáng/tối từ token mockup, UI kit + gallery, icon / splash, thanh hệ thống theo theme (`apr=` thử ở dòng ghép cuối Bước 3)
 - [ ] F-01 Onboarding (S-01) — S1
 - [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1
 - [ ] F-03 W-2 employer (S-10) — S1
