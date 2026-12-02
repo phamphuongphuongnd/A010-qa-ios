@@ -90,4 +90,5 @@ export { ButtonBar, Content, NavBar, Screen, TitleBar } from './Layout';
 export { TAB_ICONS, TabIcon, useTabBarOptions } from './TabBar';
 export { AppIcon, LogoMark } from './Logo';
 export { TOUCH_MIN } from './touch';
+export { clearCrash, CrashScreen, installCrashHandler, isCrashed, reportCrash, useCrashed } from './Crash';
 export { atLeastScale, billingStacked, formCellBasis, jobActionsStacked } from './textLayout';
