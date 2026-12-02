@@ -14,12 +14,8 @@ import type { AppDb } from '@/db/types';
 import type { LocalNotification, NotificationAdapter } from './adapter';
 import { DEFAULT_CLOSE_MINUTE, ID_PREFIX, planNotifications, type PlanInput, type ReminderSwitches } from './plan';
 
-/**
- * S-21 settings. TODO(merge P2): `AppSettings.reminders` has no time for "Close today's jobs" yet — it rides in the
- * same JSON value as `needsClosingMinute` (getSettings keeps unknown fields of a stored value) until the coordinator
- * adds it to src/db/repos/settings.ts.
- */
-export type RemindersSetting = AppSettings['reminders'] & { needsClosingMinute?: number };
+/** S-21 settings (`needsClosingMinute` = time of "Close today's jobs"). */
+export type RemindersSetting = AppSettings['reminders'];
 
 export function readSwitches(db: AppDb): ReminderSwitches {
   const r = getSettings(db).reminders as RemindersSetting;

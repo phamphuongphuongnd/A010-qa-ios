@@ -14,16 +14,25 @@ import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { setBackupReminderHooks } from '@/backup';
 import { ensureMigrated } from '@/db';
 import { useOnboarded } from '@/features/onboarding';
+import { setAfterDataWipe } from '@/features/settings/actions';
 import { useAppStartup } from '@/features/settings/startup';
 import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
+import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifications';
 import { RouterBridge } from '@/services/router';
 import { useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
 import { Button, SnackbarHost, Txt } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
+
+// S3 reminders re-planned after a backup / restore (S1) and after Delete all / sample load / sample removal (S1).
+setBackupReminderHooks({ refresh: refreshReminders, afterRestore });
+setAfterDataWipe(() => {
+  afterRestore().catch(() => {});
+});
 
 // Android has IBM Plex Sans linked into the APK at build time (expo-font plugin in app.json) → nothing to load there.
 const RUNTIME_FONTS =
@@ -40,7 +49,7 @@ export const unstable_settings = ROOT_STACK_SETTINGS;
  *   status / navigation bars (modules/system-bars), SnackbarHost (showSnackbar from '@/ui'), themed navigator colours.
  * - S1: onboarding gate (`useOnboarded`), `useAppStartup` (holidays, backup task, automatic backup); background task
  *   defined in index.ts.
- * - S3: notification channels, reminder sync, tap → route.
+ * - S3: `useNotificationSetup` (channels, reminder sync, tap → route); reminder hooks for S1's backup / data wipe.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(RUNTIME_FONTS);
@@ -109,9 +118,16 @@ function RootStack() {
     <NavThemeProvider value={navTheme}>
       {/* A006 B-23: keeps `router` from @/services/router bound to the live tree after a config change. */}
       <RouterBridge />
+      <NotificationSetup />
       <RootNavigator onboarded={onboarded} contentStyle={{ backgroundColor: colors.surface }} />
     </NavThemeProvider>
   );
+}
+
+/** S3: notification channels, reminder sync, tap → route (needs the router, so inside the stack's tree). */
+function NotificationSetup() {
+  useNotificationSetup();
+  return null;
 }
 
 /** The database could not be opened / migrated (disk full, corrupt file, wrong bundle): nothing else can work. */

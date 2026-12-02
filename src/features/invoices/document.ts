@@ -56,8 +56,7 @@ export function docFromModel(m: InvoiceDetailModel, business: BusinessInfo, toda
     balanceCents: balance,
     explanation: m.explanation.include && m.explanation.lines.length ? m.explanation.lines : null,
     paymentInstructions: business.paymentInstructions.trim() || null,
-    // TODO(merge P2): `invoiceFooter` joins BusinessInfo (S1 / S-20) at the Phase 2 merge — read it loosely until then.
-    footer: ((business as { invoiceFooter?: string }).invoiceFooter ?? '').trim() || null,
+    footer: business.invoiceFooter.trim() || null,
     note: m.note?.trim() || null,
     fileName: invoiceShareName(m.number, name),
     jobsCount: m.jobsCount,

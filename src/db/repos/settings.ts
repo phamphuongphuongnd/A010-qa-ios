@@ -41,8 +41,8 @@ export interface AppSettings {
   ceuCycle: CeuCycle | null;
   /** S-03 default "Agency or employer": the last one used. */
   lastPayer: { agencyId: number } | { w2Id: number } | null;
-  /** S-21 Reminders (local notifications, §6). */
-  reminders: { periodEnd: boolean; overdue: boolean; needsClosing: boolean; backup: boolean };
+  /** S-21 Reminders (local notifications, §6); `needsClosingMinute` = time of "Close today's jobs" (7:00 PM = 1140). */
+  reminders: { periodEnd: boolean; overdue: boolean; needsClosing: boolean; needsClosingMinute: number; backup: boolean };
   notificationsAsked: boolean;
   /** S-22. */
   lastBackupAt: string | null;
@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   setAside: { taxesPercent: null, retirementPercent: null },
   ceuCycle: null,
   lastPayer: null,
-  reminders: { periodEnd: true, overdue: true, needsClosing: true, backup: true },
+  reminders: { periodEnd: true, overdue: true, needsClosing: true, needsClosingMinute: 19 * 60, backup: true },
   notificationsAsked: false,
   lastBackupAt: null,
   lastBackupBytes: null,
@@ -92,6 +92,7 @@ export function getSettings(db: AppDb): AppSettings {
   }
   // A business object saved before a field existed (e.g. `invoiceFooter`, P2) gets the new field's default.
   out.business = { ...EMPTY_BUSINESS, ...out.business };
+  out.reminders = { ...DEFAULT_SETTINGS.reminders, ...out.reminders };
   return out;
 }
 

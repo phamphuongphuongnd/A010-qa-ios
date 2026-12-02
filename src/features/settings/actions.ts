@@ -7,10 +7,7 @@ import { deleteEverything, loadSample, moreValues, removeSample, type MoreValues
 
 const env = { files: invoiceFiles, tablesChanged: markTablesChanged };
 
-/**
- * Hooks S3 adds (cancel scheduled notifications after S-24 / sample removal). TODO(merge P2): the coordinator wires
- * S3's notification resync here.
- */
+/** Notification resync after S-24 / sample load / sample removal (S3's `afterRestore`, wired in app/_layout.tsx). */
 let afterWipe: () => void = () => {};
 export function setAfterDataWipe(fn: () => void): void {
   afterWipe = fn;

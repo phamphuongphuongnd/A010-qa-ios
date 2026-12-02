@@ -19,10 +19,7 @@ import { hasBackupPassword, lastBackupInfo } from './service';
 // A008 B-101: PBKDF2 in native code when the module is in this build and passes its self-check, else JS.
 installPbkdf2(makePbkdf2(TerpbookCrypto));
 
-/**
- * Notification re-planning after a backup / restore belongs to S3 (src/notifications).
- * TODO(merge P2): the coordinator wires S3's reminder sync here (refreshReminders / afterRestore).
- */
+/** Notification re-planning after a backup / restore belongs to S3 (src/notifications); wired in app/_layout.tsx. */
 let reminderHooks: { refresh: () => Promise<void>; afterRestore: () => Promise<void> } = {
   refresh: async () => {},
   afterRestore: async () => {},

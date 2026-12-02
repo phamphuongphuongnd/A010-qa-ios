@@ -26,23 +26,26 @@
 - [ ] F-01 Onboarding (S-01) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-03 W-2 employer (S-10) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
-- [ ] F-04 Job form Upcoming / Already done (S-03) — S2
-- [ ] F-05 Đóng Job: Complete / Cancelled / No-show + Needs closing (S-04, S-05) — S2
-- [ ] F-06 Job detail + bảng giải thích (S-06) — S2
-- [ ] F-07 Travel + Expense (S-04, S-04a) — S2
-- [ ] F-12 Today (S-02) — S2
-- [ ] F-13 Jobs list + lọc + tìm (S-07) — S2
-- [ ] F-08 Invoices list + detail, ghi chú dòng, Explanation, chốt sớm, Reopen R1 (S-11, S-12) — S3
-- [ ] F-09 PDF hoá đơn + share / email + Mark as sent (S-13) — S3
-- [ ] F-10 Portal agency: Reconciliation period (S-15) — S3
-- [ ] F-11 Payment, Overdue, Close as short-paid, Possible cuts (S-14) — S3
-- [ ] F-14 Reports + Export CSV (S-16) — S3
-- [ ] F-15 Set-aside (S-17) — S3
-- [ ] F-17 Thông báo + ngày lễ (S-21) — S3
+- [ ] F-04 Job form Upcoming / Already done (S-03) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-05 Đóng Job: Complete / Cancelled / No-show + Needs closing (S-04, S-05) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-06 Job detail + bảng giải thích (S-06) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-07 Travel + Expense (S-04, S-04a) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-12 Today (S-02) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-13 Jobs list + lọc + tìm (S-07) — S2 · code xong + jest (2/12, wt/s2 b860830), chờ thử máy Phase 3
+- [ ] F-08 Invoices list + detail, ghi chú dòng, Explanation, chốt sớm, Reopen R1 (S-11, S-12) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-09 PDF hoá đơn + share / email + Mark as sent (S-13) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-10 Portal agency: Reconciliation period (S-15) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-11 Payment, Overdue, Close as short-paid, Possible cuts (S-14) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-14 Reports + Export CSV (S-16) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-15 Set-aside (S-17) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
+- [ ] F-17 Thông báo + ngày lễ (S-21) — S3 · code xong + jest (2/12, wt/s3 9bd5993), chờ thử máy Phase 3
 - [ ] F-16 CEU log (S-18, S-18a) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-18 Backup & restore (S-22) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] Ghép nhánh, toàn bộ test xanh + cài chạy trên Galaxy A13 (thử 1 lần bản cuối) → gộp `dev` → `main`
+  - Thử máy dồn từ S2: Expense sheet mở từ trong Complete sheet · vuốt trái S-07 · "See all" sang tab Jobs · Discard rồi Back · Undo snackbar trên nút + Job · picker 2 cột ở chữ 200 % · Job mới hôm nay tự bật Short notice (Offered at = lúc tạo) — Phương xem có đúng ý
+  - Thử máy dồn từ S3: expo-print Letter + số trang · tên file khi share · mail composer đính PDF (Android không báo đã gửi → luôn hỏi "Did you send") · DateField trong ConfirmDialog (iOS) · clipboard · CSV mở trong Sheets/Excel · quyền thông báo Android 13 (hỏi / từ chối → Open settings) · thông báo đúng giờ + chạm mở đúng màn (cả khi app tắt) · biểu đồ 320 dp + chữ 200 % · bảng dòng S-12 chữ lớn
+  - Thử máy dồn từ S1: xong onboarding + Back · "Discard changes?" S-09 + 6 trang con · Save S-09 firstRun về Today · PBKDF2 native trên A13 · chọn thư mục Drive/iCloud · sao lưu tuần chạy nền + khi về tiền cảnh · khôi phục · S-24 xoá hết → S-01
   - Thử máy dồn từ 1D: gallery sáng/tối khớp mockup · `apr=` cửa sổ app + Sheet/Dialog khi đổi Appearance · icon launcher (adaptive + monochrome) + splash · font IBM Plex · SheetFrame trong formSheet thật (S-04) + bàn phím · chữ 200 % ở 320 dp · iOS (CI). APK debug armeabi-v7a cũ ở `apps/A010-wt/ui/android` (prebuild trong worktree hay treo: dùng `subst` ổ khác).
 
 ## Bước 4 — Test toàn bộ (chỉ ghi lỗi)

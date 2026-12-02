@@ -3,7 +3,7 @@
 > Brief tĩnh của app. **≤ 60 dòng, không ghi lịch sử** (lịch sử ở git + `memory/sessions/`).
 > Tiến độ: `CHECKLIST.md` · Tính năng: `product.md` · Kế hoạch phase: `PLAN.md` · Thuật ngữ: `CONTEXT.md` · Ý tưởng gốc: `y-tuong.md`.
 
-**Đang ở:** Bước 3 — 1A/1B/1C xong + ghép dev (jest 232); tiếp 1D UI theo mockup `design/` (2026-12-02)
+**Đang ở:** Bước 3 — code xong toàn bộ 24 màn, ghép dev (jest 523, tsc + lint sạch); còn thử máy 1 lần bản cuối (2026-12-02)
 
 ## Brief
 - **Mã app / thư mục:** `A010-terpbook` → `apps/A010-terpbook/`
