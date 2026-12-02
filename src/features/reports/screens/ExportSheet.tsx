@@ -2,7 +2,6 @@
  * S-16a Export CSV (sheet, mockup 13): Year + File (Jobs · Payments · Expenses & miles · CEUs) → share sheet, one
  * file per export ("terpbook-jobs-2026.csv").
  */
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { shareCsv } from '@/csv/native';
 import { db, useLive } from '@/db';
 import { useToday } from '@/features/invoices/hooks';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { useTheme } from '@/theme';
 import { Button, ChoiceChips, FieldShell, Footnote, Icon, ListGroup, ListRow, SheetFrame, Txt, haptics, showSnackbar } from '@/ui';
 

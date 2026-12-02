@@ -4,7 +4,7 @@
  * unsent invoice → "Did you send LKS-101?" [Not yet] [Mark as sent] with the Issue date (today, editable) → Due date.
  * The file is made when the screen opens (a sent invoice reuses its stored PDF) and again after Mark as sent.
  */
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import { dueDate } from '@/domain/periods';
 import { formatLongDate } from '@/domain/time';
 import { invoiceFiles } from '@/files';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { invoicePdf } from '@/pdf/native';
 import { parseId, routes } from '@/routes';
 import { markInvoiceSent, updateInvoiceText } from '@/services';

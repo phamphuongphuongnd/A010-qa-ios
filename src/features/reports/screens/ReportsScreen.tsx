@@ -3,7 +3,6 @@
  * date; stat cards (Billed 1099, Received, Outstanding + not sent yet, Short-paid, W-2 est.), 12-month chart, by
  * agency (tap → S-07 filtered), Miles, Expenses, Cancellations, Export CSV (S-16a), "not tax advice" footer.
  */
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,6 +13,7 @@ import { useToday } from '@/features/invoices/hooks';
 import { monthLong, periodLong } from '@/features/invoices/format';
 import { Section } from '@/features/invoices/components/InvoiceParts';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { routes } from '@/routes';
 import { AgencyName, Button, Card, DateField, EmptyState, Footnote, ListGroup, ListRow, Screen, Segmented, StatCard, TitleBar, Txt, haptics } from '@/ui';
 

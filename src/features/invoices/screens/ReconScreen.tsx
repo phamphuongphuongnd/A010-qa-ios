@@ -5,7 +5,7 @@
  * short-paid when a payment left a gap. An invoice id lands on S-12.
  */
 import * as Clipboard from 'expo-clipboard';
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { db, useLive } from '@/db';
 import { formatHours, formatDayDate } from '@/domain/time';
 import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { parseId, routes } from '@/routes';
 import { closeAsShortPaid, deletePayment, markReconSubmitted, reopenInvoice } from '@/services';
 import { Button, ButtonRow, Callout, ConfirmDialog, DateField, EmptyState, NavBar, Screen, Sheet, TextField, haptics, showSnackbar } from '@/ui';

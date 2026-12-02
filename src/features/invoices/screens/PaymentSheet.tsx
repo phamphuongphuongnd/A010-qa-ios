@@ -3,14 +3,15 @@
  * Reference (optional), Save. Full → "Paid in full" + haptic; short → "Partially paid — $120.00 outstanding"; more
  * than the balance → "This is $15.00 more than the balance" [Edit] [Save anyway]. Works for invoices and portal periods.
  */
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { db, useLive } from '@/db';
 import type { PaymentMethod } from '@/db';
 import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { parseId } from '@/routes';
 import { recordPayment } from '@/services';
 import { Button, ChoiceChips, ConfirmDialog, DateField, FieldShell, MoneyField, SheetFrame, TextField, Txt, haptics, showSnackbar } from '@/ui';
@@ -33,9 +34,14 @@ export function PaymentSheet() {
   const [reference, setReference] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  // Saved: the discard guard must be off before leaving (A008 B-47), so Back runs after the re-render.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) router.back();
+  }, [done]);
 
   const title = t('invoices:s14.title');
-  if (!m || id === null || !m.canRecordPayment) {
+  if (!m || id === null || (!m.canRecordPayment && !done)) {
     return (
       <SheetFrame title={title}>
         <Txt variant="callout" color="inkMuted">
@@ -44,7 +50,7 @@ export function PaymentSheet() {
       </SheetFrame>
     );
   }
-  const dirty = amount !== m.outstandingCents || date !== today || method !== 'direct_deposit' || reference.trim() !== '';
+  const dirty = !done && (amount !== m.outstandingCents || date !== today || method !== 'direct_deposit' || reference.trim() !== '');
   const label = m.recon ? m.periodShort : m.label;
 
   const save = () => {
@@ -54,7 +60,7 @@ export function PaymentSheet() {
     const left = Math.max(0, m.outstandingCents - cents);
     haptics.success();
     showSnackbar({ message: left === 0 ? t('invoices:s14.paidInFull') : t('invoices:s14.partial', { amount: formatUsd(left) }) });
-    router.back();
+    setDone(true);
   };
   const onSave = () => {
     if (!amount || amount <= 0) {

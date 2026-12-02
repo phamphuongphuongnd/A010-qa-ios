@@ -2,13 +2,14 @@
  * S-11 Invoices (tab 3, mockup 09): segmented Open · Sent · Paid · All, summary strip (Sent / Submitted only), rows
  * grouped by agency (dot + name, Portal chip), empty state. A row opens S-12, or S-15 for a portal period.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { db, useLive } from '@/db';
 import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { routes, type InvoicesSegment } from '@/routes';
 import { AgencyHeader, EmptyState, InvoiceRow, ListGroup, Screen, Segmented, StatusChip, SummaryStrip, TitleBar, Txt, haptics, type ChipStatus } from '@/ui';
 

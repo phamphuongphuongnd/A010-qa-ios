@@ -7,7 +7,7 @@
  *   Close as short-paid when a payment left a gap. Paid: Share again, Reopen. Closed short: Share again.
  * A portal period id lands on S-15.
  */
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -18,6 +18,7 @@ import { daysBetween, formatDayDate } from '@/domain/time';
 import { formatUsd } from '@/domain/money';
 import { invoiceFiles } from '@/files';
 import { t } from '@/i18n';
+import { router } from '@/services/router';
 import { parseId, routes } from '@/routes';
 import { closeAsShortPaid, deletePayment, finalizeInvoice, reopenInvoice, updateInvoiceText } from '@/services';
 import { Button, ButtonRow, Callout, Card, ConfirmDialog, EmptyState, NavBar, Screen, Switch, TextButton, Txt, haptics, showSnackbar } from '@/ui';
