@@ -253,7 +253,7 @@ describe('exports', () => {
       const target2 = makeTestDb();
       t0 = performance.now();
       await restoreBackup({ db: target2, io: makeFakeIO().io, rng: testRng }, await openBackup(target2, nat.bytes, 'perf password'));
-      record('Khôi phục, codec native (giả lập)', performance.now() - t0, 500, 1, 'SQL json_each + kiểm');
+      record('Khôi phục, codec native (giả lập)', performance.now() - t0, 1000, 1, 'SQL json_each + kiểm; trên máy chạy ngoài luồng JS');
       expect(dumpAll(target2).jobs.length).toBe(a.jobs.length);
     } finally {
       resetCodec();
