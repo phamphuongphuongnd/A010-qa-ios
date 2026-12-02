@@ -1,6 +1,13 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-07 Jobs — owner S2 (product.md §5). */
+import { JobsScreen } from '@/features/jobs/screens/JobsScreen';
+import { parseId, type JobsSegment } from '@/routes';
+
+const SEGMENTS: readonly JobsSegment[] = ['upcoming', 'past', 'all'];
+
+/** S-07 Jobs — tab 2 (`segment`, `agencyId` from links). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-07" />;
+  const p = useLocalSearchParams<{ segment?: string; agencyId?: string }>();
+  const segment = SEGMENTS.find((s) => s === p.segment) ?? null;
+  return <JobsScreen segment={segment} agencyId={parseId(p.agencyId)} />;
 }

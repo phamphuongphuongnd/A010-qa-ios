@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { TodayScreen } from '@/features/today/TodayScreen';
 
-/** S-02 Today — owner S2 (product.md §5). */
+/** S-02 Today — tab 1, the app's home. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-02" />;
+  return <TodayScreen />;
 }

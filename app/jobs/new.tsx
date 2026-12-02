@@ -1,6 +1,11 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-03 Job form — owner S2 (product.md §5). */
+import { JobFormScreen } from '@/features/jobs/screens/JobFormScreen';
+import { parseId } from '@/routes';
+
+/** S-03 Job form — new (`done=1` "Already done", `agencyId` preselected, `from` = duplicate of a job). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-03" />;
+  const p = useLocalSearchParams<{ agencyId?: string; done?: string; from?: string }>();
+  const from = parseId(p.from);
+  return <JobFormScreen key={from ?? 'new'} from={from} agencyId={parseId(p.agencyId)} done={p.done === '1'} />;
 }
