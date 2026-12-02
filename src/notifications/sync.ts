@@ -80,6 +80,11 @@ export async function syncNotifications(db: AppDb, adapter: NotificationAdapter,
   return plan;
 }
 
+/** Cancels every Terpbook reminder (after Delete all data / Remove sample data; the next sync re-plans). */
+export async function cancelAllScheduled(adapter: NotificationAdapter): Promise<void> {
+  for (const id of await adapter.scheduledIds()) if (id.startsWith(ID_PREFIX)) await adapter.cancel(id);
+}
+
 /** The system prompt at most once (S-21: first switch turned on). Returns whether notifications may be shown. */
 export async function ensureNotificationPermission(db: AppDb, adapter: NotificationAdapter): Promise<boolean> {
   const state = await adapter.permission();

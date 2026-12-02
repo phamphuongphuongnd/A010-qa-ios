@@ -13,7 +13,7 @@ import { router } from '@/services/router';
 
 import type { PermissionState } from './adapter';
 import { expoNotifications, onNotificationTap, setupNativeNotifications } from './native';
-import { ensureNotificationPermission, syncNotifications } from './sync';
+import { cancelAllScheduled, ensureNotificationPermission, syncNotifications } from './sync';
 
 export * from './adapter';
 export { planNotifications } from './plan';
@@ -25,6 +25,24 @@ export function refreshNotifications(): Promise<void> {
     () => undefined,
     () => undefined,
   );
+}
+
+/**
+ * Hooks for S1 (wired by the coordinator at the Phase 2 merge):
+ * - `setBackupReminderHooks({ refreshReminders, afterRestore })` from '@/backup' — after a backup / a restore;
+ * - `setAfterDataWipe(cancelAllReminders)` from '@/features/settings/actions' — after Delete all / Remove sample.
+ * The §6 backup reminder ("Time to back up — last backup 31 days ago.") is planned here (plan.ts, id `tb-backup`).
+ */
+export const refreshReminders = refreshNotifications;
+
+/** After a restore: the restored database decides what is due — re-plan everything. Never throws. */
+export function afterRestore(): Promise<void> {
+  return cancelAllReminders().then(refreshNotifications);
+}
+
+/** Cancels every scheduled Terpbook reminder. Never throws. */
+export function cancelAllReminders(): Promise<void> {
+  return cancelAllScheduled(expoNotifications).catch(() => undefined);
 }
 
 /** Permission prompt (at most when the system still can show it), then re-plan. */

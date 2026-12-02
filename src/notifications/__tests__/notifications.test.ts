@@ -3,7 +3,7 @@ import { sampleDeps } from '@/features/testing/sampleDb';
 
 import { makeFakeNotifications } from '../adapter';
 import { planNotifications, type PlanInput } from '../plan';
-import { ensureNotificationPermission, planInput, readSwitches, syncNotifications, writeReminders } from '../sync';
+import { cancelAllScheduled, ensureNotificationPermission, planInput, readSwitches, syncNotifications, writeReminders } from '../sync';
 
 const at = (y: number, m: number, d: number, h = 10, min = 0) => new Date(y, m - 1, d, h, min);
 const body = (plan: { body: string }[]) => plan.map((n) => n.body);
@@ -102,5 +102,7 @@ describe('sync + permission', () => {
     expect(await ensureNotificationPermission(db, denied.adapter)).toBe(false);
     expect(denied.asked()).toBe(0);
     updateSettings(db, { notificationsAsked: false });
+    await cancelAllScheduled(fake.adapter);
+    expect([...fake.scheduled.keys()]).toEqual(['other']);
   });
 });
