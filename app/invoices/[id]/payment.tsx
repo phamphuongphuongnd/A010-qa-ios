@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { PaymentSheet } from '@/features/invoices/screens/PaymentSheet';
 
-/** S-14 Record payment — owner S3 (product.md §5). */
+/** S-14 Record payment (sheet) — owner S3 (product.md §5). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-14" />;
+  return <PaymentSheet />;
 }

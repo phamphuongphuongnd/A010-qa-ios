@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { ReconScreen } from '@/features/invoices/screens/ReconScreen';
 
 /** S-15 Reconciliation period — owner S3 (product.md §5). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-15" />;
+  return <ReconScreen />;
 }
