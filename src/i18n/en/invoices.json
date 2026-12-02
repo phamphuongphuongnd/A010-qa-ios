@@ -1,0 +1,11 @@
+{
+  "s11": { "title": "Invoices" },
+  "s12": { "title": "Invoice" },
+  "s13": { "title": "Invoice PDF" },
+  "s14": { "title": "Record payment" },
+  "s15": { "title": "Portal period" },
+  "s16": { "title": "Reports" },
+  "s16a": { "title": "Export CSV" },
+  "s17": { "title": "Set-aside" },
+  "s21": { "title": "Reminders & holidays" }
+}

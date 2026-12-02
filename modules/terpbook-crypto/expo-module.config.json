@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TerpbookCryptoModule"]
+  },
+  "android": {
+    "modules": ["com.mandaglobalvn.terpbook.crypto.TerpbookCryptoModule"]
+  }
+}
