@@ -1,9 +1,12 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import type { LocalDate } from '@/domain/types';
 
-import { agencies, invoices, payments } from '../schema';
+import { mapperOf, rawAll } from '../raw';
+import { payments } from '../schema';
 import type { AppDb, NewPayment, Payment } from '../types';
+
+const mapPayment = mapperOf(payments);
 
 export function listPayments(db: AppDb, invoiceId: number): Payment[] {
   return db.select().from(payments).where(eq(payments.invoiceId, invoiceId)).orderBy(asc(payments.receivedOn), asc(payments.id)).all();
@@ -28,13 +31,11 @@ export interface ReceivedPayment extends Payment {
 
 /** Agency (1099) payments received in [from, to] — Set-aside (S-17) and Reports "by payment date". W-2 never has payments. */
 export function paymentsReceivedBetween(db: AppDb, from: LocalDate, to: LocalDate): ReceivedPayment[] {
-  return db
-    .select({ p: payments, agencyId: agencies.id, agencyName: agencies.name })
-    .from(payments)
-    .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
-    .innerJoin(agencies, eq(agencies.id, invoices.agencyId))
-    .where(and(gte(payments.receivedOn, from), lte(payments.receivedOn, to)))
-    .orderBy(asc(payments.receivedOn), asc(payments.id))
-    .all()
-    .map((r) => ({ ...r.p, agencyId: r.agencyId, agencyName: r.agencyName }));
+  return rawAll(
+    db,
+    'select p.*, a.id as agency_id_, a.name as agency_name_ from payments p join invoices i on i.id = p.invoice_id join agencies a on a.id = i.agency_id ' +
+      'where p.received_on >= ? and p.received_on <= ? order by p.received_on, p.id',
+    [from, to],
+    (r) => ({ ...mapPayment(r), agencyId: Number(r.agency_id_), agencyName: String(r.agency_name_) }),
+  );
 }

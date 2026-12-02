@@ -33,7 +33,7 @@ import { t } from '@/i18n';
 import { getAgency, getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { listHolidays } from '@/db/repos/holidays';
 import { displayNumber, getInvoiceWithPaid, listInvoiceLines, listInvoices, type InvoiceWithPaid } from '@/db/repos/invoices';
-import { jobsOnInvoice, listExpenses } from '@/db/repos/jobs';
+import { expensesOnInvoice, jobsOnInvoice } from '@/db/repos/jobs';
 import { listPayments } from '@/db/repos/payments';
 import { jobs, payments } from '@/db/schema';
 import type { Agency, AppDb, InvoiceLine, Job, Payment } from '@/db/types';
@@ -314,10 +314,11 @@ function lineTags(l: InvoiceLine, ctx: JobCtx | undefined, date: LocalDate, holi
   return out;
 }
 
-export function buildLineViews(db: AppDb, invoiceId: number): LineView[] {
+/** `jobs`: the invoice's jobs when the caller already read them (S-12 reads them once for lines, count and explanation). */
+export function buildLineViews(db: AppDb, invoiceId: number, jobs: readonly Job[] = jobsOnInvoice(db, invoiceId)): LineView[] {
   const lines = listInvoiceLines(db, invoiceId);
   const jobMap = new Map<number, JobCtx>();
-  for (const j of jobsOnInvoice(db, invoiceId)) jobMap.set(j.id, jobContext(j));
+  for (const j of jobs) jobMap.set(j.id, jobContext(j));
   const holidayNames = new Map(listHolidays(db).map((h) => [h.date, h.name]));
   return lines.map((l) => {
     const ctx = l.jobId !== null ? jobMap.get(l.jobId) : undefined;
@@ -409,11 +410,13 @@ export function groupLines(lines: LineView[]): LineGroupView[] {
 // ---------------------------------------------------------------- explanation
 
 /** Generated "Explanation of charges" sentences, one per job that needs one (engine's `explainJob`). */
-export function autoExplanation(db: AppDb, invoiceId: number, agencyName: string): string[] {
+export function autoExplanation(db: AppDb, invoiceId: number, agencyName: string, jobs: readonly Job[] = jobsOnInvoice(db, invoiceId)): string[] {
   const short = agencyShortName(agencyName);
-  return jobsOnInvoice(db, invoiceId).flatMap((job) => {
+  // One expenses query for the whole invoice (was one per job: 46 of 61 ms on a 91-line invoice, qa/perf).
+  const expenses = expensesOnInvoice(db, invoiceId);
+  return jobs.flatMap((job) => {
     if (!job.ruleSnapshot || !job.billing?.billable) return [];
-    const s = explainJob(toJobInput(job, listExpenses(db, job.id)), job.ruleSnapshot, job.billing, { agencyName: short }).sentence;
+    const s = explainJob(toJobInput(job, expenses.get(job.id) ?? []), job.ruleSnapshot, job.billing, { agencyName: short }).sentence;
     return s ? [s] : [];
   });
 }
@@ -506,8 +509,9 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
   const status = displayStatus(inv, today);
   const recon = inv.kind === 'reconciliation';
   const number = recon ? null : displayNumber(inv);
-  const lines = buildLineViews(db, id);
-  const jobsCount = jobsOnInvoice(db, id).length;
+  const jobs = jobsOnInvoice(db, id);
+  const lines = buildLineViews(db, id, jobs);
+  const jobsCount = jobs.length;
   const pays = listPayments(db, id);
   const outstandingCents = outstandingOf(inv);
   const closedShortCents = inv.status === 'closed_short' ? (inv.closedShortCents ?? 0) : 0;
@@ -527,7 +531,7 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
         : '';
     return { lineId: c.key, title: `${l.title} · ${l.kind}${outcome}`, amountCents: c.amountCents, labels };
   });
-  const auto = recon ? [] : autoExplanation(db, id, agency.name);
+  const auto = recon ? [] : autoExplanation(db, id, agency.name, jobs);
   const edited = inv.explanation !== null;
   const explanationLines = edited ? (inv.explanation ?? '').split('\n').filter((s) => s.trim()) : auto;
   const sent = inv.status === 'sent' || inv.status === 'submitted' || inv.status === 'closed_short';

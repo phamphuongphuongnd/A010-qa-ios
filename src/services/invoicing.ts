@@ -3,8 +3,6 @@
  * Draft's lines from its jobs, Finalize (number), Mark as sent / submitted, Reopen (revision), payments, short-pay.
  * Every function runs in one transaction; pass `deps` whose `db` is a transaction to group several calls.
  */
-import { and, eq, inArray } from 'drizzle-orm';
-
 import type { LocalDate, RateProfile } from '@/domain/types';
 
 import { getRateProfile, setRateProfile } from '@/db/repos/agencies';
@@ -21,9 +19,10 @@ import {
   replaceInvoiceLines,
   updateInvoiceRow,
 } from '@/db/repos/invoices';
-import { jobsOnInvoice } from '@/db/repos/jobs';
+import { countJobsOnInvoice, jobBillingsOnInvoice } from '@/db/repos/jobs';
 import { deletePaymentRow, getPayment, insertPayment } from '@/db/repos/payments';
-import { invoices, jobs, type InvoiceKind, type PaymentMethod } from '@/db/schema';
+import { rawRows } from '@/db/raw';
+import type { InvoiceKind, PaymentMethod } from '@/db/schema';
 import type { Agency, AppDb, Invoice, Job, NewInvoiceLine } from '@/db/types';
 
 import { ServiceError } from './errors';
@@ -104,7 +103,7 @@ export function rebuildLines(db: AppDb, invoiceId: number): number {
   }
   const lines: Omit<NewInvoiceLine, 'invoiceId'>[] = [];
   let sort = 0;
-  for (const job of jobsOnInvoice(db, invoiceId)) {
+  for (const job of jobBillingsOnInvoice(db, invoiceId)) {
     if (!job.billing?.billable) continue;
     const earlier = dateOf(job.bookedStart) < inv.periodStart;
     job.billing.lines.forEach((l, i) => {
@@ -188,7 +187,7 @@ export function afterJobLeft(db: AppDb, invoiceId: number): void {
   const inv = getInvoice(db, invoiceId);
   if (!inv || inv.status !== 'draft') return;
   rebuildLines(db, invoiceId);
-  const left = jobsOnInvoice(db, invoiceId).length;
+  const left = countJobsOnInvoice(db, invoiceId);
   if (left === 0 && inv.number === null && paidCents(db, invoiceId) === 0) deleteInvoiceRow(db, invoiceId);
 }
 
@@ -243,7 +242,7 @@ export function markReconSubmitted(deps: ServiceDeps, id: number, opts: { submit
     const inv = mustGet(db, id);
     if (inv.kind !== 'reconciliation') throw new ServiceError('invoice_wrong_kind');
     if (inv.status !== 'draft' && inv.status !== 'submitted') throw new ServiceError('invoice_not_draft');
-    if (inv.status === 'draft' && jobsOnInvoice(db, id).length === 0) throw new ServiceError('invoice_empty');
+    if (inv.status === 'draft' && countJobsOnInvoice(db, id) === 0) throw new ServiceError('invoice_empty');
     if (inv.status === 'draft') rebuildLines(db, id);
     const submittedOn = opts.submittedOn ?? today();
     const rules = getRateProfile(db, inv.agencyId);
@@ -346,17 +345,14 @@ export function updateInvoiceText(
 
 /** Ids of the agency's Draft invoices / periods (Recalculate prompt). */
 export function draftInvoiceIds(db: AppDb, agencyId: number): number[] {
-  return db
-    .select({ id: invoices.id })
-    .from(invoices)
-    .where(and(eq(invoices.agencyId, agencyId), eq(invoices.status, 'draft')))
-    .all()
-    .map((r) => r.id);
+  return rawRows<{ id: number }>(db, "select id from invoices where agency_id = ? and status = 'draft'", [agencyId]).map((r) => r.id);
 }
 
-/** Closed jobs of an agency sitting on its Draft invoices ("Recalculate jobs on open invoices?" shows when > 0). */
-export function jobsOnDraftInvoices(db: AppDb, agencyId: number): Job[] {
-  const ids = draftInvoiceIds(db, agencyId);
-  if (!ids.length) return [];
-  return db.select().from(jobs).where(inArray(jobs.invoiceId, ids)).all();
+/** Ids of the closed jobs of an agency sitting on its Draft invoices ("Recalculate jobs on open invoices?" shows when > 0). */
+export function jobIdsOnDraftInvoices(db: AppDb, agencyId: number): number[] {
+  return rawRows<{ id: number }>(
+    db,
+    "select j.id from jobs j join invoices i on i.id = j.invoice_id where i.agency_id = ? and i.status = 'draft' order by j.id",
+    [agencyId],
+  ).map((r) => r.id);
 }

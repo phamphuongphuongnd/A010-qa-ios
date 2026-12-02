@@ -4,7 +4,7 @@
  */
 import { dateOf, type LocalDate, type LocalDateTime } from '@/domain';
 
-import type { Job } from '@/db/types';
+import type { JobListItem as Job } from '@/db/repos/jobs';
 import type { JobsSegment } from '@/routes';
 
 import { needsClosing } from './model';
@@ -34,7 +34,7 @@ function matchesStatus(j: Job, statuses: readonly StatusFilter[], now: LocalDate
 }
 
 /** `jobs` in any order → the visible list (Upcoming soonest first; Past / All newest first). */
-export function filterJobs(jobs: readonly Job[], f: JobsFilter, now: LocalDateTime): Job[] {
+export function filterJobs<T extends Job>(jobs: readonly T[], f: JobsFilter, now: LocalDateTime): T[] {
   const q = normalizeQuery(f.query);
   const out = jobs.filter((j) => {
     if (f.segment === 'upcoming' && !isAhead(j, now)) return false;
@@ -48,14 +48,14 @@ export function filterJobs(jobs: readonly Job[], f: JobsFilter, now: LocalDateTi
   return out.sort((a, b) => (a.bookedStart === b.bookedStart ? a.id - b.id : a.bookedStart < b.bookedStart ? -1 : 1) * (asc ? 1 : -1));
 }
 
-export interface DayGroup {
+export interface DayGroup<T extends Job = Job> {
   date: LocalDate;
-  jobs: Job[];
+  jobs: T[];
 }
 
 /** Consecutive jobs of one booked day under one label ("Tue, Nov 17"). */
-export function groupByDay(jobs: readonly Job[]): DayGroup[] {
-  const groups: DayGroup[] = [];
+export function groupByDay<T extends Job>(jobs: readonly T[]): DayGroup<T>[] {
+  const groups: DayGroup<T>[] = [];
   for (const j of jobs) {
     const d = dateOf(j.bookedStart);
     const last = groups[groups.length - 1];

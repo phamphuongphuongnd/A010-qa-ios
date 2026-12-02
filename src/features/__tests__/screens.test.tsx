@@ -28,6 +28,8 @@ jest.mock('../../../drizzle/migrations', () => ({ __esModule: true, default: {} 
 jest.mock('expo-sqlite', () => ({ addDatabaseChangeListener: () => ({ remove: () => {} }) }));
 jest.mock('@/files', () => ({ invoiceFiles: { deleteInvoicePdf: jest.fn() } }));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({ __esModule: true, default: ({ children }: { children: unknown }) => children }));
+// FlashList ships ES modules that Jest's transformIgnorePatterns (package.json) don't compile: a FlatList stands in.
+jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
 const mockRouter = { back: jest.fn(), push: jest.fn(), navigate: jest.fn(), dismissAll: jest.fn() };
 jest.mock('@/services/router', () => ({ router: mockRouter }));
 jest.mock('expo-router', () => ({

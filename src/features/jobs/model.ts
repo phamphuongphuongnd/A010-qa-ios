@@ -20,6 +20,7 @@ import { getAgency, getRateProfile } from '@/db/repos/agencies';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { effectiveEnd, listExpenses } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
+import type { JobListItem } from '@/db/repos/jobs';
 import type { AppDb, Expense, Job } from '@/db/types';
 import { t } from '@/i18n';
 import { toJobInput } from '@/services/jobs';
@@ -38,7 +39,10 @@ export function isNow(job: Pick<Job, 'status' | 'bookedStart' | 'bookedEnd'>, no
 }
 
 /** product.md §5.0 job chips. A cancellation with no billed amount (0% tier, W-2) is "not billable". */
-export function jobChipStatus(job: Pick<Job, 'status' | 'bookedStart' | 'bookedEnd' | 'billing' | 'totalCents'>, now: LocalDateTime): ChipStatus {
+export function jobChipStatus(
+  job: Pick<Job, 'status' | 'bookedStart' | 'bookedEnd' | 'totalCents'> & Partial<Pick<Job, 'billing'>>,
+  now: LocalDateTime,
+): ChipStatus {
   switch (job.status) {
     case 'upcoming':
       return needsClosing(job, now) ? 'needs_closing' : 'upcoming';
@@ -47,6 +51,7 @@ export function jobChipStatus(job: Pick<Job, 'status' | 'bookedStart' | 'bookedE
     case 'no_show':
       return 'no_show';
     case 'cancelled': {
+      // List rows (JobSummary) carry no billing: a billable cancellation always has an amount.
       const billable = job.billing ? job.billing.billable : job.totalCents > 0;
       return billable ? 'cancelled_billable' : 'cancelled_unbilled';
     }
@@ -118,7 +123,7 @@ export interface JobAmount {
  * One reader for many cards: caches each agency's Rate profile, each W-2 wage and the holiday list for a render pass.
  * A closed job shows its stored total; an upcoming job its estimate (completed at booked times, current rules).
  */
-export function makeAmountReader(db: AppDb): (job: Job, expenses?: Expense[]) => JobAmount {
+export function makeAmountReader(db: AppDb): (job: JobListItem, expenses?: Expense[]) => JobAmount {
   const profiles = new Map<number, RateProfile | null>();
   const wages = new Map<number, number | null>();
   let holidays: ReadonlySet<string> | null = null;
