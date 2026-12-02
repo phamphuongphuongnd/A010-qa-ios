@@ -1,0 +1,19 @@
+appId: com.mandaglobalvn.terpbook
+name: 04_setaside
+---
+# S-17 (More → Set-aside), Last 30 days: received $937.50 → Taxes 25% $234.38 · Retirement 10% $93.75 · $328.13.
+- runFlow: common/more.yaml
+- tapOn: "Set-aside"
+- extendedWaitUntil:
+    visible: ".*% for taxes.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_04a_s17_top
+- scrollUntilVisible:
+    element:
+      text: '.*\$328\.13.*'
+    timeout: 15000
+    centerElement: true
+- assertVisible: '.*\$937\.50.*'
+- assertVisible: '.*\$234\.38.*'
+- assertVisible: '.*\$93\.75.*'
+- takeScreenshot: ${LANE}_04b_s17_result

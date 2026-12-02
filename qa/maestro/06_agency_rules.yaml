@@ -1,0 +1,128 @@
+appId: com.mandaglobalvn.terpbook
+name: 06_agency_rules
+---
+# S-08 → Lakeside → S-09 (Rules in plain English) → the 6 rule pages S-09a–f (open, screenshot, Done) → "Try a job"
+# (rule preview, nothing saved) → See the full breakdown.
+- runFlow: common/more.yaml
+- tapOn:
+    id: "more-agencies"
+- extendedWaitUntil:
+    visible: ".*Lakeside Interpreting.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06a_s08
+- tapOn: ".*Lakeside Interpreting.*"
+- extendedWaitUntil:
+    visible: "Rules in plain English"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06b_s09_top
+- scrollUntilVisible:
+    element:
+      id: "section-rates"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-rates"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_rates
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "section-hours"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-hours"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_hours
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "section-surcharges"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-surcharges"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_surcharges
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "section-cancellations"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-cancellations"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_cancellations
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "section-travel"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-travel"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_travel
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "section-invoicing"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "section-invoicing"
+- extendedWaitUntil:
+    visible:
+      id: "section-done"
+    timeout: 10000
+- takeScreenshot: ${LANE}_06c_invoicing
+- tapOn:
+    id: "section-done"
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: "Try a job"
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${LANE}_06d_try_a_job
+- scrollUntilVisible:
+    element:
+      text: "See the full breakdown"
+    timeout: 15000
+    centerElement: true
+- tapOn: "See the full breakdown"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_06e_breakdown

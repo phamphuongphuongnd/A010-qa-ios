@@ -1,0 +1,101 @@
+appId: com.mandaglobalvn.terpbook
+name: 15_delete_all_restart
+---
+# S-24: type DELETE → Delete all data → S-01 → Set up my first agency (S-09 firstRun: name only, defaults) → Save →
+# Today (no jobs) → + Job → Start / End on the iOS spinner panel → Save → job on Today.
+- runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      id: "more-delete-all"
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: "more-delete-all"
+- extendedWaitUntil:
+    visible:
+      id: "delete-confirm"
+    timeout: 10000
+- tapOn:
+    id: "delete-confirm"
+- inputText: "DELETE"
+- takeScreenshot: ${LANE}_15a_s24_typed
+- scrollUntilVisible:
+    element:
+      id: "delete-all"
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: "delete-all"
+- extendedWaitUntil:
+    visible: ".*rules, applied for you.*"
+    timeout: 30000
+- takeScreenshot: ${LANE}_15b_s01_again
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "onboarding-skip"
+- scrollUntilVisible:
+    element:
+      id: "onboarding-agency"
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: "onboarding-agency"
+- extendedWaitUntil:
+    visible:
+      id: "agency-name"
+    timeout: 10000
+- tapOn:
+    id: "agency-name"
+- inputText: "QA Agency"
+- takeScreenshot: ${LANE}_15c_s09_new
+- tapOn: "New agency"
+- scrollUntilVisible:
+    element:
+      id: "agency-save"
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: "agency-save"
+- extendedWaitUntil:
+    visible: "No jobs yet"
+    timeout: 15000
+- takeScreenshot: ${LANE}_15d_today_empty
+- tapOn: "Add a job"
+- extendedWaitUntil:
+    visible: "New job"
+    timeout: 10000
+- takeScreenshot: ${LANE}_15e_s03
+- tapOn: "Start.*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 5000
+- takeScreenshot: ${LANE}_15f_time_panel
+# Spin the hour wheel back (an hour or more) so Start is before End.
+- runFlow:
+    when:
+      visible: ".*o.clock.*"
+    commands:
+      - swipe:
+          from:
+            text: ".*o.clock.*"
+          direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn: "Done"
+- tapOn: "End.*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 5000
+- tapOn: "Done"
+- takeScreenshot: ${LANE}_15g_s03_times
+- scrollUntilVisible:
+    element:
+      text: "Save"
+    timeout: 15000
+    centerElement: true
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: ".*QA Agency.*"
+    timeout: 15000
+- takeScreenshot: ${LANE}_15h_today_job

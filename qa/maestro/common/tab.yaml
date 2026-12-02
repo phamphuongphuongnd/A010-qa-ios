@@ -1,0 +1,6 @@
+appId: com.mandaglobalvn.terpbook
+---
+# Bottom tab by name (react-navigation labels iOS tab buttons "<Name>, tab, i of 5"). env TAB.
+- tapOn: "${TAB}, tab.*"
+- waitForAnimationToEnd:
+    timeout: 3000

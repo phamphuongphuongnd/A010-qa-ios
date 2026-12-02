@@ -1,0 +1,11 @@
+appId: com.mandaglobalvn.terpbook
+---
+- runFlow: launch.yaml
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: More
+- extendedWaitUntil:
+    visible:
+      id: "more-agencies"
+    timeout: 10000

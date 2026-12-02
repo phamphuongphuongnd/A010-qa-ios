@@ -1,0 +1,24 @@
+# A010 Terpbook iOS Maestro suite (qa/ios/run-ios.sh runs it once per lane). 01 starts from a fresh install and loads
+# the sample data (product.md §8); every later flow relaunches the app (Maestro stops it first), so a failed step
+# does not hide the next. Order matters: 04 (set-aside) and 05 (reports) read the sample before 08–11 change it;
+# 15 deletes everything.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01_onboarding_sample
+    - 02_today
+    - 03_jobs_detail
+    - 04_setaside
+    - 05_reports_export
+    - 06_agency_rules
+    - 07_ceu
+    - 08_close_sheets
+    - 09_invoice_send
+    - 10_payment_cuts
+    - 11_portal_period
+    - 12_appearance_dark
+    - 13_reminders
+    - 14_backup_folder
+    - 15_delete_all_restart

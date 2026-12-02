@@ -1,0 +1,45 @@
+appId: com.mandaglobalvn.terpbook
+name: 03_jobs_detail
+---
+# S-07 Jobs → Past → L1 (Lakeside Tue Nov 17, Completed 9:00–10:10, $120.00) → S-06 "How this was billed":
+# 1 h 10 min worked → 2.0 h (2-hour minimum) × $60.00 = $120.00.
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Jobs
+- extendedWaitUntil:
+    visible: "Search job #"
+    timeout: 10000
+- takeScreenshot: ${LANE}_03a_jobs_upcoming
+- tapOn: "Past"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_03b_jobs_past
+- scrollUntilVisible:
+    element:
+      text: "Tue, Nov 17"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
+    timeout: 10000
+    centerElement: true
+- tapOn: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
+- extendedWaitUntil:
+    visible: "How this was billed"
+    timeout: 10000
+- takeScreenshot: ${LANE}_03c_s06_top
+- scrollUntilVisible:
+    element:
+      text: ".*1 h 10 min.*"
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${LANE}_03d_s06_breakdown
+- scrollUntilVisible:
+    element:
+      text: ".*Rules as of.*"
+    timeout: 10000
+    centerElement: true
+- assertVisible: '.*\$120\.00.*'
+- takeScreenshot: ${LANE}_03e_s06_total

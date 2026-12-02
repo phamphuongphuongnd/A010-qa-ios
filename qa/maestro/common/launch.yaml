@@ -1,0 +1,7 @@
+appId: com.mandaglobalvn.terpbook
+---
+# Relaunch (Maestro stops the app first) and land on the tab bar (sample loaded by 01).
+- launchApp
+- extendedWaitUntil:
+    visible: "Today, tab.*"
+    timeout: 60000

@@ -1,0 +1,57 @@
+appId: com.mandaglobalvn.terpbook
+name: 09_invoice_send
+---
+# S-11 → Lakeside draft Nov 16–29 ($978.00, Ready to send) → S-12 → Review & send → S-13 (expo-print PDF made) →
+# Share PDF (share sheet) → "Did you send LKS-101?" → Mark as sent.
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Invoices
+- extendedWaitUntil:
+    visible: ".*Outstanding.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_09a_s11
+- scrollUntilVisible:
+    element:
+      text: '.*\$978\.00.*'
+    timeout: 15000
+    centerElement: true
+- tapOn: '.*\$978\.00.*'
+- extendedWaitUntil:
+    visible: "Review & send"
+    timeout: 10000
+- takeScreenshot: ${LANE}_09b_s12_top
+- scrollUntilVisible:
+    element:
+      text: "Explanation of charges"
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${LANE}_09c_s12_lines
+- scrollUntilVisible:
+    element:
+      text: "Review & send"
+    timeout: 15000
+    centerElement: true
+- tapOn: "Review & send"
+- tapOn:
+    text: "Finalize now"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Invoice LKS-101.*"
+    timeout: 30000
+- takeScreenshot: ${LANE}_09d_s13
+- tapOn: "Share PDF"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${LANE}_09e_share_sheet
+- runFlow: common/close_share.yaml
+- extendedWaitUntil:
+    visible: 'Did you send LKS-101\?'
+    timeout: 15000
+- takeScreenshot: ${LANE}_09f_did_you_send
+- tapOn: "Mark as sent"
+- extendedWaitUntil:
+    visible: ".*LKS-101 marked as sent.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_09g_marked_sent

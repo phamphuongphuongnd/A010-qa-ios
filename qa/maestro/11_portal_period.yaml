@@ -1,0 +1,28 @@
+appId: com.mandaglobalvn.terpbook
+name: 11_portal_period
+---
+# Bridge Access Network portal period Nov 16–30 (Submitted, expected $298.50) → S-15 → Copy summary → snackbar.
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Invoices
+- tapOn: "All"
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: '.*\$298\.50.*'
+    timeout: 15000
+    centerElement: true
+- tapOn: '.*\$298\.50.*'
+- extendedWaitUntil:
+    visible: "Copy summary"
+    timeout: 10000
+- assertVisible: ".*uses its own portal.*"
+- takeScreenshot: ${LANE}_11a_s15
+- tapOn: "Copy summary"
+- extendedWaitUntil:
+    visible: "Summary copied.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_11b_copied
