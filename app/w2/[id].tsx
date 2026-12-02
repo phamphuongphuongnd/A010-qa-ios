@@ -1,6 +1,10 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-10 W-2 employer — owner S1 (product.md §5). */
+import { W2Screen } from '@/features/agencies/screens/W2Screen';
+import { parseId } from '@/routes';
+
+/** S-10 W-2 employer — edit — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-10" />;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <W2Screen key={id} w2Id={parseId(id) ?? -1} />;
 }

@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { AboutScreen } from '@/features/settings/screens/AboutScreen';
 
-/** S-23 Privacy & about — owner S1 (product.md §5). */
+/** S-23 Privacy & about — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-23" />;
+  return <AboutScreen />;
 }

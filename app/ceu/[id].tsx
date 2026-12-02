@@ -1,6 +1,10 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-18a CEU entry — owner S1 (product.md §5). */
+import { CeuEntryScreen } from '@/features/ceu/screens/CeuEntryScreen';
+import { parseId } from '@/routes';
+
+/** S-18a CEU entry — edit — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-18a" />;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <CeuEntryScreen key={id} entryId={parseId(id) ?? -1} />;
 }

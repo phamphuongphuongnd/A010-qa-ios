@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { CeuEntryScreen } from '@/features/ceu/screens/CeuEntryScreen';
 
-/** S-18a CEU entry — owner S1 (product.md §5). */
+/** S-18a CEU entry — create — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-18a" />;
+  return <CeuEntryScreen entryId={null} />;
 }

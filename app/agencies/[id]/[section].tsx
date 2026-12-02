@@ -1,6 +1,13 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-09a Rate profile page (S-09a…S-09f) — owner S1 (product.md §5). */
+import { AgencyScreen } from '@/features/agencies/screens/AgencyScreen';
+import { SectionScreen } from '@/features/agencies/screens/SectionScreen';
+import { parseId, parseSection } from '@/routes';
+
+/** S-09a–S-09f Rate profile page (`id` = new while creating) — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-09a" />;
+  const { id, section } = useLocalSearchParams<{ id: string; section: string }>();
+  const s = parseSection(section);
+  if (!s) return <AgencyScreen agencyId={-1} />;
+  return <SectionScreen agencyId={id === 'new' ? null : (parseId(id) ?? -1)} section={s} />;
 }

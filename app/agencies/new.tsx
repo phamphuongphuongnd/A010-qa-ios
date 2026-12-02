@@ -1,6 +1,9 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-09 Agency — owner S1 (product.md §5). */
+import { AgencyScreen } from '@/features/agencies/screens/AgencyScreen';
+
+/** S-09 Agency — create (`firstRun` from S-01: Save lands on Today) — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-09" />;
+  const { firstRun } = useLocalSearchParams<{ firstRun?: string }>();
+  return <AgencyScreen agencyId={null} firstRun={firstRun === '1'} />;
 }

@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { BusinessScreen } from '@/features/settings/screens/BusinessScreen';
 
-/** S-20 Your business info — owner S1 (product.md §5). */
+/** S-20 Your business info — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-20" />;
+  return <BusinessScreen />;
 }
