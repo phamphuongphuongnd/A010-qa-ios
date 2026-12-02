@@ -8,7 +8,8 @@
 
 ## Phase 0 — Chuẩn bị (phiên grill)
 - [x] Grill + product.md + CONTEXT.md + ADR 0001 + PLAN.md (2026-12-02).
-- [ ] Phương duyệt product.md → Phương làm mockup ở Claude Design → `design/` (link + export HTML + token + logo).
+- [x] Phương duyệt product.md + PLAN.md (2026-12-02).
+- [ ] Phương tự làm mockup ở Claude Design → `design/` (link + export HTML + token + logo).
 - [ ] Phương tạo repo trống MA-Global-VN/P_terpbook → push `main` + `dev` → mở phiên điều phối.
 
 ## Phase 1 — Nền móng

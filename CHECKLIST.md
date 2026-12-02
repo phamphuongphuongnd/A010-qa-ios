@@ -12,7 +12,7 @@
 - [x] Grill công nghệ: RN + Expo, SQLite, offline, không đăng nhập → APP.md + ADR 0001
 - [x] Viết product.md (luật engine + ví dụ số, 24 màn, dữ liệu mẫu §8) + CONTEXT.md
 - [x] Điền danh sách bước 3 từ product.md + PLAN.md
-- [ ] Phương duyệt product.md + PLAN.md
+- [x] Phương duyệt product.md + PLAN.md (2026-12-02)
 
 ## Bước 2 — Mockup Hi-Fi (Phương làm ở Claude Design)
 - [ ] Mockup đủ mọi màn §9 product.md + design system + logo trong `design/`

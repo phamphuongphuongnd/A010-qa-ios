@@ -3,7 +3,7 @@
 > Brief tĩnh của app. **≤ 60 dòng, không ghi lịch sử** (lịch sử ở git + `memory/sessions/`).
 > Tiến độ: `CHECKLIST.md` · Tính năng: `product.md` · Kế hoạch phase: `PLAN.md` · Thuật ngữ: `CONTEXT.md` · Ý tưởng gốc: `y-tuong.md`.
 
-**Đang ở:** Bước 1 — product.md xong, chờ Phương duyệt (2026-12-02)
+**Đang ở:** Bước 2 — Phương duyệt product.md + PLAN.md 2/12, Phương tự làm mockup ở Claude Design (2026-12-02)
 
 ## Brief
 - **Mã app / thư mục:** `A010-terpbook` → `apps/A010-terpbook/`
