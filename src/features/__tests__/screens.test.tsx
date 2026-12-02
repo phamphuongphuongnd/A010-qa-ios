@@ -3,7 +3,6 @@
  * (02 Today, 03 Job form, 04 Complete / Expense / Close job, 05 Job detail, 06 Jobs). Renderer: `test-renderer`.
  */
 import { act, type ReactElement } from 'react';
-import { TextInput } from 'react-native';
 import { createRoot, type Root, type TestInstance } from 'test-renderer';
 
 import { db } from '@/db/client';
@@ -182,7 +181,7 @@ describe('S-03 Job form', () => {
   it.skip('duplicate job # → amber warning + Save anyway', async () => {
     const lakeside = listJobs(db).find((j) => j.jobNo === 'LKS-55821')!.agencyId!;
     const root = await render(<JobFormScreen agencyId={lakeside} />);
-    const input = root.container.queryAll((n) => n.type === TextInput && n.props.placeholder === 'e.g. LKS-55840')[0]!;
+    const input = root.container.queryAll((n) => n.props.placeholder === 'e.g. LKS-55840')[0]!;
     await act(async () => input.props.onChangeText('LKS-55821'));
     expect(texts(root.container)).toContain('Job #LKS-55821 already exists on Dec 2');
     const save = root.container.queryAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === 'Save')[0]!;
