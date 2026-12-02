@@ -1,0 +1,664 @@
+{
+  "name": "Terpbook",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "light",
+        "name": "Light"
+      },
+      {
+        "id": "dark",
+        "name": "Dark"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "surface",
+        "value": {
+          "light": "#f6f4ef",
+          "dark": "#121411"
+        },
+        "usage": "App background behind every screen. Warm paper, never pure white."
+      },
+      {
+        "name": "surface-raised",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#1c1f1b"
+        },
+        "usage": "Cards, list groups, inputs, sheets, dialogs."
+      },
+      {
+        "name": "surface-sunken",
+        "value": {
+          "light": "#ebe8e0",
+          "dark": "#0b0d0a"
+        },
+        "usage": "Segmented-control track, table header bands, progress tracks, presentation boards."
+      },
+      {
+        "name": "scrim",
+        "value": {
+          "light": "rgba(17,20,17,0.48)",
+          "dark": "rgba(0,0,0,0.62)"
+        },
+        "usage": "Dims the screen behind a sheet or dialog."
+      },
+      {
+        "name": "line",
+        "value": {
+          "light": "#e1ddd3",
+          "dark": "#2c302a"
+        },
+        "usage": "Hairline dividers and card borders (decorative, not a control edge)."
+      },
+      {
+        "name": "line-strong",
+        "value": {
+          "light": "#878c83",
+          "dark": "#71786d"
+        },
+        "usage": "Control borders: inputs, secondary buttons, unchecked switches. 3:1 on surface and surface-raised."
+      },
+      {
+        "name": "ink",
+        "value": {
+          "light": "#1b201c",
+          "dark": "#eceee8"
+        },
+        "usage": "Primary text and icons on surface, surface-raised, surface-sunken."
+      },
+      {
+        "name": "ink-muted",
+        "value": {
+          "light": "#545b55",
+          "dark": "#a8afa5"
+        },
+        "usage": "Secondary text (dates, job #, helper text) on surface, surface-raised, surface-sunken."
+      },
+      {
+        "name": "ink-faint",
+        "value": {
+          "light": "#8a9088",
+          "dark": "#6c7369"
+        },
+        "usage": "Disabled labels and placeholder hints only — never for information the user needs."
+      },
+      {
+        "name": "brand",
+        "value": {
+          "light": "#1d5c4c",
+          "dark": "#74c7ab"
+        },
+        "usage": "Moss green. Primary buttons, FAB, active tab, links, selected controls. Text on surface/surface-raised."
+      },
+      {
+        "name": "brand-pressed",
+        "value": {
+          "light": "#144236",
+          "dark": "#9ad8c2"
+        },
+        "usage": "Pressed state of brand fills."
+      },
+      {
+        "name": "brand-soft",
+        "value": {
+          "light": "#dcebe4",
+          "dark": "#173a30"
+        },
+        "usage": "Tonal buttons, active-tab pill, selected chips, Upcoming chip background."
+      },
+      {
+        "name": "on-brand",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#08201a"
+        },
+        "usage": "Text and icons on brand and brand-pressed fills."
+      },
+      {
+        "name": "on-brand-soft",
+        "value": {
+          "light": "#164a3d",
+          "dark": "#aee3cf"
+        },
+        "usage": "Text and icons on brand-soft."
+      },
+      {
+        "name": "focus",
+        "value": {
+          "light": "#0b63ce",
+          "dark": "#8cbcff"
+        },
+        "usage": "Keyboard / switch-access focus ring: 3px solid, 2px offset. 3:1 on every surface."
+      },
+      {
+        "name": "inverse-surface",
+        "value": {
+          "light": "#232824",
+          "dark": "#e4e7e0"
+        },
+        "usage": "Snackbar background."
+      },
+      {
+        "name": "inverse-ink",
+        "value": {
+          "light": "#f2f3ee",
+          "dark": "#1b201c"
+        },
+        "usage": "Text on inverse-surface."
+      },
+      {
+        "name": "inverse-accent",
+        "value": {
+          "light": "#93d6bd",
+          "dark": "#1d5c4c"
+        },
+        "usage": "Snackbar action buttons (Undo, View) on inverse-surface."
+      },
+      {
+        "name": "danger",
+        "value": {
+          "light": "#b3261e",
+          "dark": "#ff8a7a"
+        },
+        "usage": "Destructive buttons (Delete job, Delete all data) and field errors. Text on surface/surface-raised."
+      },
+      {
+        "name": "on-danger",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#2a0c08"
+        },
+        "usage": "Text on danger fills."
+      },
+      {
+        "name": "status-draft-fg",
+        "value": {
+          "light": "#4d544e",
+          "dark": "#bcc3b9"
+        },
+        "usage": "Draft chip text and icon, on status-draft-bg."
+      },
+      {
+        "name": "status-draft-bg",
+        "value": {
+          "light": "#e9e6df",
+          "dark": "#272b26"
+        },
+        "usage": "Draft chip background; also Not billable."
+      },
+      {
+        "name": "status-sent-fg",
+        "value": {
+          "light": "#1d4f9a",
+          "dark": "#a0c3f6"
+        },
+        "usage": "Sent / Submitted chip text, on status-sent-bg."
+      },
+      {
+        "name": "status-sent-bg",
+        "value": {
+          "light": "#e2eaf7",
+          "dark": "#1a2841"
+        },
+        "usage": "Sent / Submitted chip background."
+      },
+      {
+        "name": "status-warn-fg",
+        "value": {
+          "light": "#7a4800",
+          "dark": "#f2bf6f"
+        },
+        "usage": "Needs closing, Partially paid, Ready to send and short-pay hints: text on status-warn-bg."
+      },
+      {
+        "name": "status-warn-bg",
+        "value": {
+          "light": "#fbeacb",
+          "dark": "#36280f"
+        },
+        "usage": "Amber background: Needs closing, Partially paid, Ready to send, “Possible cuts” box, warnings."
+      },
+      {
+        "name": "status-paid-fg",
+        "value": {
+          "light": "#1c6534",
+          "dark": "#8ad6a3"
+        },
+        "usage": "Paid / Completed chip text, on status-paid-bg."
+      },
+      {
+        "name": "status-paid-bg",
+        "value": {
+          "light": "#dcefe1",
+          "dark": "#15301d"
+        },
+        "usage": "Paid / Completed chip background."
+      },
+      {
+        "name": "status-alert-fg",
+        "value": {
+          "light": "#a82319",
+          "dark": "#ffa093"
+        },
+        "usage": "Overdue / Closed short / Cancelled text, on status-alert-bg. Vermilion, always with an icon."
+      },
+      {
+        "name": "status-alert-bg",
+        "value": {
+          "light": "#fbe1dc",
+          "dark": "#3c1a16"
+        },
+        "usage": "Overdue / Closed short / Cancelled chip background."
+      },
+      {
+        "name": "status-portal-fg",
+        "value": {
+          "light": "#5a3c8e",
+          "dark": "#cbb3f2"
+        },
+        "usage": "Portal chip text, on status-portal-bg."
+      },
+      {
+        "name": "status-portal-bg",
+        "value": {
+          "light": "#ece4f7",
+          "dark": "#2b2240"
+        },
+        "usage": "Portal chip background."
+      },
+      {
+        "name": "agency-blue",
+        "value": {
+          "light": "#1f6fb2",
+          "dark": "#62a9e8"
+        },
+        "usage": "Agency dot 1 (sample: Lakeside Interpreting). Always beside the agency name."
+      },
+      {
+        "name": "agency-orange",
+        "value": {
+          "light": "#b86200",
+          "dark": "#f0a24a"
+        },
+        "usage": "Agency dot 2 (sample: Bridge Access Network)."
+      },
+      {
+        "name": "agency-purple",
+        "value": {
+          "light": "#7a4fb0",
+          "dark": "#b996e8"
+        },
+        "usage": "Agency dot 3 (sample: Metro Legal Language Services)."
+      },
+      {
+        "name": "agency-green",
+        "value": {
+          "light": "#0d8160",
+          "dark": "#4fc79a"
+        },
+        "usage": "Agency dot 4."
+      },
+      {
+        "name": "agency-red",
+        "value": {
+          "light": "#c23d1c",
+          "dark": "#f2805f"
+        },
+        "usage": "Agency dot 5."
+      },
+      {
+        "name": "agency-sky",
+        "value": {
+          "light": "#127f9d",
+          "dark": "#5ec6e0"
+        },
+        "usage": "Agency dot 6."
+      },
+      {
+        "name": "agency-pink",
+        "value": {
+          "light": "#ad3c79",
+          "dark": "#e88fc0"
+        },
+        "usage": "Agency dot 7."
+      },
+      {
+        "name": "agency-slate",
+        "value": {
+          "light": "#5d6672",
+          "dark": "#9ca5b0"
+        },
+        "usage": "Agency dot 8; default for W-2 employers (sample: SignLink VRS)."
+      },
+      {
+        "name": "chart-1099",
+        "value": {
+          "light": "{brand}",
+          "dark": "{brand}"
+        },
+        "usage": "1099 (agency) bars in Reports."
+      },
+      {
+        "name": "chart-w2",
+        "value": {
+          "light": "#8a96a3",
+          "dark": "#5f6b78"
+        },
+        "usage": "W-2 bars stacked on 1099 in Reports."
+      },
+      {
+        "name": "paper",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#ffffff"
+        },
+        "usage": "Invoice PDF page — identical in both themes."
+      },
+      {
+        "name": "paper-ink",
+        "value": {
+          "light": "#161616",
+          "dark": "#161616"
+        },
+        "usage": "Invoice PDF text on paper."
+      },
+      {
+        "name": "paper-muted",
+        "value": {
+          "light": "#5a5a5a",
+          "dark": "#5a5a5a"
+        },
+        "usage": "Invoice PDF secondary text on paper."
+      },
+      {
+        "name": "paper-line",
+        "value": {
+          "light": "#d6d6d6",
+          "dark": "#d6d6d6"
+        },
+        "usage": "Invoice PDF table rules."
+      },
+      {
+        "name": "device-bezel",
+        "value": {
+          "light": "#0f110f",
+          "dark": "#2a2e29"
+        },
+        "usage": "Phone frame in mockups only — not used in the app."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "sans": "\"IBM Plex Sans\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "display",
+            "fontSize": "32px",
+            "lineHeight": "38px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.01em",
+            "sample": "Every agency’s rules, applied for you.",
+            "usage": "Onboarding headlines only."
+          },
+          {
+            "name": "title-lg",
+            "fontSize": "28px",
+            "lineHeight": "34px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.01em",
+            "sample": "Today",
+            "usage": "Large screen titles on the five tabs."
+          },
+          {
+            "name": "title",
+            "fontSize": "20px",
+            "lineHeight": "26px",
+            "fontWeight": 600,
+            "sample": "Complete job",
+            "usage": "Sheet titles, pushed-screen titles, dialog titles."
+          }
+        ]
+      },
+      {
+        "name": "Text",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "headline",
+            "fontSize": "17px",
+            "lineHeight": "24px",
+            "fontWeight": 600,
+            "sample": "Needs closing",
+            "usage": "Section headers and card titles."
+          },
+          {
+            "name": "body",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": 400,
+            "sample": "Keep it general — no consumer names or health details.",
+            "usage": "Default reading text, input values."
+          },
+          {
+            "name": "body-strong",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": 600,
+            "sample": "Lakeside Interpreting",
+            "usage": "Agency names in rows, button labels."
+          },
+          {
+            "name": "callout",
+            "fontSize": "15px",
+            "lineHeight": "22px",
+            "fontWeight": 400,
+            "sample": "Tue, Dec 1 · 10:00 AM – 12:00 PM · Community",
+            "usage": "Secondary lines in cards and rows."
+          },
+          {
+            "name": "label",
+            "fontSize": "14px",
+            "lineHeight": "20px",
+            "fontWeight": 500,
+            "sample": "Actual start",
+            "usage": "Field labels, chips, small buttons."
+          },
+          {
+            "name": "caption",
+            "fontSize": "13px",
+            "lineHeight": "18px",
+            "fontWeight": 400,
+            "sample": "Rules as of Nov 17, 2026",
+            "usage": "Helper text, timestamps, footnotes. Never smaller."
+          },
+          {
+            "name": "overline",
+            "fontSize": "12px",
+            "lineHeight": "16px",
+            "fontWeight": 600,
+            "letterSpacing": "0.06em",
+            "sample": "SERVICES",
+            "usage": "Uppercase group labels inside invoices and tables."
+          }
+        ]
+      },
+      {
+        "name": "Numbers",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "amount-xl",
+            "fontSize": "36px",
+            "lineHeight": "42px",
+            "fontWeight": 600,
+            "letterSpacing": "-0.01em",
+            "sample": "$978.00",
+            "usage": "Invoice total, Reports hero number. Tabular figures."
+          },
+          {
+            "name": "amount-lg",
+            "fontSize": "22px",
+            "lineHeight": "28px",
+            "fontWeight": 600,
+            "sample": "$1,056.00",
+            "usage": "Stat cards, sheet live totals."
+          },
+          {
+            "name": "amount",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": 600,
+            "sample": "$120.00",
+            "usage": "Amounts in rows and cards, right-aligned."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Icon-to-label gap inside chips."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Gap between chips; between stacked lines in a card."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Gap between cards in a list; row vertical padding."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Screen side margin; card padding."
+      },
+      {
+        "name": "space-5",
+        "value": "20px",
+        "usage": "Sheet side padding."
+      },
+      {
+        "name": "space-6",
+        "value": "24px",
+        "usage": "Gap between sections on a screen."
+      },
+      {
+        "name": "space-8",
+        "value": "32px",
+        "usage": "Above a section that starts a new topic; empty-state padding."
+      },
+      {
+        "name": "space-10",
+        "value": "40px",
+        "usage": "Onboarding vertical rhythm."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-xs",
+        "value": "6px",
+        "usage": "Agency color swatches in pickers, PDF thumbnails."
+      },
+      {
+        "name": "radius-sm",
+        "value": "10px",
+        "usage": "Small buttons, segmented thumbs."
+      },
+      {
+        "name": "radius-md",
+        "value": "14px",
+        "usage": "Buttons, inputs, segmented tracks."
+      },
+      {
+        "name": "radius-lg",
+        "value": "18px",
+        "usage": "Cards and list groups."
+      },
+      {
+        "name": "radius-xl",
+        "value": "28px",
+        "usage": "Top corners of bottom sheets; dialogs."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "usage": "Status chips, choice chips, FAB, switches, progress bars."
+      }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {
+        "name": "shadow-card",
+        "value": {
+          "light": "0 1px 2px rgba(27,32,28,0.06)",
+          "dark": "0 1px 2px rgba(0,0,0,0.5)"
+        },
+        "usage": "Cards resting on surface."
+      },
+      {
+        "name": "shadow-raised",
+        "value": {
+          "light": "0 6px 20px rgba(27,32,28,0.14)",
+          "dark": "0 6px 20px rgba(0,0,0,0.55)"
+        },
+        "usage": "FAB, snackbar, segmented thumb."
+      },
+      {
+        "name": "shadow-sheet",
+        "value": {
+          "light": "0 -10px 36px rgba(27,32,28,0.18)",
+          "dark": "0 -10px 36px rgba(0,0,0,0.6)"
+        },
+        "usage": "Bottom sheets and dialogs."
+      }
+    ]
+  },
+  "size": {
+    "note": "Hit areas and control heights.",
+    "tokens": [
+      {
+        "name": "size-touch",
+        "value": "48px",
+        "usage": "Minimum hit area for anything tappable."
+      },
+      {
+        "name": "size-button-primary",
+        "value": "52px",
+        "usage": "Primary button height."
+      },
+      {
+        "name": "size-button",
+        "value": "48px",
+        "usage": "Secondary / tonal / ghost button height."
+      },
+      {
+        "name": "size-input",
+        "value": "52px",
+        "usage": "Text, money, date and time inputs."
+      },
+      {
+        "name": "size-tabbar",
+        "value": "64px",
+        "usage": "Bottom tab bar height, excluding the system gesture area."
+      }
+    ]
+  }
+}

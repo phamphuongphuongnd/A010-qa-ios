@@ -1,3 +1,92 @@
 {
-  "gallery": { "title": "UI kit" }
+  "gallery": {
+    "title": "UI kit"
+  },
+  "status": {
+    "upcoming": "Upcoming",
+    "needs_closing": "Needs closing",
+    "completed": "Completed",
+    "cancelled_billable": "Cancelled — billable",
+    "cancelled_unbilled": "Cancelled — not billable",
+    "no_show": "No-show",
+    "draft": "Draft",
+    "ready_to_send": "Ready to send",
+    "sent": "Sent",
+    "partially_paid": "Partially paid",
+    "paid": "Paid",
+    "overdue": "Overdue",
+    "closed_short": "Closed short",
+    "portal": "Portal",
+    "open": "Open",
+    "ready_to_submit": "Ready to submit",
+    "submitted": "Submitted"
+  },
+  "chip": {
+    "now": "Now",
+    "w2": "W-2",
+    "est": "est.",
+    "estA11y": "{{amount}}, estimated"
+  },
+  "job": {
+    "complete": "Complete",
+    "cancelled": "Cancelled",
+    "noShow": "No-show"
+  },
+  "billing": {
+    "total": "Total",
+    "rulesAsOf": "Rules as of {{date}}",
+    "viewRules": "View rules"
+  },
+  "field": {
+    "optional": "Optional",
+    "privacy": "Keep it general — no consumer names or health details.",
+    "count": "{{count}} / {{max}}",
+    "countA11y": "{{count}} of {{max}} characters"
+  },
+  "money": {
+    "tooLarge": "That amount is too large.",
+    "invalid": "Enter an amount like 12.50."
+  },
+  "miles": {
+    "unit": "mi",
+    "invalid": "Enter miles like 12.5.",
+    "tooLarge": "That's more miles than Terpbook accepts."
+  },
+  "date": {
+    "placeholder": "Choose a date",
+    "notSet": "not set",
+    "hint": "Opens the date picker"
+  },
+  "time": {
+    "placeholder": "Choose a time",
+    "hint": "Opens the time picker"
+  },
+  "select": {
+    "hint": "Opens a list to choose from"
+  },
+  "stepper": {
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}"
+  },
+  "sheet": {
+    "close": "Close",
+    "dragHint": "Swipe down to close",
+    "discardTitle": "Discard changes?",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
+  },
+  "snackbar": {
+    "undo": "Undo",
+    "view": "View"
+  },
+  "nav": {
+    "back": "Back",
+    "addJob": "Job",
+    "addJobA11y": "Add job"
+  },
+  "dbError": {
+    "title": "Terpbook couldn't open its data on this phone.",
+    "body": "Close the app and open it again. If it keeps happening, check that the phone has free storage.",
+    "retry": "Try again"
+  }
 }

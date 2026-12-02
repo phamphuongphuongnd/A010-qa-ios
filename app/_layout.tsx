@@ -1,58 +1,127 @@
-import '@/i18n';
+import { t } from '@/i18n'; // first: initialises i18n before any screen module
 
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
   useFonts,
-} from '@expo-google-fonts/inter';
+} from '@expo-google-fonts/ibm-plex-sans';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ensureMigrated } from '@/db';
 import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { RouterBridge } from '@/services/router';
+import { useTheme } from '@/theme';
+import { AppThemeProvider, SystemBars } from '@/theme/preference';
+import { Button, SnackbarHost, Txt } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
 
-// Android has Inter linked into the APK at build time (expo-font plugin in app.json) → nothing to load there.
+// Android has IBM Plex Sans linked into the APK at build time (expo-font plugin in app.json) → nothing to load there.
 const RUNTIME_FONTS =
-  Platform.OS === 'android' ? {} : { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold };
+  Platform.OS === 'android' ? {} : { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold };
 
 /** Deep links (terpbook://jobs/1, a notification → /invoices/3) keep the tabs underneath for Back. */
 export const unstable_settings = ROOT_STACK_SETTINGS;
 
 /**
  * Root stack: the 5 tabs at the bottom, every other screen pushed above them (src/navigation/screens.ts).
- * Plug-in points for later sessions (merged by the coordinator, keep this file small):
- * - 1C: database migrations run before the first screen; on failure a "Terpbook couldn't open its data" screen
- *   (lesson A007/A008: check required tables in sqlite_master after migrate()).
- * - 1D: theme provider (Appearance: System / Light / Dark), status + navigation bars, snackbar host, themed nav colours.
+ * Plug-in points (merged by the coordinator, keep this file small):
+ * - 1C: database migrations run before the first screen; on failure "Terpbook couldn't open its data" (below).
+ * - 1D: AppThemeProvider (settings.theme; Settings › Appearance calls setThemePreference from '@/theme/preference'),
+ *   status / navigation bars (modules/system-bars), SnackbarHost (showSnackbar from '@/ui'), themed navigator colours.
  * - S1: onboarding gate (`onboarded` from settings), automatic backup when due + background task registration (index.ts).
  * - S3: notification channels, reminder sync, tap → route.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(RUNTIME_FONTS);
   const fontsReady = Platform.OS === 'android' || fontsLoaded || !!fontError;
+  // 1C: every screen reads SQLite synchronously, so the bundled migrations finish before the first one renders.
+  const [dbState, setDbState] = useState<'opening' | 'ready' | 'failed'>('opening');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync();
-  }, [fontsReady]);
+    ensureMigrated().then(
+      () => setDbState('ready'),
+      () => setDbState('failed'),
+    );
+  }, [attempt]);
 
-  if (!fontsReady) return null;
+  useEffect(() => {
+    if (fontsReady && dbState !== 'opening') SplashScreen.hideAsync();
+  }, [fontsReady, dbState]);
 
-  // TODO(merge P2): S1 reads `onboarded` from settings.
-  const onboarded = true;
+  if (!fontsReady || dbState === 'opening') return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <RouterBridge />
-        <RootNavigator onboarded={onboarded} />
+        {dbState === 'failed' ? (
+          <DatabaseError
+            onRetry={() => {
+              setDbState('opening');
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : (
+          // 1D: theme from settings.theme + status / navigation bar colours (also on Sheet / Dialog windows).
+          <AppThemeProvider>
+            <RootStack />
+            <SnackbarHost />
+          </AppThemeProvider>
+        )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** The stack, themed: `surface` behind every screen and transition, navigator colours from the tokens. */
+function RootStack() {
+  const { dark, colors } = useTheme();
+  // TODO(merge P2): S1 reads `onboarded` from settings.
+  const onboarded = true;
+  const base = dark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.brand,
+      background: colors.surface,
+      card: colors.surfaceRaised,
+      text: colors.ink,
+      border: colors.line,
+      notification: colors.danger,
+    },
+  };
+  return (
+    <NavThemeProvider value={navTheme}>
+      {/* A006 B-23: keeps `router` from @/services/router bound to the live tree after a config change. */}
+      <RouterBridge />
+      <RootNavigator onboarded={onboarded} contentStyle={{ backgroundColor: colors.surface }} />
+    </NavThemeProvider>
+  );
+}
+
+/** The database could not be opened / migrated (disk full, corrupt file, wrong bundle): nothing else can work. */
+function DatabaseError({ onRetry }: { onRetry: () => void }) {
+  // No database → no stored theme: follows the phone.
+  const { colors } = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: colors.surface }}>
+      <SystemBars />
+      <Txt variant="title" align="center" accessibilityRole="header">
+        {t('ui:dbError.title')}
+      </Txt>
+      <Txt variant="callout" color="inkMuted" align="center">
+        {t('ui:dbError.body')}
+      </Txt>
+      <Button variant="secondary" label={t('ui:dbError.retry')} onPress={onRetry} style={{ alignSelf: 'center', marginTop: 8 }} />
+    </View>
   );
 }
