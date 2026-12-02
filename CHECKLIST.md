@@ -1,0 +1,61 @@
+# A010-terpbook — Checklist
+
+> Làm từ trên xuống, xong mục nào (**code xong + đã kiểm**; màn hình = đã thử trên máy, jest thôi chưa đủ) tick `[x]` + commit rồi mới sang mục sau. Mỗi việc **1 dòng**.
+> Việc mới phát sinh → thêm dòng vào đúng bước, không làm ngay. Quy trình: `playbook/PLAYBOOK.md` · phase: `PLAN.md`.
+
+## Bước 1 — Grill & product.md
+- [x] Cấp mã A010 (A009 phiên khác nhận), thư mục, APP.md, CHECKLIST.md, y-tuong.md, ghi REGISTRY (2026-12-02)
+- [x] Link repo: MA-Global-VN/P_terpbook (Phương chọn 2026-12-02); git `main` + `dev` cục bộ
+- [ ] Push `main` + `dev` lên GitHub — chờ Phương tạo repo trống
+- [x] Tra trùng tên 2 store: không thấy app "Terpbook"
+- [x] Grill: tính năng, kiếm tiền (miễn phí 1.0), tên, bundle ID `com.mandaglobalvn.terpbook`, luật tính tiền → APP.md
+- [x] Grill công nghệ: RN + Expo, SQLite, offline, không đăng nhập → APP.md + ADR 0001
+- [x] Viết product.md (luật engine + ví dụ số, 24 màn, dữ liệu mẫu §8) + CONTEXT.md
+- [x] Điền danh sách bước 3 từ product.md + PLAN.md
+- [ ] Phương duyệt product.md + PLAN.md
+
+## Bước 2 — Mockup Hi-Fi (Phương làm ở Claude Design)
+- [ ] Mockup đủ mọi màn §9 product.md + design system + logo trong `design/`
+- [ ] Phương duyệt mockup
+
+## Bước 3 — Làm app theo mockup (phiên điều phối chạy `PLAN.md`)
+- [ ] P1A Khung: chép khung A008, cài sẵn mọi thư viện, route S-01…S-24 (stub), i18n EN, Jest, lint, CI iOS, metro `cacheStores` riêng
+- [ ] P1B Engine `src/domain/billing/` + kỳ hoá đơn + Set-aside + test §3.11 (mọi Job mẫu §8 đúng tới cent)
+- [ ] P1C DB: schema Drizzle + migration, repository, `useLive`, service đóng Job → hoá đơn, nạp / xoá dữ liệu mẫu §8
+- [ ] P1D UI: theme sáng/tối từ token mockup, UI kit + gallery, icon / splash, thanh hệ thống theo theme (`apr=` trên A13)
+- [ ] F-01 Onboarding (S-01) — S1
+- [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1
+- [ ] F-03 W-2 employer (S-10) — S1
+- [ ] F-04 Job form Upcoming / Already done (S-03) — S2
+- [ ] F-05 Đóng Job: Complete / Cancelled / No-show + Needs closing (S-04, S-05) — S2
+- [ ] F-06 Job detail + bảng giải thích (S-06) — S2
+- [ ] F-07 Travel + Expense (S-04, S-04a) — S2
+- [ ] F-12 Today (S-02) — S2
+- [ ] F-13 Jobs list + lọc + tìm (S-07) — S2
+- [ ] F-08 Invoices list + detail, ghi chú dòng, Explanation, chốt sớm, Reopen R1 (S-11, S-12) — S3
+- [ ] F-09 PDF hoá đơn + share / email + Mark as sent (S-13) — S3
+- [ ] F-10 Portal agency: Reconciliation period (S-15) — S3
+- [ ] F-11 Payment, Overdue, Close as short-paid, Possible cuts (S-14) — S3
+- [ ] F-14 Reports + Export CSV (S-16) — S3
+- [ ] F-15 Set-aside (S-17) — S3
+- [ ] F-17 Thông báo + ngày lễ (S-21) — S3
+- [ ] F-16 CEU log (S-18, S-18a) — S1
+- [ ] F-18 Backup & restore (S-22) — S1
+- [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1
+- [ ] Ghép nhánh, toàn bộ test xanh + cài chạy trên Galaxy A13 (thử 1 lần bản cuối) → gộp `dev` → `main`
+
+## Bước 4 — Test toàn bộ (chỉ ghi lỗi)
+- [ ] Viết TESTCASES.md (150–200 case)
+- [ ] Chạy hết case (test tự động + thử máy A13 + iOS CI) → BUGS.md
+
+## Bước 5 — Sửa lỗi
+- [ ] Sửa hết BUGS.md (tick trong BUGS.md)
+- [ ] Chạy lại toàn bộ test + chỉ case lỗi trên máy → gộp `dev` → `main`
+
+## Bước 6 — Kiểm cuối & lên store
+- [ ] Giả lập người dùng thật trên máy, xem giao diện từng màn
+- [ ] Store listing + privacy + Data safety / App Privacy + ảnh store
+- [ ] **Dừng: báo Phương** — Phương tạo khoá ký, Apple Team ID → tag `1.0.0` → AAB + iOS
+- [ ] checklists release-android + release-ios
+- [ ] Nộp Google Play (closed test) + App Store (TestFlight)
+- [ ] Retro 3 dòng APP.md + 1 dòng METRICS.md
