@@ -105,4 +105,22 @@ describe('sync + permission', () => {
     await cancelAllScheduled(fake.adapter);
     expect([...fake.scheduled.keys()]).toEqual(['other']);
   });
+
+  it('perf2: a sync with nothing changed schedules nothing again; cancelled ones are scheduled again', async () => {
+    const { db } = sampleDeps();
+    const fake = makeFakeNotifications('granted');
+    const plan = await syncNotifications(db, fake.adapter, at(2026, 12, 2));
+    expect(plan.length).toBeGreaterThan(0);
+    const calls: string[] = [];
+    const schedule = fake.adapter.schedule.bind(fake.adapter);
+    fake.adapter.schedule = async (n) => {
+      calls.push(n.id);
+      return schedule(n);
+    };
+    await syncNotifications(db, fake.adapter, at(2026, 12, 2));
+    expect(calls).toEqual([]);
+    await cancelAllScheduled(fake.adapter);
+    await syncNotifications(db, fake.adapter, at(2026, 12, 2));
+    expect(calls.sort()).toEqual(plan.map((n) => n.id).sort());
+  });
 });

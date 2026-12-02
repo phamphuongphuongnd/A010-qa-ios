@@ -81,7 +81,8 @@ function sameDeps(a: DependencyList, b: DependencyList) {
  * Synchronous SQLite query that follows the database:
  * `const cards = useLive(() => listApplicants(db, rentalId), [rentalId], ['applicants'])`.
  * Re-runs only when `deps` change or one of `tables` was written — not on every render. While its screen is not
- * focused (another tab, a screen pushed on top) a write only marks it stale; it refreshes when focused again.
+ * focused (another tab, a screen pushed on top) a write only marks it stale, and a re-render keeps the last value;
+ * it refreshes when focused again.
  */
 export function useLive<T>(query: () => T, deps: DependencyList, tables: readonly LiveTable[]): T {
   // Opt out of React Compiler: it would memoise `query()` by its closure, so a DB write re-renders with stale rows
@@ -93,18 +94,26 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
   const stamp = stampOf(tables);
   // Render-time cache keyed by the tables' versions + the caller's deps (a variable-length useMemo).
   const cache = useRef<{ deps: DependencyList; stamp: string; value: T } | null>(null);
+  // perf2: a screen that is not focused re-rendered for another reason (navigation, a context, the clock) keeps its
+  // last rows instead of re-querying — a hidden tab re-ran 200–400 ms of queries after every write on the A13. It
+  // re-reads when focused again (focus listener below).
+  const skipped = useRef(false);
   /* eslint-disable react-hooks/refs */
   let c = cache.current;
-  if (!c || c.stamp !== stamp || !sameDeps(c.deps, deps)) {
+  const fresh = !!c && c.stamp === stamp && sameDeps(c.deps, deps);
+  if (!c || (!fresh && !(navigation && !navigation.isFocused()))) {
     c = { deps, stamp, value: query() };
     cache.current = c;
-  }
+    skipped.current = false;
+  } else if (!fresh) skipped.current = true;
   const value = c.value;
+  const valueStamp = c.stamp;
   /* eslint-enable react-hooks/refs */
 
-  const rendered = useRef(stamp);
+  // The tables' versions the shown value was read at.
+  const rendered = useRef(valueStamp);
   useEffect(() => {
-    rendered.current = stamp;
+    rendered.current = valueStamp;
   });
 
   const key = tables.join(',');
@@ -121,7 +130,7 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
     };
     const off = subscribe(list, onChange);
     const offFocus = navigation?.addListener('focus', () => {
-      if (stale || rendered.current !== stampOf(list)) {
+      if (stale || skipped.current || rendered.current !== stampOf(list)) {
         stale = false;
         rerender();
       }
