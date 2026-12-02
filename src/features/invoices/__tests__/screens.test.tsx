@@ -162,6 +162,7 @@ it('S-15 Portal period (Bridge Nov 16–30)', async () => {
     'Record payment',
     'Copy summary',
     'Reopen',
+    'Edit submission',
   ]) {
     expect(all).toContain(s);
   }

@@ -122,6 +122,9 @@ export function ReconScreen() {
                 {m.canReopen ? <Button variant="secondary" label={t('invoices:s12.reopenConfirm')} onPress={() => setDialog('reopen')} /> : null}
               </ButtonRow>
               {m.canCloseShort ? <Button variant="dangerGhost" label={t('invoices:s12.closeShort')} block onPress={() => setDialog('close')} /> : null}
+              {m.stored === 'submitted' ? (
+                <Button variant="ghost" label={t('invoices:s15.editSubmitted')} block onPress={() => setSubmitOpen(true)} />
+              ) : null}
             </>
           )}
         </View>
