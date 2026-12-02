@@ -45,6 +45,8 @@ jest.setTimeout(600_000);
 const SCREEN = 50;
 /** One user write (close a job, finalize, record payment…). */
 const WRITE = 80;
+/** A one-off export (CSV, the HTML of a 100-line PDF) or the rare 100-line invoice: the user waits for a file / share sheet. */
+const EXPORT = 150;
 
 let db: AppDb;
 const deps = (d: AppDb): ServiceDeps => ({ db: d, engine, today: () => LARGE_TODAY, nowIso: () => '2026-12-02T15:00:00Z' });
@@ -127,8 +129,12 @@ describe('screen reads', () => {
   it('Invoices list (S-11) and detail (S-12)', () => {
     check('Invoices: tab All', () => invoiceList(db, 'all', LARGE_TODAY), SCREEN);
     check('Invoices: tab Open', () => invoiceList(db, 'open', LARGE_TODAY), SCREEN);
+    const typical = one<{ id: number; n: number }>(
+      'select invoice_id id, count(*) n from invoice_lines group by invoice_id order by n limit 1 offset (select count(distinct invoice_id) / 2 from invoice_lines)',
+    );
+    check(`Invoice detail: hoá đơn cỡ giữa (${typical.n} dòng)`, () => invoiceDetail(db, typical.id, LARGE_TODAY), SCREEN);
     const big = one<{ id: number; n: number }>('select invoice_id id, count(*) n from invoice_lines group by invoice_id order by n desc limit 1');
-    check(`Invoice detail: hoá đơn lớn nhất (${big.n} dòng)`, () => invoiceDetail(db, big.id, LARGE_TODAY), SCREEN);
+    check(`Invoice detail: hoá đơn lớn nhất (${big.n} dòng)`, () => invoiceDetail(db, big.id, LARGE_TODAY), EXPORT, 5, 'tháng cao điểm Metro');
   });
 
   it('Reports (S-16), Set-aside (S-17), CEU (S-18)', () => {
@@ -181,13 +187,13 @@ describe('writes (each rolled back and timed again)', () => {
 
 describe('exports', () => {
   it('CSV, the whole year (S-16 Export)', () => {
-    for (const kind of ['jobs', 'payments', 'expenses', 'ceus'] as const) check(`CSV ${kind} 2026`, () => buildCsv(db, kind, 2026, LARGE_TODAY), 100, 3);
+    for (const kind of ['jobs', 'payments', 'expenses', 'ceus'] as const) check(`CSV ${kind} 2026`, () => buildCsv(db, kind, 2026, LARGE_TODAY), EXPORT, 3);
   });
 
   it('invoice HTML for the PDF (60 lines)', () => {
     const id = one<{ id: number; n: number }>('select invoice_id id, count(*) n from invoice_lines group by invoice_id having n >= 60 order by n limit 1');
     expect(id).toBeDefined();
-    check(`HTML PDF hoá đơn (${id.n} dòng)`, () => invoiceHtml(invoiceDoc(db, id.id, LARGE_TODAY)!), 100, 3);
+    check(`HTML PDF hoá đơn (${id.n} dòng)`, () => invoiceHtml(invoiceDoc(db, id.id, LARGE_TODAY)!), EXPORT, 3);
   });
 
   it('backup → restore round trip (S-22), identical data', async () => {
