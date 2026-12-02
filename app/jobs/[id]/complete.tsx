@@ -1,6 +1,10 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-04 Complete job — owner S2 (product.md §5). */
+import { CompleteSheet } from '@/features/jobs/screens/CompleteSheet';
+import { parseId } from '@/routes';
+
+/** S-04 Complete job (sheet). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-04" />;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <CompleteSheet jobId={parseId(id) ?? -1} />;
 }

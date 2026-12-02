@@ -1,6 +1,10 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { useLocalSearchParams } from 'expo-router';
 
-/** S-05 Cancelled / No-show — owner S2 (product.md §5). */
+import { OutcomeSheet } from '@/features/jobs/screens/OutcomeSheet';
+import { parseId } from '@/routes';
+
+/** S-05 Cancelled / No-show (sheet) — `outcome` picks the tab it opens on. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-05" />;
+  const { id, outcome } = useLocalSearchParams<{ id: string; outcome?: string }>();
+  return <OutcomeSheet jobId={parseId(id) ?? -1} outcome={outcome === 'no_show' ? 'no_show' : 'cancelled'} />;
 }
