@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { W2Screen } from '@/features/agencies/screens/W2Screen';
 
-/** S-10 W-2 employer — owner S1 (product.md §5). */
+/** S-10 W-2 employer — create — owner S1. */
 export default function Route() {
-  return <ScreenPlaceholder id="S-10" />;
+  return <W2Screen w2Id={null} />;
 }

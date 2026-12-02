@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { CeuLogScreen } from '@/features/ceu/screens/CeuLogScreen';
 
 /** S-18 CEU log — owner S1 (product.md §5). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-18" />;
+  return <CeuLogScreen />;
 }
