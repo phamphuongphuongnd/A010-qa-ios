@@ -12,11 +12,10 @@ import { addDays, type LocalDate } from '@/domain';
 import { getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { listCeuEntries } from '@/db/repos/ceu';
 import { dumpAll, replaceAllData } from '@/db/repos/data';
-import { ensureFederalHolidays, usFederalHolidays } from '@/db/repos/holidays';
+import { enabledHolidaySet, ensureFederalHolidays, usFederalHolidays } from '@/db/repos/holidays';
 import { holidays } from '@/db/schema';
-import { enabledHolidaySet } from '@/db/repos/holidays';
 import { getInvoiceWithPaid, listInvoices } from '@/db/repos/invoices';
-import { getJobWithExpenses, hasAnyJob, listJobItems } from '@/db/repos/jobs';
+import { getJobWithExpenses, hasAnyJob, listJobItems, listRecentJobItems } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
@@ -123,6 +122,11 @@ describe('screen reads', () => {
   it('Jobs list (S-07): segments, agency + status filter, search', () => {
     check('Jobs: mở tab (Past, mọi Job)', () => jobsScreen(F), SCREEN);
     check('Jobs: Upcoming', () => jobsScreen({ ...F, segment: 'upcoming' }), SCREEN);
+    // perf2: Past pages 250 → 1,000 → all; each step's read + filter + group (the jump that froze the A13 was 250 → all).
+    for (const n of [250, 1000]) {
+      check(`Jobs › Past: trang ${n} Job mới nhất (đọc + lọc + nhóm)`, () => groupByDay(filterJobs(listRecentJobItems(db, n), F, LARGE_NOW)), SCREEN);
+    }
+    check('Jobs › Past: mọi Job (đọc + lọc + nhóm)', () => groupByDay(filterJobs(listJobItems(db), F, LARGE_NOW)), SCREEN);
     check('Jobs: All + lọc 2 agency + Completed', () => jobsScreen({ segment: 'all', payers: ['a1', 'a2'], statuses: ['completed'], query: '' }), SCREEN);
     const jobs = listJobItems(db);
     check('Jobs: gõ tìm "LKS-1" (lọc lại trong bộ nhớ)', () => filterJobs(jobs, { ...F, segment: 'all', query: 'LKS-1' }, LARGE_NOW), 15);

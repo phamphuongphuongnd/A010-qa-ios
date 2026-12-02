@@ -53,6 +53,8 @@ const FAB_CLEARANCE = 80;
 
 /** Past / All first read: the newest jobs (~3 months for a busy interpreter); the rest when the list nears its end. */
 export const RECENT_JOBS = 250;
+/** perf2: Past / All grow 250 → 1,000 → everything as the list nears its end (all 3,000 at once froze 600 ms on the A13). */
+export const RECENT_STEPS: readonly number[] = [RECENT_JOBS, 1000];
 
 export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segment?: JobsSegment | null; agencyId?: number | null }) {
   const { colors, radius } = useTheme();
@@ -79,12 +81,16 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
 
   // Upcoming (the tab's default) reads only the open jobs — a few dozen, not years of history (qa/perf). Needs closing
   // is a subset of them, so its count comes from them in every segment. Past / All read the newest RECENT_JOBS first
-  // (3 years took ~1.5 s to show on a Galaxy A13) and everything once the list nears its end or a filter is on.
+  // (3 years took ~1.5 s to show on a Galaxy A13), then the newest 1,000, then everything as the list nears its end
+  // (RECENT_STEPS) — or everything at once when a filter is on.
   const ahead = filter.segment === 'upcoming';
-  const [allLoaded, setAllLoaded] = useState(false);
-  const paged = !ahead && !allLoaded && !isFiltered(filter);
+  const [step, setStep] = useState(0);
+  const limit = RECENT_STEPS[step];
+  const paged = !ahead && limit !== undefined && !isFiltered(filter);
   const openJobs = useLive(() => listJobItems(db, { statuses: ['upcoming'] }), [], ['jobs']);
-  const history = useLive(() => (ahead ? null : paged ? listRecentJobItems(db, RECENT_JOBS) : listJobItems(db)), [ahead, paged], ['jobs']);
+  const history = useLive(() => (ahead ? null : paged ? listRecentJobItems(db, limit!) : listJobItems(db)), [ahead, paged, limit], ['jobs']);
+  // A page that already holds every job (fewer than its limit) needs no next step.
+  const more = paged && history !== null && history.length >= limit!;
   const jobs = history ?? openJobs;
   const anyJob = useLive(() => hasAnyJob(db), [], ['jobs']);
   const agencies = useLive(() => listAgencies(db, { includeArchived: true }), [], ['agencies']);
@@ -250,7 +256,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24 }}
         ItemSeparatorComponent={GroupGap}
         ListEmptyComponent={empty}
-        onEndReached={paged ? () => setAllLoaded(true) : undefined}
+        onEndReached={more ? () => setStep((n) => Math.min(n + 1, RECENT_STEPS.length)) : undefined}
         onEndReachedThreshold={2}
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
