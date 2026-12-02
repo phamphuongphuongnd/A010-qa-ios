@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { dateOf, dayOfWeek, formatPercent, formatShortDate, formatUsd, WEEKDAY_NAMES } from '@/domain';
 
 import { db, useLive } from '@/db';
-import type { Job } from '@/db/types';
+import type { JobSummary as Job } from '@/db/repos/jobs';
 import { invoiceFiles } from '@/files';
 import { t } from '@/i18n';
 import { routes } from '@/routes';

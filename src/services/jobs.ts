@@ -8,7 +8,7 @@ import type { ExpenseInput, JobBilling, JobInput, JobOutcome, LocalDateTime, Rat
 import { getAgency, getRateProfile } from '@/db/repos/agencies';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { displayNumber, getInvoice } from '@/db/repos/invoices';
-import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, updateJobRow } from '@/db/repos/jobs';
+import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, updateJobRow, type JobSummary } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
 import type { AppDb, Expense, Job, NewJob } from '@/db/types';
 
@@ -79,7 +79,7 @@ function assertEditable(db: AppDb, job: Job): void {
 const toExpenseInput = (e: Expense): ExpenseInput => ({ kind: e.kind, amountCents: e.amountCents, reimbursable: e.reimbursable, note: e.note ?? undefined });
 
 /** What the engine bills: the job's columns + its outcome (an Upcoming job → completed at booked times, for "Estimated"). */
-export function toJobInput(job: Job, expenses: Expense[]): JobInput {
+export function toJobInput(job: JobSummary, expenses: Expense[]): JobInput {
   let outcome: JobOutcome;
   if (job.status === 'cancelled') outcome = { kind: 'cancelled', noticeAt: job.cancelNoticeAt ?? job.bookedStart };
   else if (job.status === 'no_show') outcome = { kind: 'no_show' };
@@ -109,18 +109,26 @@ function outcomeColumns(o: JobOutcome): Pick<NewJob, 'status' | 'actualStart' | 
   }
 }
 
+/** Invoices to rebuild once at the end of a batch (Recalculate), instead of once per job. */
+interface Pending {
+  rebuild: Set<number>;
+  left: Set<number>;
+}
+
 /**
  * Bills a closed job again from its columns and puts it on the right invoice. `snapshot`: 'keep' reuses the job's Rule
  * snapshot (an edit or a changed outcome never applies newer rules silently), 'fresh' copies the current Rate profile
  * (first close, another agency, "Recalculate"). The billing cycle always comes from the current profile.
  */
-function settle(deps: ServiceDeps, jobId: number, snapshot: 'keep' | 'fresh'): CloseResult {
+function settle(deps: ServiceDeps, jobId: number, snapshot: 'keep' | 'fresh', pending?: Pending): CloseResult {
   const { db, engine } = deps;
   const job = getJob(db, jobId);
   if (!job) throw new ServiceError('not_found');
   const oldInvoiceId = job.invoiceId;
   const leave = () => {
-    if (oldInvoiceId !== null) afterJobLeft(db, oldInvoiceId);
+    if (oldInvoiceId === null) return;
+    if (pending) pending.left.add(oldInvoiceId);
+    else afterJobLeft(db, oldInvoiceId);
   };
 
   if (job.w2Id !== null) {
@@ -146,7 +154,10 @@ function settle(deps: ServiceDeps, jobId: number, snapshot: 'keep' | 'fresh'): C
     target = findTarget(deps, agency, current, job, prefer);
   }
   updateJobRow(db, jobId, { ruleSnapshot: rules, billing, totalCents: total, invoiceId: target?.invoiceId ?? null });
-  if (target) rebuildLines(db, target.invoiceId);
+  if (target) {
+    if (pending) pending.rebuild.add(target.invoiceId);
+    else rebuildLines(db, target.invoiceId);
+  }
   if (oldInvoiceId !== null && oldInvoiceId !== target?.invoiceId) leave();
   return {
     jobId,
@@ -285,12 +296,26 @@ export function deleteJob(deps: ServiceDeps, jobId: number): void {
 
 /** "Recalculate" after a Rate profile edit: bills the job again with the agency's current rules. */
 export function recalculateJob(deps: ServiceDeps, jobId: number): CloseResult {
+  return recalculateJobs(deps, [jobId])[0]!;
+}
+
+/**
+ * Recalculate of many jobs in one transaction: each is billed again, then every invoice they left or joined is rebuilt
+ * once (a Draft's lines were rebuilt once per job before — 9 jobs took 205 ms on the dev machine, qa/perf).
+ */
+export function recalculateJobs(deps: ServiceDeps, jobIds: readonly number[]): CloseResult[] {
   return inTx(deps, (d) => {
-    const job = getJob(d.db, jobId);
-    if (!job) throw new ServiceError('not_found');
-    assertEditable(d.db, job);
-    if (job.status === 'upcoming') throw new ServiceError('not_found', 'Job is not closed');
-    return settle(d, jobId, 'fresh');
+    const pending: Pending = { rebuild: new Set(), left: new Set() };
+    const out = jobIds.map((jobId) => {
+      const job = getJob(d.db, jobId);
+      if (!job) throw new ServiceError('not_found');
+      assertEditable(d.db, job);
+      if (job.status === 'upcoming') throw new ServiceError('not_found', 'Job is not closed');
+      return settle(d, jobId, 'fresh', pending);
+    });
+    for (const id of pending.rebuild) rebuildLines(d.db, id);
+    for (const id of pending.left) if (!pending.rebuild.has(id)) afterJobLeft(d.db, id);
+    return out;
   });
 }
 

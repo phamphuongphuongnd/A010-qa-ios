@@ -2,7 +2,7 @@
  * S-16a Export CSV — the four files of one calendar year (product.md S-16). Rows only for closed jobs (by booked
  * date), payments received in the year, expenses / miles of closed jobs, CEUs. Money "120.00", dates ISO.
  */
-import { asc, ne } from 'drizzle-orm';
+import { ne } from 'drizzle-orm';
 
 import { jobRateCents } from '@/domain/billing';
 import { STATUS_LABEL } from '@/domain/periods';
@@ -12,6 +12,7 @@ import { dateOf, spanMinutes } from '@/domain/time';
 import { listAgencies } from '@/db/repos/agencies';
 import { listCeuEntries } from '@/db/repos/ceu';
 import { displayNumber, listInvoices } from '@/db/repos/invoices';
+import { closedJobsBetween } from '@/db/repos/jobs';
 import { paymentsReceivedBetween } from '@/db/repos/payments';
 import { listW2Sources } from '@/db/repos/w2';
 import { expenses as expensesTable, jobs as jobsTable, payments as paymentsTable } from '@/db/schema';
@@ -59,14 +60,9 @@ export function csvFileName(kind: CsvKind, year: number): string {
 const hours = (minutes: number) => (minutes / 60).toFixed(2);
 const tenths = (n: number) => String(n / 10);
 
+/** Closed jobs of the year, by booked start (only that year is read: was every closed job, then filtered). */
 function yearJobs(db: AppDb, year: number): Job[] {
-  return db
-    .select()
-    .from(jobsTable)
-    .where(ne(jobsTable.status, 'upcoming'))
-    .orderBy(asc(jobsTable.bookedStart), asc(jobsTable.id))
-    .all()
-    .filter((j) => j.bookedStart.startsWith(`${year}-`));
+  return closedJobsBetween(db, `${year}-01-01`, `${year}-12-31`);
 }
 
 function names(db: AppDb) {

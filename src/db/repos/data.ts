@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 
 import { FILE_ROOTS } from '@/files/paths';
 
+import { rawInsertRow } from '../raw';
+
 import type { FileStore } from '@/files/files';
 
 import {
@@ -60,13 +62,9 @@ export function replaceAllData(db: AppDb, dump: DataDump): void {
     for (const name of [...TABLE_NAMES].reverse()) tx.delete(TABLES[name]).run();
     tx.run(sql`delete from sqlite_sequence`);
     for (const name of TABLE_NAMES) {
-      const rows = dump[name] ?? [];
-      // Chunks keep each INSERT under SQLite's bound-parameter limit.
-      for (let i = 0; i < rows.length; i += 50) {
-        tx.insert(TABLES[name])
-          .values(rows.slice(i, i + 50) as never)
-          .run();
-      }
+      // One single-row INSERT text per table (the phone reuses its prepared statement); the query builder's 50-row
+      // INSERTs took 6.5 s for a 3-year backup on the dev machine (qa/perf).
+      for (const row of dump[name] ?? []) rawInsertRow(tx as unknown as AppDb, TABLES[name], row as never);
     }
   });
 }

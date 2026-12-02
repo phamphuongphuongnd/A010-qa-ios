@@ -1,6 +1,5 @@
-import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-
-import { invoiceLines, invoices, payments, type InvoiceKind, type InvoiceStoredStatus } from '../schema';
+import { mapperOf, marks, rawAll, rawGet, rawInsert, rawRun, rawUpdate, rawValue } from '../raw';
+import { invoiceLines, invoices, type InvoiceKind, type InvoiceStoredStatus } from '../schema';
 import type { AppDb, Invoice, InvoiceLine, NewInvoice, NewInvoiceLine, Patch } from '../types';
 
 export interface InvoiceWithPaid extends Invoice {
@@ -8,7 +7,11 @@ export interface InvoiceWithPaid extends Invoice {
   paidCents: number;
 }
 
-const paidSql = sql<number>`(select coalesce(sum(p."amount_cents"), 0) from "payments" p where p."invoice_id" = "invoices"."id")`;
+// Hand-written SQL (src/db/raw.ts): these run several times per job close and per screen.
+const mapInvoice = mapperOf(invoices);
+const mapLine = mapperOf(invoiceLines);
+const withPaid = (r: Record<string, unknown>): InvoiceWithPaid => ({ ...mapInvoice(r), paidCents: Number(r.paid_cents ?? 0) });
+const PAID = '(select coalesce(sum(p.amount_cents), 0) from payments p where p.invoice_id = invoices.id) as paid_cents';
 
 export interface InvoiceFilter {
   agencyId?: number;
@@ -16,85 +19,89 @@ export interface InvoiceFilter {
   statuses?: InvoiceStoredStatus[];
 }
 
-function where(f: InvoiceFilter): SQL | undefined {
-  const c: SQL[] = [];
-  if (f.agencyId !== undefined) c.push(eq(invoices.agencyId, f.agencyId));
-  if (f.kind) c.push(eq(invoices.kind, f.kind));
-  if (f.statuses?.length) c.push(inArray(invoices.status, f.statuses));
-  return c.length ? and(...c) : undefined;
+function where(f: InvoiceFilter): [string, unknown[]] {
+  const c: string[] = [];
+  const p: unknown[] = [];
+  const add = (cond: string, ...values: unknown[]) => {
+    c.push(cond);
+    p.push(...values);
+  };
+  if (f.agencyId !== undefined) add('agency_id = ?', f.agencyId);
+  if (f.kind) add('kind = ?', f.kind);
+  if (f.statuses?.length) add(`status in (${marks(f.statuses.length)})`, ...f.statuses);
+  return [c.length ? `where ${c.join(' and ')}` : '', p];
 }
 
 /** S-11: newest period first, each with its paid total (display status: `invoiceStatus` in src/services). */
 export function listInvoices(db: AppDb, filter: InvoiceFilter = {}): InvoiceWithPaid[] {
-  return db
-    .select({ inv: invoices, paid: paidSql })
-    .from(invoices)
-    .where(where(filter))
-    .orderBy(desc(invoices.periodStart), desc(invoices.id))
-    .all()
-    .map((r) => ({ ...r.inv, paidCents: Number(r.paid) }));
+  const [w, p] = where(filter);
+  return rawAll(db, `select invoices.*, ${PAID} from invoices ${w} order by period_start desc, id desc`, p, withPaid);
 }
 
 export function getInvoice(db: AppDb, id: number): Invoice | null {
-  return db.select().from(invoices).where(eq(invoices.id, id)).get() ?? null;
+  return rawGet(db, 'select * from invoices where id = ?', [id], mapInvoice);
 }
 
 export function getInvoiceWithPaid(db: AppDb, id: number): InvoiceWithPaid | null {
-  const r = db.select({ inv: invoices, paid: paidSql }).from(invoices).where(eq(invoices.id, id)).get();
-  return r ? { ...r.inv, paidCents: Number(r.paid) } : null;
+  return rawGet(db, `select invoices.*, ${PAID} from invoices where id = ?`, [id], withPaid);
 }
 
 export function listInvoiceLines(db: AppDb, invoiceId: number): InvoiceLine[] {
-  return db.select().from(invoiceLines).where(eq(invoiceLines.invoiceId, invoiceId)).orderBy(asc(invoiceLines.sort), asc(invoiceLines.id)).all();
+  return rawAll(db, 'select * from invoice_lines where invoice_id = ? order by sort, id', [invoiceId], mapLine);
 }
 
 /** Invoices (any status) of one agency for a period start, oldest first. */
 export function invoicesForPeriod(db: AppDb, agencyId: number, kind: InvoiceKind, periodStart: string): Invoice[] {
-  return db
-    .select()
-    .from(invoices)
-    .where(and(eq(invoices.agencyId, agencyId), eq(invoices.kind, kind), eq(invoices.periodStart, periodStart)))
-    .orderBy(asc(invoices.id))
-    .all();
+  return rawAll(db, 'select * from invoices where agency_id = ? and kind = ? and period_start = ? order by id', [agencyId, kind, periodStart], mapInvoice);
 }
 
 /** Draft invoices of one agency, oldest period first. */
 export function draftInvoices(db: AppDb, agencyId: number, kind: InvoiceKind): Invoice[] {
-  return db
-    .select()
-    .from(invoices)
-    .where(and(eq(invoices.agencyId, agencyId), eq(invoices.kind, kind), eq(invoices.status, 'draft')))
-    .orderBy(asc(invoices.periodStart), asc(invoices.id))
-    .all();
+  return rawAll(db, "select * from invoices where agency_id = ? and kind = ? and status = 'draft' order by period_start, id", [agencyId, kind], mapInvoice);
 }
 
 export function insertInvoice(db: AppDb, data: NewInvoice): number {
-  return db.insert(invoices).values(data).returning({ id: invoices.id }).get().id;
+  return rawInsert(db, invoices, data);
 }
 
 export function updateInvoiceRow(db: AppDb, id: number, patch: Patch<NewInvoice>): void {
-  db.update(invoices).set(patch).where(eq(invoices.id, id)).run();
+  rawUpdate(db, invoices, id, patch);
 }
 
 /** Lines + payments go with it (cascade); its jobs are detached (set null). */
 export function deleteInvoiceRow(db: AppDb, id: number): void {
-  db.delete(invoices).where(eq(invoices.id, id)).run();
+  rawRun(db, 'delete from invoices where id = ?', [id]);
 }
 
+/** One INSERT per line: the same statement every time (a multi-row INSERT is a new SQL text for every line count). */
 export function replaceInvoiceLines(db: AppDb, invoiceId: number, lines: Omit<NewInvoiceLine, 'invoiceId'>[]): void {
-  db.delete(invoiceLines).where(eq(invoiceLines.invoiceId, invoiceId)).run();
-  if (lines.length) db.insert(invoiceLines).values(lines.map((l) => ({ ...l, invoiceId }))).run();
+  rawRun(db, 'delete from invoice_lines where invoice_id = ?', [invoiceId]);
+  for (const l of lines) {
+    rawInsert(db, invoiceLines, {
+      invoiceId,
+      jobId: l.jobId ?? null,
+      group: l.group,
+      description: l.description ?? null,
+      minutes: l.minutes ?? null,
+      rateCents: l.rateCents ?? null,
+      milesTenths: l.milesTenths ?? null,
+      expenseKind: l.expenseKind ?? null,
+      amountCents: l.amountCents,
+      tags: l.tags ?? [],
+      note: l.note ?? null,
+      sort: l.sort ?? 0,
+    });
+  }
 }
 
 /** S-12 "Line note" (≤ 200 chars; kept when a Draft's lines are rebuilt). */
 export function setLineNote(db: AppDb, lineId: number, note: string | null): void {
   const clean = note?.trim() ? note.trim().slice(0, 200) : null;
-  db.update(invoiceLines).set({ note: clean }).where(eq(invoiceLines.id, lineId)).run();
+  rawUpdate(db, invoiceLines, lineId, { note: clean });
 }
 
 export function paidCents(db: AppDb, invoiceId: number): number {
-  const r = db.select({ n: sql<number>`coalesce(sum(${payments.amountCents}), 0)` }).from(payments).where(eq(payments.invoiceId, invoiceId)).get();
-  return Number(r?.n ?? 0);
+  return Number(rawValue(db, 'select coalesce(sum(amount_cents), 0) from payments where invoice_id = ?', [invoiceId]) ?? 0);
 }
 
 /** Display number: "LKS-101", "LKS-101-R1"; null while never finalized (and for a Reconciliation period). */

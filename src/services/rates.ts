@@ -4,13 +4,13 @@ import type { RateProfile } from '@/domain/types';
 import { setRateProfile } from '@/db/repos/agencies';
 import type { AppDb } from '@/db/types';
 
-import { inTx, jobsOnDraftInvoices } from './invoicing';
-import { recalculateJob } from './jobs';
+import { inTx, jobIdsOnDraftInvoices } from './invoicing';
+import { recalculateJobs } from './jobs';
 import type { ServiceDeps } from './ports';
 
 /** How many closed jobs the prompt is about (0 → save without asking). */
 export function countJobsToRecalculate(db: AppDb, agencyId: number): number {
-  return jobsOnDraftInvoices(db, agencyId).length;
+  return jobIdsOnDraftInvoices(db, agencyId).length;
 }
 
 /**
@@ -22,8 +22,8 @@ export function saveRateProfile(deps: ServiceDeps, agencyId: number, rules: Rate
   return inTx(deps, (d) => {
     setRateProfile(d.db, agencyId, rules);
     if (!opts.recalculate) return 0;
-    const list = jobsOnDraftInvoices(d.db, agencyId);
-    for (const j of list) recalculateJob(d, j.id);
-    return list.length;
+    const ids = jobIdsOnDraftInvoices(d.db, agencyId);
+    recalculateJobs(d, ids);
+    return ids.length;
   });
 }

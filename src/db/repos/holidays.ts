@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 
 import type { LocalDate } from '@/domain/types';
 
+import { rawRows } from '../raw';
 import { holidays } from '../schema';
 import type { AppDb, Holiday } from '../types';
 
@@ -12,14 +13,7 @@ export function listHolidays(db: AppDb): Holiday[] {
 
 /** What the billing engine gets as `ctx.holidays`: enabled dates only. */
 export function enabledHolidaySet(db: AppDb): ReadonlySet<LocalDate> {
-  return new Set(
-    db
-      .select({ d: holidays.date })
-      .from(holidays)
-      .where(eq(holidays.enabled, true))
-      .all()
-      .map((r) => r.d),
-  );
+  return new Set(rawRows<{ date: LocalDate }>(db, 'select date from holidays where enabled = 1').map((r) => r.date));
 }
 
 /** S-21 "+ Add holiday" (a date already listed is renamed and enabled). */

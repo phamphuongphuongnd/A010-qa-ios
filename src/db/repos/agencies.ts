@@ -2,6 +2,7 @@ import { asc, eq, isNull, sql } from 'drizzle-orm';
 
 import type { RateProfile } from '@/domain/types';
 
+import { mapperOf, rawGet, rawValue } from '../raw';
 import { parseRateProfile } from '../rules';
 import { agencies, jobs, rateProfiles } from '../schema';
 import type { Agency, AppDb, NewAgency, Patch } from '../types';
@@ -20,15 +21,29 @@ export function listAgencies(db: AppDb, opts: { includeArchived?: boolean } = {}
     .all();
 }
 
+const mapAgency = mapperOf(agencies);
+
 export function getAgency(db: AppDb, id: number): Agency | null {
-  return db.select().from(agencies).where(eq(agencies.id, id)).get() ?? null;
+  return rawGet(db, 'select * from agencies where id = ?', [id], mapAgency);
 }
+
+/**
+ * Validated profiles by their stored JSON text: the zod check runs once per distinct profile, not on every job close
+ * (each Recalculate / close read it several times). Callers get a deep copy, so editing one never touches the cache.
+ */
+const parsed = new Map<string, RateProfile>();
 
 /** The agency's current Rate profile (validated). Throws when the agency has none (never true after createAgency). */
 export function getRateProfile(db: AppDb, agencyId: number): RateProfile {
-  const row = db.select().from(rateProfiles).where(eq(rateProfiles.agencyId, agencyId)).get();
-  if (!row) throw new Error(`Agency ${agencyId} has no rate profile`);
-  return parseRateProfile(row.rules);
+  const rules = rawValue<string>(db, 'select rules from rate_profiles where agency_id = ?', [agencyId]);
+  if (rules === undefined) throw new Error(`Agency ${agencyId} has no rate profile`);
+  let p = parsed.get(rules);
+  if (!p) {
+    p = parseRateProfile(JSON.parse(rules));
+    if (parsed.size >= 64) parsed.clear();
+    parsed.set(rules, p);
+  }
+  return structuredClone(p);
 }
 
 export function getAgencyWithRules(db: AppDb, id: number): AgencyWithRules | null {
