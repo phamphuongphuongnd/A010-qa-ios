@@ -1,8 +1,8 @@
-import { sql } from 'drizzle-orm';
+import { getTableName, sql } from 'drizzle-orm';
 
 import { FILE_ROOTS } from '@/files/paths';
 
-import { rawInsertRow } from '../raw';
+import { mapperOf, rawAll, rawInsertRow } from '../raw';
 
 import type { FileStore } from '@/files/files';
 
@@ -22,7 +22,7 @@ import {
 import type { AppDb } from '../types';
 
 /** Tables in insert order (parents first). Keys are the SQL table names (= `useLive` table names). */
-const TABLES = {
+export const TABLES = {
   agencies,
   rate_profiles: rateProfiles,
   w2_sources: w2Sources,
@@ -41,9 +41,15 @@ export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
 /** Every row of every table — the body of a backup file (S-22; packing / encryption is the backup service's). */
 export type DataDump = { [K in TableName]: (typeof TABLES)[K]['$inferSelect'][] };
 
+/** Every row of one table, as the query builder returns them (raw SQL: the builder took ~3 s for 3 years on a Galaxy A13). */
+export function dumpTable<K extends TableName>(db: AppDb, name: K): DataDump[K] {
+  const table = TABLES[name];
+  return rawAll(db, `select * from "${getTableName(table)}"`, [], mapperOf(table)) as DataDump[K];
+}
+
 export function dumpAll(db: AppDb): DataDump {
   const out = {} as Record<TableName, unknown[]>;
-  for (const name of TABLE_NAMES) out[name] = db.select().from(TABLES[name]).all();
+  for (const name of TABLE_NAMES) out[name] = dumpTable(db, name);
   return out as DataDump;
 }
 

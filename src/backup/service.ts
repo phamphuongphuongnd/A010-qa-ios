@@ -3,7 +3,7 @@
  * Native parts (files, picker, share sheet, folder) come in through `AppFileIO` / native.ts so Jest runs all of it.
  * Never logs data or file contents. Pattern: A008 src/backup (ran on a Galaxy A13 + iPhone).
  */
-import { TABLE_NAMES, dumpAll, replaceAllData, type DataDump } from '@/db/repos/data';
+import { TABLE_NAMES, dumpAll, dumpTable, replaceAllData, type DataDump } from '@/db/repos/data';
 import { getSettings, updateSettings } from '@/db/repos/settings';
 import type { AppDb } from '@/db/types';
 import { FILE_ROOTS } from '@/files/paths';
@@ -170,7 +170,7 @@ export async function restoreBackup(deps: BackupDeps, opened: OpenedBackup, onSt
     throw e;
   }
 
-  const current = dumpAll(db).settings.filter((r) => isDeviceRow(r.key));
+  const current = dumpTable(db, 'settings').filter((r) => isDeviceRow(r.key));
   const keep = new Map(current.map((r) => [r.key, r.value]));
   for (const r of deviceRows(db)) keep.set(r.key, r.value);
   keep.set(DEVICE_KEYS.backupKey, keyToJson(opened.key));

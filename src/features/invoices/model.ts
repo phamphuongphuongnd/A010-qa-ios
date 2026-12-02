@@ -106,6 +106,41 @@ export interface InvoiceListModel {
   overdueCents: number;
 }
 
+/** Rows per mounted slice: All holds ~270 invoices after 3 years, drawn in one ScrollView it took 2–3 s on a Galaxy A13. */
+export const SLICE_ROWS = 10;
+
+export type InvoiceListEntry =
+  | { kind: 'strip'; key: string }
+  | { kind: 'segmentEmpty'; key: string }
+  | {
+      kind: 'slice';
+      key: string;
+      group: InvoiceListGroup;
+      items: InvoiceListItem[];
+      first: boolean;
+      last: boolean;
+    };
+
+/** The list as virtualised entries: summary strip, then each agency's invoices in slices of SLICE_ROWS (header on the first). */
+export function invoiceEntries(m: InvoiceListModel): InvoiceListEntry[] {
+  const out: InvoiceListEntry[] = [];
+  if (m.outstandingCents > 0) out.push({ kind: 'strip', key: 'strip' });
+  if (m.groups.length === 0) out.push({ kind: 'segmentEmpty', key: 'empty' });
+  for (const g of m.groups) {
+    for (let i = 0; i < g.items.length; i += SLICE_ROWS) {
+      out.push({
+        kind: 'slice',
+        key: `${g.agency.id}:${i}`,
+        group: g,
+        items: g.items.slice(i, i + SLICE_ROWS),
+        first: i === 0,
+        last: i + SLICE_ROWS >= g.items.length,
+      });
+    }
+  }
+  return out;
+}
+
 function jobCounts(db: AppDb): Map<number, number> {
   const rows = db.select({ id: jobs.invoiceId, n: count() }).from(jobs).where(isNotNull(jobs.invoiceId)).groupBy(jobs.invoiceId).all();
   return new Map(rows.map((r) => [r.id as number, Number(r.n)]));

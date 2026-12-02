@@ -4,7 +4,8 @@ import type { ServiceDeps } from '@/services/ports';
 import { closeAsShortPaid, finalizeInvoice, markInvoiceSent, recordPayment, reopenInvoice } from '@/services/invoicing';
 
 import { agencyShortName, isWholeMonth, periodLong, periodShort } from '../format';
-import { invoiceDetail, invoiceList, invoiceTitle, portalSummary } from '../model';
+import { invoiceDetail, invoiceEntries, invoiceList, invoiceTitle, portalSummary, SLICE_ROWS } from '../model';
+import { firstLines } from '../hooks';
 
 let deps: ServiceDeps;
 beforeAll(() => {
@@ -177,5 +178,43 @@ describe('S-12 flow on the model (services)', () => {
     expect(m).toMatchObject({ status: 'closed_short', outstandingCents: 0, closedShortCents: 12000, canReopen: false, canCloseShort: false });
     expect(m.cuts).toHaveLength(2);
     expect(invoiceList(d.db, 'paid', TODAY).groups[0].items[0]).toMatchObject({ status: 'closed_short', note: '$120.00 short-paid' });
+  });
+});
+
+describe('invoiceEntries (S-11 virtualised list)', () => {
+  const item = (id: number) => ({ id, recon: false, title: `T-${id}`, amountCents: id, status: 'sent' as const, note: '' });
+  const group = (id: number, n: number) => ({
+    agency: { id, name: `A${id}`, color: 'blue', isPortal: false },
+    items: Array.from({ length: n }, (_, i) => item(id * 100 + i)),
+  });
+
+  it('slices each agency into SLICE_ROWS rows, header on the first slice, bottom edge on the last', () => {
+    const e = invoiceEntries({ hasAny: true, outstandingCents: 5, overdueCents: 0, groups: [group(1, SLICE_ROWS * 2 + 3), group(2, 1)] });
+    expect(e.map((x) => x.kind)).toEqual(['strip', 'slice', 'slice', 'slice', 'slice']);
+    const slices = e.filter((x) => x.kind === 'slice');
+    expect(slices.map((x) => [x.group.agency.id, x.items.length, x.first, x.last])).toEqual([
+      [1, SLICE_ROWS, true, false],
+      [1, SLICE_ROWS, false, false],
+      [1, 3, false, true],
+      [2, 1, true, true],
+    ]);
+    // Every invoice once, in order.
+    expect(slices.flatMap((x) => x.items.map((i) => i.id))).toEqual([...group(1, SLICE_ROWS * 2 + 3).items, ...group(2, 1).items].map((i) => i.id));
+    expect(new Set(e.map((x) => x.key)).size).toBe(e.length);
+  });
+
+  it('no strip without an outstanding amount; the segment-empty line when no group', () => {
+    expect(invoiceEntries({ hasAny: true, outstandingCents: 0, overdueCents: 0, groups: [] }).map((x) => x.kind)).toEqual(['segmentEmpty']);
+  });
+});
+
+describe('firstLines (progressive invoice lines)', () => {
+  const g = (group: string, n: number) => ({ group, lines: Array.from({ length: n }, (_, i) => `${group}${i}`) });
+  it('keeps the first lines across groups and drops groups past the cut', () => {
+    const groups = [g('s', 5), g('t', 4), g('e', 3)];
+    expect(firstLines(groups, 7).map((x) => x.lines)).toEqual([['s0', 's1', 's2', 's3', 's4'], ['t0', 't1']]);
+    expect(firstLines(groups, 5).map((x) => x.group)).toEqual(['s']);
+    expect(firstLines(groups, 99)).toEqual(groups);
+    expect(firstLines(groups, 99)[0]).toBe(groups[0]);
   });
 });

@@ -12,8 +12,10 @@ import { useTheme } from '@/theme';
 import { Txt } from '@/ui';
 
 import type { InvoiceDoc } from '../document';
+import { useProgressiveGroups } from '../hooks';
 
 export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
+  const groups = useProgressiveGroups(doc.groups);
   const { colors, radius, shadows } = useTheme();
   const ink: TextStyle = { color: colors.paperInk };
   const muted: TextStyle = { color: colors.paperMuted };
@@ -73,7 +75,7 @@ export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
         ))}
       </View>
       <View style={[styles.rule, { borderColor: colors.paperInk }]} />
-      {doc.groups.map((g) => (
+      {groups.map((g) => (
         <View key={g.group} style={{ gap: 4 }}>
           <Txt weight={700} style={cap}>{g.label}</Txt>
           {g.lines.map((l) => (

@@ -95,6 +95,21 @@ export function listJobItems(db: AppDb, filter: JobFilter = {}): JobListItem[] {
   return rawAll(db, `select ${LIST_COLS} from jobs ${w} order by booked_start desc, id desc`, p, mapJob);
 }
 
+/**
+ * S-07 Past / All before the user scrolls far: the newest `count` jobs, rounded out to whole booked days (every job
+ * on or after the day of the `count`-th newest), so no day group is cut. Fewer jobs than `count` → all of them.
+ * Reading 3 years (~3 000 rows) took ~0.4 s on a Galaxy A13 (qa/perf/2026-12-02-a13-release.md).
+ */
+export function listRecentJobItems(db: AppDb, count: number): JobListItem[] {
+  return rawAll(
+    db,
+    `select ${LIST_COLS} from jobs where booked_start >= coalesce((select substr(booked_start, 1, 10) from jobs ` +
+      "order by booked_start desc, id desc limit 1 offset ?), '') order by booked_start desc, id desc",
+    [count - 1],
+    mapJob,
+  );
+}
+
 export function getJob(db: AppDb, id: number): Job | null {
   return rawGet(db, 'select * from jobs where id = ?', [id], mapJob);
 }

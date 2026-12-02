@@ -22,6 +22,7 @@ import {
   type ChipStatus,
 } from '@/ui';
 
+import { useProgressiveGroups } from '../hooks';
 import type { CutView, InvoiceDetailModel, LineView, PaymentView } from '../model';
 
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -93,11 +94,12 @@ export function HeaderCard({
 }
 
 export function LinesCard({ m, onPressLine }: { m: InvoiceDetailModel; onPressLine?: (line: LineView) => void }) {
+  const groups = useProgressiveGroups(m.groups);
   return (
     <Section title={t('invoices:s12.lines')}>
       {m.groups.length ? (
         <Card flush>
-          {m.groups.map((g) => (
+          {groups.map((g) => (
             <Fragment key={g.group}>
               <LineGroup label={g.label} amount={formatUsd(g.totalCents)} />
               {g.lines.map((l, i) => (

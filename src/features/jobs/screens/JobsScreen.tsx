@@ -11,7 +11,7 @@ import { formatDayDate, formatUsd } from '@/domain';
 import { db, useLive } from '@/db';
 import { listAgencies } from '@/db/repos/agencies';
 import { listInvoices } from '@/db/repos/invoices';
-import { hasAnyJob, listJobItems } from '@/db/repos/jobs';
+import { hasAnyJob, listJobItems, listRecentJobItems } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
 import type { JobListItem as Job } from '@/db/repos/jobs';
 import { t } from '@/i18n';
@@ -51,6 +51,9 @@ import { jobChipStatus, jobWhen, makeAmountReader, needsClosing } from '../model
 /** FAB 56 + 16 margin + 8 gap: the Undo snackbar sits above it. */
 const FAB_CLEARANCE = 80;
 
+/** Past / All first read: the newest jobs (~3 months for a busy interpreter); the rest when the list nears its end. */
+export const RECENT_JOBS = 250;
+
 export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segment?: JobsSegment | null; agencyId?: number | null }) {
   const { colors, radius } = useTheme();
   const now = localDateTimeOf(useClock());
@@ -75,9 +78,14 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
   }
 
   // Upcoming (the tab's default) reads only the open jobs — a few dozen, not years of history (qa/perf). Needs closing
-  // is a subset of them, so its count is the same either way.
+  // is a subset of them, so its count comes from them in every segment. Past / All read the newest RECENT_JOBS first
+  // (3 years took ~1.5 s to show on a Galaxy A13) and everything once the list nears its end or a filter is on.
   const ahead = filter.segment === 'upcoming';
-  const jobs = useLive(() => listJobItems(db, ahead ? { statuses: ['upcoming'] } : {}), [ahead], ['jobs']);
+  const [allLoaded, setAllLoaded] = useState(false);
+  const paged = !ahead && !allLoaded && !isFiltered(filter);
+  const openJobs = useLive(() => listJobItems(db, { statuses: ['upcoming'] }), [], ['jobs']);
+  const history = useLive(() => (ahead ? null : paged ? listRecentJobItems(db, RECENT_JOBS) : listJobItems(db)), [ahead, paged], ['jobs']);
+  const jobs = history ?? openJobs;
   const anyJob = useLive(() => hasAnyJob(db), [], ['jobs']);
   const agencies = useLive(() => listAgencies(db, { includeArchived: true }), [], ['agencies']);
   const w2s = useLive(() => listW2Sources(db, { includeArchived: true }), [], ['w2_sources']);
@@ -173,7 +181,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
       <EmptyState icon="jobs" title={t(`jobs:s07.empty.${filter.segment}`)} />
     );
 
-  const needsCount = jobs.filter((j) => needsClosing(j, now)).length;
+  const needsCount = openJobs.filter((j) => needsClosing(j, now)).length;
 
   return (
     <Screen
@@ -242,6 +250,8 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24 }}
         ItemSeparatorComponent={GroupGap}
         ListEmptyComponent={empty}
+        onEndReached={paged ? () => setAllLoaded(true) : undefined}
+        onEndReachedThreshold={2}
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
             <View style={{ paddingTop: 8 }}>
