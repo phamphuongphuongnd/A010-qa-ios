@@ -43,6 +43,7 @@
 - [ ] F-18 Backup & restore (S-22) — S1
 - [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1
 - [ ] Ghép nhánh, toàn bộ test xanh + cài chạy trên Galaxy A13 (thử 1 lần bản cuối) → gộp `dev` → `main`
+  - Thử máy dồn từ 1D: gallery sáng/tối khớp mockup · `apr=` cửa sổ app + Sheet/Dialog khi đổi Appearance · icon launcher (adaptive + monochrome) + splash · font IBM Plex · SheetFrame trong formSheet thật (S-04) + bàn phím · chữ 200 % ở 320 dp · iOS (CI). APK debug armeabi-v7a cũ ở `apps/A010-wt/ui/android` (prebuild trong worktree hay treo: dùng `subst` ổ khác).
 
 ## Bước 4 — Test toàn bộ (chỉ ghi lỗi)
 - [ ] Viết TESTCASES.md (150–200 case)
