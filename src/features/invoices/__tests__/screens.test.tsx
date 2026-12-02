@@ -6,6 +6,11 @@ import { press, renderScreen, texts } from '@/features/testing/render';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
 
+import { InvoiceDetailScreen } from '../screens/InvoiceDetailScreen';
+import { InvoicesScreen } from '../screens/InvoicesScreen';
+import { PaymentSheet } from '../screens/PaymentSheet';
+import { ReconScreen } from '../screens/ReconScreen';
+
 const mockDb: { current: AppDb | null } = { current: null };
 const mockParams: { current: Record<string, string> } = { current: {} };
 const mockPush = jest.fn();
@@ -35,11 +40,6 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   Redirect: ({ href }: { href: string }) => `redirect:${href}`,
 }));
-
-import { InvoiceDetailScreen } from '../screens/InvoiceDetailScreen';
-import { InvoicesScreen } from '../screens/InvoicesScreen';
-import { PaymentSheet } from '../screens/PaymentSheet';
-import { ReconScreen } from '../screens/ReconScreen';
 
 beforeEach(() => {
   mockDb.current = sampleDeps().db;

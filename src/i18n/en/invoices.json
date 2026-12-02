@@ -247,8 +247,32 @@
     "reopenBody": "Its jobs can be edited again. Submit the changes in {{agency}}’s portal too.",
     "closeTitle": "Close {{period}} with {{amount}} unpaid?"
   },
-  "s16": { "title": "Reports" },
-  "s16a": { "title": "Export CSV" },
-  "s17": { "title": "Set-aside" },
-  "s21": { "title": "Reminders & holidays" }
+  "s16": {
+    "title": "Reports"
+  },
+  "s16a": {
+    "title": "Export CSV"
+  },
+  "s17": {
+    "title": "Set-aside",
+    "taxes": "% for taxes",
+    "retirement": "% for retirement",
+    "help": "Leave a box empty to turn it off.",
+    "percentError": "Enter 0 to 100.",
+    "range": {
+      "last_30_days": "Last 30 days",
+      "this_month": "This month",
+      "this_year": "This year",
+      "a11y": "Period"
+    },
+    "received": "Received from agencies",
+    "taxesRow": "Taxes {{percent}}",
+    "retirementRow": "Retirement {{percent}}",
+    "total": "Set aside",
+    "w2": "W-2 pay isn’t included — your employer withholds.",
+    "footer": "Terpbook does math, not tax advice. Ask a tax professional what to set aside."
+  },
+  "s21": {
+    "title": "Reminders & holidays"
+  }
 }
