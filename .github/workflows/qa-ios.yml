@@ -5,6 +5,8 @@ name: QA iOS
 # reports, backup-file check, result.json) is uploaded as artifact qa-ios-<run_number>. The job goes RED when a flow
 # fails or the app crashes (a green job means every flow passed). The host clock zone is set per lane so the
 # simulator's local time is about Wed Dec 2, 2026 10:30 AM (the sample data's test clock, product.md §8).
+# Jobs: `build` once (cache + tar artifact), then a `test` matrix in parallel (lane x flow group, up to 5 macOS runners
+# at once on a Free account), fail-fast off, one artifact per job: qa-ios-<lane>-<group>.
 # Manual only: a private repo bills macOS minutes x10 — every run is approved first. Never runs on dev / main pushes.
 # workflow_dispatch needs this file on the default branch (main); until then a run is started by pushing the tested
 # commit to the branch `qa-ios` on purpose (git push origin <commit>:refs/heads/qa-ios), with the default inputs.
@@ -16,8 +18,11 @@ on:
       lanes:
         description: 'Comma list of lanes: se-light (small iPhone, light, default text), pm-dark-axl (Pro Max, dark, accessibility XL text), ipad-light'
         default: 'se-light,pm-dark-axl,ipad-light'
+      groups:
+        description: 'Flow groups: A (02-07, 12, 13) and/or B (08-11, 14, 15); iPad runs A+B in one job when both are asked. Every job starts with flow 01 (sample data)'
+        default: 'A,B'
       flows:
-        description: 'Only these numbered flows, comma list (e.g. 05,07; 01 always runs); empty = all'
+        description: 'Only these numbered flows, comma list (e.g. 05,07; 01 always runs); overrides groups; empty = use groups'
         default: ''
       runner:
         description: 'macOS runner label'
@@ -40,11 +45,39 @@ env:
   MAESTRO_DRIVER_STARTUP_TIMEOUT: '480000'
 
 jobs:
-  ios:
-    name: iOS Simulator QA
+  build:
+    name: Build simulator app
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 200
+    timeout-minutes: 90
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
+      - name: Test matrix
+        id: matrix
+        env:
+          LANES: ${{ inputs.lanes || 'se-light,pm-dark-axl,ipad-light' }}
+          GROUPS_IN: ${{ inputs.groups || 'A,B' }}
+          FLOWS: ${{ inputs.flows }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          lanes = [x.strip() for x in os.environ['LANES'].split(',') if x.strip()]
+          groups = [x.strip().upper() for x in os.environ['GROUPS_IN'].split(',') if x.strip()]
+          flows = os.environ.get('FLOWS', '').strip()
+          A = '02,03,04,05,06,07,12,13'
+          B = '08,09,10,11,14,15'
+          inc = []
+          for lane in lanes:
+              if flows:
+                  inc.append({'lane': lane, 'group': 'custom', 'flows': flows})
+              elif lane == 'ipad-light' and 'A' in groups and 'B' in groups:
+                  inc.append({'lane': lane, 'group': 'AB', 'flows': A + ',' + B})
+              else:
+                  for g in groups:
+                      inc.append({'lane': lane, 'group': g, 'flows': A if g == 'A' else B})
+          print('matrix=' + json.dumps({'include': inc}))
+          PY
+
       - uses: actions/checkout@v4
 
       - name: Toolchain
@@ -138,11 +171,47 @@ jobs:
           path: build/app
           key: ${{ steps.appcache.outputs.cache-primary-key }}
 
-      - name: Zip the simulator app (also usable on Appetize)
+      - name: Pack the simulator app (tar keeps symlinks and modes)
         run: |
           mkdir -p out
-          (cd build/app && zip -qr "$GITHUB_WORKSPACE/out/Terpbook-simulator.zip" ./*.app)
+          tar -C build/app -cf out/Terpbook-simulator.tar .
           ls -la out
+
+      - name: Upload the app for the test jobs (also usable on Appetize)
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ios-app
+          path: out/Terpbook-simulator.tar
+          retention-days: 3
+          compression-level: 0
+
+  test:
+    name: ${{ matrix.lane }} · ${{ matrix.group }}
+    needs: build
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        id: tool
+        run: |
+          xcodebuild -version
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-ios-app
+          path: dl
+
+      - name: Unpack the app
+        run: |
+          mkdir -p build/app
+          tar -C build/app -xf dl/Terpbook-simulator.tar
+          ls -d build/app/*.app
 
       - uses: actions/setup-java@v4
         with:
@@ -172,67 +241,59 @@ jobs:
             echo "IPAD_TYPE=$IPAD_TYPE"; echo "IPAD_NAME=$IPAD_NAME"
           } >> "$GITHUB_ENV"
 
-      - name: Run lanes (one simulator at a time)
+      - name: Run lane ${{ matrix.lane }} · group ${{ matrix.group }}
         env:
-          LANES: ${{ inputs.lanes || 'se-light,pm-dark-axl,ipad-light' }}
-          FLOWS: ${{ inputs.flows }}
+          LANE: ${{ matrix.lane }}
+          FLOWS: ${{ matrix.flows }}
           TARGET_LOCAL: ${{ github.event_name == 'workflow_dispatch' && inputs.target_local || '2026-12-02T10:30' }}
-          LANE_TIMEOUT: '3300'
+          LANE_TIMEOUT: '7000'
         run: |
           set +e
           chmod +x qa/ios/run-ios.sh
           APP=$(ls -d "$PWD"/build/app/*.app | head -1)
           OUT="$PWD/out"
-          FAILED=""
-          : > "$OUT/summary.md"
-          for L in ${LANES//,/ }; do
-            case "$L" in
-              se-light)    TYPE=$SE_TYPE;   NAME=$SE_NAME;   APPEAR=light; SIZE=large ;;
-              pm-dark-axl) TYPE=$PM_TYPE;   NAME=$PM_NAME;   APPEAR=dark;  SIZE=accessibility-extra-large ;;
-              ipad-light)  TYPE=$IPAD_TYPE; NAME=$IPAD_NAME; APPEAR=light; SIZE=large ;;
-              *) echo "unknown lane $L"; continue ;;
-            esac
-            if [ -z "$TYPE" ]; then echo "lane $L: no device type on this runner"; FAILED="$FAILED $L(no-device)"; continue; fi
-            # Host zone so that local time ~= TARGET_LOCAL (simulators take the Mac's zone when CoreSimulator starts).
-            if [ -n "$TARGET_LOCAL" ]; then
-              ZONE=$(python3 qa/ios/pick_tz.py "$TARGET_LOCAL")
-              sudo ln -sf "/usr/share/zoneinfo/$ZONE" /etc/localtime
-              killall -9 com.apple.CoreSimulator.CoreSimulatorService >/dev/null 2>&1
-              sleep 3
-              echo "zone $ZONE -> host local $(date '+%a %b %d %H:%M %Z')"
-            fi
-            UDID=$(xcrun simctl create "qa-$L" "$TYPE" "$RUNTIME_ID")
-            xcrun simctl boot "$UDID"
-            xcrun simctl bootstatus "$UDID" -b >/dev/null
-            echo "simulator local time: $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')"
-            # Open Files once so "On My iPhone" (File Provider local storage) exists for the backup-folder flow.
-            xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
-            sleep 10
-            xcrun simctl terminate "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
-            echo "== lane $L on $NAME iOS $RUNTIME_VER"
-            qa/ios/run-ios.sh "$L" "$UDID" "$APPEAR" "$SIZE" "$APP" "$OUT" "$FLOWS" > "$OUT/lane-$L.md"
-            CODE=$?
-            cat "$OUT/lane-$L.md" | tee -a "$OUT/summary.md"
-            [ $CODE -ne 0 ] && FAILED="$FAILED $L"
-            echo "  device: $NAME, iOS $RUNTIME_VER, sim clock $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')" >> "$OUT/summary.md"
-            xcrun simctl shutdown "$UDID" || true
-          done
-          cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$FAILED" ]; then
-            echo "::error::lanes with a failed flow / crash:$FAILED"
-            exit 1
+          mkdir -p "$OUT"
+          case "$LANE" in
+            se-light)    TYPE=$SE_TYPE;   NAME=$SE_NAME;   APPEAR=light; SIZE=large ;;
+            pm-dark-axl) TYPE=$PM_TYPE;   NAME=$PM_NAME;   APPEAR=dark;  SIZE=accessibility-extra-large ;;
+            ipad-light)  TYPE=$IPAD_TYPE; NAME=$IPAD_NAME; APPEAR=light; SIZE=large ;;
+            *) echo "::error::unknown lane $LANE"; exit 1 ;;
+          esac
+          if [ -z "$TYPE" ]; then echo "::error::no device type for $LANE on this runner"; exit 1; fi
+          if [ -n "$TARGET_LOCAL" ]; then
+            ZONE=$(python3 qa/ios/pick_tz.py "$TARGET_LOCAL")
+            sudo ln -sf "/usr/share/zoneinfo/$ZONE" /etc/localtime
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService >/dev/null 2>&1
+            sleep 3
+            echo "zone $ZONE -> host local $(date '+%a %b %d %H:%M %Z')"
           fi
+          UDID=$(xcrun simctl create "qa-$LANE" "$TYPE" "$RUNTIME_ID")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          echo "simulator local time: $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')"
+          # Open Files once so "On My iPhone" (File Provider local storage) exists for the backup-folder flow.
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          sleep 10
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          echo "== lane $LANE on $NAME iOS $RUNTIME_VER"
+          qa/ios/run-ios.sh "$LANE" "$UDID" "$APPEAR" "$SIZE" "$APP" "$OUT" "$FLOWS" > "$OUT/lane-$LANE.md"
+          CODE=$?
+          tee -a "$OUT/summary.md" < "$OUT/lane-$LANE.md"
+          echo "  device: $NAME, iOS $RUNTIME_VER, sim clock $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')" | tee -a "$OUT/summary.md"
+          cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          xcrun simctl shutdown "$UDID" || true
+          if [ $CODE -ne 0 ]; then echo "::error::lane $LANE group ${{ matrix.group }}: failed flow(s) or crash"; exit 1; fi
 
       - name: Minutes used
         if: always()
         run: |
-          echo "mac job minutes so far: $(( ($(date +%s) - ${{ steps.tool.outputs.t0 }}) / 60 ))" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "mac job minutes: $(( ($(date +%s) - ${{ steps.tool.outputs.t0 }}) / 60 ))" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-ios-${{ github.run_number }}
+          name: qa-ios-${{ matrix.lane }}-${{ matrix.group }}
           path: out/
           retention-days: 14
           if-no-files-found: warn
