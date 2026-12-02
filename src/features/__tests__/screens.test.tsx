@@ -77,6 +77,15 @@ function texts(node: TestInstance): string {
   return out.join('|');
 }
 
+/**
+ * test-renderer only keeps host views: a Pressable's host gets RN Pressability's handlers, and `onClick` (the
+ * accessibility click path) calls `onPress` — the same as a TalkBack / VoiceOver activation.
+ */
+function press(node: TestInstance) {
+  const ev = { nativeEvent: {}, currentTarget: 1, target: 1, stopPropagation: () => {} };
+  node.props.onClick(ev);
+}
+
 const jobAt = (start: string) => listJobs(db).find((j) => j.bookedStart === start)!.id;
 
 describe.each(['light', 'dark'] as const)('S-02 Today (%s)', (scheme) => {
@@ -115,22 +124,21 @@ describe.each(['light', 'dark'] as const)('S-02 Today (%s)', (scheme) => {
 });
 
 describe('S-07 Jobs', () => {
-  // TODO(S2): failing render check, not yet investigated.
-  it.skip('Past: grouped by day, needs-closing estimates and outcome chips (mockup 06)', async () => {
+  it('Past: grouped by day, needs-closing estimates and outcome chips (mockup 06)', async () => {
     const root = await render(<JobsScreen segment="past" />);
     const s = texts(root.container);
-    for (const want of ['Search job #', 'Wed, Dec 2', 'Bridge Access Network', '$45.00', 'Tue, Dec 1', '$110.00', '$199.57', 'Mon, Nov 30', 'Cancelled — billable', 'Cancelled — not billable', 'Needs closing']) {
+    expect(root.container.queryAll((n) => n.props.placeholder === 'Search job #')).toHaveLength(1);
+    for (const want of ['Wed, Dec 2', 'Bridge Access Network', '$45.00', 'Tue, Dec 1', '$110.00', '$199.57', 'Mon, Nov 30', 'Cancelled — billable', 'Cancelled — not billable', 'Needs closing']) {
       expect(s).toContain(want);
     }
     expect(s.indexOf('Wed, Dec 2')).toBeLessThan(s.indexOf('Tue, Dec 1'));
   });
 
-  // TODO(S2): failing render check, not yet investigated.
-  it.skip('Upcoming + a status with no match → empty state with Clear filters', async () => {
+  it('Upcoming + a status with no match → empty state with Clear filters', async () => {
     const root = await render(<JobsScreen segment="upcoming" />);
     expect(texts(root.container)).toContain('Thu, Dec 3');
     const chip = root.container.queryAll((n) => n.props.accessibilityRole === 'checkbox' && n.props.accessibilityLabel === 'No-show')[0]!;
-    await act(async () => chip.props.onPress());
+    await act(async () => press(chip));
     const s = texts(root.container);
     expect(s).toContain('No jobs match these filters.');
     expect(s).toContain('Clear filters');
@@ -146,9 +154,17 @@ describe('S-06 Job detail', () => {
     }
   });
 
-  // TODO(S2): failing render check, not yet investigated.
-  it.skip('history job on LKS-100 is locked', async () => {
-    const root = await render(<JobDetailScreen jobId={jobAt('2026-11-09T09:00')} />);
+  it('history job on a submitted portal period is locked too', async () => {
+    // Two history jobs start Nov 9 9:00 AM: Lakeside's no-show (LKS-100) and Bridge's (portal period Nov 1–15).
+    const id = listJobs(db).find((j) => j.bookedStart === '2026-11-09T09:00' && j.status === 'completed')!.id;
+    const s = texts((await render(<JobDetailScreen jobId={id} />)).container);
+    expect(s).toContain('On a submitted portal period.');
+    expect(s).not.toContain('Change outcome');
+  });
+
+  it('history job on LKS-100 is locked', async () => {
+    const id = listJobs(db).find((j) => j.bookedStart === '2026-11-09T09:00' && j.status === 'no_show')!.id;
+    const root = await render(<JobDetailScreen jobId={id} />);
     const s = texts(root.container);
     expect(s).toContain('On sent invoice LKS-100.');
     expect(s).toContain('Reopen the invoice to edit this job.');
@@ -167,25 +183,24 @@ describe('S-06 Job detail', () => {
 });
 
 describe('S-03 Job form', () => {
-  // TODO(S2): failing render check, not yet investigated.
-  it.skip('new Upcoming job: live estimate, privacy line', async () => {
+  // New job at 10:00 → 11:00–1:00 PM today, Offered at = now: < 24 h notice, so Short notice is on ($60 + $15/h).
+  it('new Upcoming job: live estimate, privacy line', async () => {
     const lakeside = listJobs(db).find((j) => j.jobNo === 'LKS-55821')!.agencyId!;
     const root = await render(<JobFormScreen agencyId={lakeside} />);
     const s = texts(root.container);
-    for (const want of ['New job', 'Upcoming', 'Already done', 'Lakeside Interpreting', 'Agency job #', 'Team job', 'Lakeside pays $50.00/h for team jobs', 'Offered at', 'Used for short-notice surcharges.', 'Keep it general — no consumer names or health details.', 'Estimated', '2.0 h × $60.00', '$120.00']) {
+    for (const want of ['New job', 'Upcoming', 'Already done', 'Lakeside Interpreting', 'Agency job #', 'Team job', 'Lakeside pays $50.00/h for team jobs', 'Offered at', 'Used for short-notice surcharges.', 'Keep it general — no consumer names or health details.', 'Estimated', '2.0 h × $75.00', '$150.00']) {
       expect(s).toContain(want);
     }
   });
 
-  // TODO(S2): failing render check, not yet investigated.
-  it.skip('duplicate job # → amber warning + Save anyway', async () => {
+  it('duplicate job # → amber warning + Save anyway', async () => {
     const lakeside = listJobs(db).find((j) => j.jobNo === 'LKS-55821')!.agencyId!;
     const root = await render(<JobFormScreen agencyId={lakeside} />);
     const input = root.container.queryAll((n) => n.props.placeholder === 'e.g. LKS-55840')[0]!;
     await act(async () => input.props.onChangeText('LKS-55821'));
     expect(texts(root.container)).toContain('Job #LKS-55821 already exists on Dec 2');
     const save = root.container.queryAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === 'Save')[0]!;
-    await act(async () => save.props.onPress());
+    await act(async () => press(save));
     expect(texts(root.container)).toContain('Save anyway');
   });
 
