@@ -3,7 +3,7 @@ name: 04_setaside
 ---
 # S-17 (More → Set-aside), Last 30 days: received $937.50 → Taxes 25% $234.38 · Retirement 10% $93.75 · $328.13.
 - runFlow: common/more.yaml
-- tapOn: "Set-aside"
+- tapOn: "Set-aside.*"
 - extendedWaitUntil:
     visible: ".*% for taxes.*"
     timeout: 10000

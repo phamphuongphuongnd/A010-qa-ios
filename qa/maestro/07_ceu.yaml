@@ -19,6 +19,11 @@ name: 07_ceu
 - tapOn:
     id: "ceu-title"
 - inputText: "QA ethics workshop"
+# The keyboard half-covers the CEUs field: scroll the form up so its centre is clear of the keyboard.
+- swipe:
+    start: "50%,45%"
+    end: "50%,20%"
+    duration: 300
 - tapOn:
     id: "ceu-ceus"
 - inputText: "0.5"

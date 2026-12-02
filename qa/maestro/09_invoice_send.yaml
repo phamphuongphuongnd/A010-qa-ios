@@ -16,6 +16,7 @@ name: 09_invoice_send
     element:
       text: '.*\$978\.00.*'
     timeout: 15000
+- runFlow: common/nudge.yaml
 - tapOn: '.*\$978\.00.*'
 - extendedWaitUntil:
     visible: "Lines"

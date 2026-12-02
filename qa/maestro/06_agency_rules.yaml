@@ -12,9 +12,14 @@ name: 06_agency_rules
 - takeScreenshot: ${LANE}_06a_s08
 - tapOn: ".*Lakeside Interpreting.*"
 - extendedWaitUntil:
-    visible: "Rules in plain English"
+    visible:
+      id: "agency-name"
     timeout: 10000
 - takeScreenshot: ${LANE}_06b_s09_top
+- scrollUntilVisible:
+    element:
+      text: "Rules in plain English"
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: "section-rates"

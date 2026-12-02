@@ -12,6 +12,7 @@ name: 10_payment_cuts
     element:
       text: ".*LKS-100.*"
     timeout: 15000
+- runFlow: common/nudge.yaml
 - tapOn: ".*LKS-100.*"
 - extendedWaitUntil:
     visible: "Lines"

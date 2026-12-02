@@ -24,6 +24,7 @@ name: 03_jobs_detail
     element:
       text: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
     timeout: 10000
+- runFlow: common/nudge.yaml
 - tapOn: '.*Lakeside Interpreting.*Completed.*\$120\.00.*'
 - extendedWaitUntil:
     visible: "How this was billed"
