@@ -2,7 +2,7 @@
 
 schema.ts (product.md §7) → `npx drizzle-kit generate` → drizzle/ (bundled by drizzle/migrations.js, run by `ensureMigrated()`
 + `assertSchema` table check). Repos are synchronous, take the db first; money/billing writes go through `src/services`
-(engine injected: `ServiceDeps.engine`, real one wired in `src/services/engine.ts` — `TODO(merge 1B)`). Tests: better-sqlite3
+(engine injected: `ServiceDeps.engine`, real one wired in `src/services/engine.ts`). Tests: better-sqlite3
 (`makeTestDb`) + `makeFakeEngine`. Rate profile JSON: zod in rules.ts, same type as `RateProfile` (compile-time check).
 
 ## Choices where product.md was open (1 line each)

@@ -6,7 +6,7 @@
 ## Bước 1 — Grill & product.md
 - [x] Cấp mã A010 (A009 phiên khác nhận), thư mục, APP.md, CHECKLIST.md, y-tuong.md, ghi REGISTRY (2026-12-02)
 - [x] Link repo: MA-Global-VN/P_terpbook (Phương chọn 2026-12-02); git `main` + `dev` cục bộ
-- [ ] Push `main` + `dev` lên GitHub — chờ Phương tạo repo trống
+- [x] Tạo repo Private MA-Global-VN/P_terpbook + push `main` + `dev` (2026-12-02)
 - [x] Tra trùng tên 2 store: không thấy app "Terpbook"
 - [x] Grill: tính năng, kiếm tiền (miễn phí 1.0), tên, bundle ID `com.mandaglobalvn.terpbook`, luật tính tiền → APP.md
 - [x] Grill công nghệ: RN + Expo, SQLite, offline, không đăng nhập → APP.md + ADR 0001
@@ -15,13 +15,13 @@
 - [x] Phương duyệt product.md + PLAN.md (2026-12-02)
 
 ## Bước 2 — Mockup Hi-Fi (Phương làm ở Claude Design)
-- [ ] Mockup đủ mọi màn §9 product.md + design system + logo trong `design/`
-- [ ] Phương duyệt mockup
+- [x] Mockup đủ mọi màn §9 product.md + design system trong `design/` (Phương làm, 2026-12-02: `terpbook-hifi-mockup.html`, `html/` 25 trang, link design system)
+- [x] Phương giao mockup (2026-12-02)
 
 ## Bước 3 — Làm app theo mockup (phiên điều phối chạy `PLAN.md`)
 - [x] P1A Khung: chép khung A008, cài sẵn mọi thư viện, route S-01…S-24 (stub), i18n EN, Jest, lint, CI iOS, metro `cacheStores` riêng — 99176ea: tsc + lint + jest 24 xanh, `expo config` ok (dev client build ở 1D)
-- [ ] P1B Engine `src/domain/billing/` + kỳ hoá đơn + Set-aside + test §3.11 (mọi Job mẫu §8 đúng tới cent)
-- [ ] P1C DB: schema Drizzle + migration, repository, `useLive`, service đóng Job → hoá đơn, nạp / xoá dữ liệu mẫu §8
+- [x] P1B Engine `src/domain/billing/` + kỳ hoá đơn + Set-aside + test §3.11 (mọi Job mẫu §8 đúng tới cent) — 03dd2a3, 131 test
+- [x] P1C DB: schema Drizzle + migration, repository, `useLive`, service đóng Job → hoá đơn, nạp / xoá dữ liệu mẫu §8 — d137ed7; ghép dev: mẫu §8.3 chạy qua engine thật khớp, jest 232
 - [ ] P1D UI: theme sáng/tối từ token mockup, UI kit + gallery, icon / splash, thanh hệ thống theo theme (`apr=` trên A13)
 - [ ] F-01 Onboarding (S-01) — S1
 - [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1

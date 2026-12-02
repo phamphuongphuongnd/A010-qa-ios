@@ -114,11 +114,11 @@ describe('invoices (raw)', () => {
 describe('holidays, settings, CEU', () => {
   it('federal holidays on their dates (Thanksgiving 2026 = Nov 26); user choices kept', () => {
     const list = H.usFederalHolidays(2026);
-    expect(list.find((h) => h.name === 'Thanksgiving')!.date).toBe('2026-11-26');
+    expect(list.find((h) => h.name === 'Thanksgiving Day')!.date).toBe('2026-11-26');
     expect(list.find((h) => h.name === 'Memorial Day')!.date).toBe('2026-05-25');
     expect(list.find((h) => h.name === 'Martin Luther King Jr. Day')!.date).toBe('2026-01-19');
     expect(list.find((h) => h.name === 'Labor Day')!.date).toBe('2026-09-07');
-    expect(H.usFederalHolidays(2027).find((h) => h.name === 'Thanksgiving')!.date).toBe('2027-11-25');
+    expect(H.usFederalHolidays(2027).find((h) => h.name === 'Thanksgiving Day')!.date).toBe('2027-11-25');
     H.ensureFederalHolidays(db, [2026]);
     const thanks = H.listHolidays(db).find((h) => h.date === '2026-11-26')!;
     H.setHolidayEnabled(db, thanks.id, false);

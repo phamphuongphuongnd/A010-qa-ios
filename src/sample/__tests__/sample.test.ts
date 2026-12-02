@@ -16,14 +16,15 @@ import type { AppDb } from '@/db/types';
 import { invoiceStatus, outstandingSummary } from '@/services/invoicing';
 import { createJob } from '@/services/jobs';
 import type { ServiceDeps } from '@/services/ports';
+import { engine as realEngine } from '@/services/engine';
 import { makeFakeEngine } from '@/services/testing/fakeEngine';
 
 import { loadSampleData, removeSampleData } from '../load';
 import { SAMPLE_AGENCIES, SAMPLE_BUSINESS, SAMPLE_JOBS, SAMPLE_NOW, SAMPLE_TODAY } from '../sampleData';
 
 /**
- * Until 1B is merged the engine is a table: each §8.2 job bills its expected total (so invoice grouping, statuses and
- * sums are checked here). TODO(merge 1B): also run `loadSampleData` with the real engine and expect the same numbers.
+ * Run twice: with a table engine (each §8.2 job bills its expected total — checks grouping, statuses and sums alone) and
+ * with the real engine of src/domain (the same expectations then check the billing math end to end).
  */
 const EXPECTED = new Map(SAMPLE_JOBS.map((j) => [j.bookedStart, j.expectCents])); // booked starts are unique in §8.2
 const tableEngine = () => makeFakeEngine({ totalFor: (job: JobInput) => EXPECTED.get(job.bookedStart) });
@@ -41,7 +42,14 @@ function byAgency(name: string): InvoiceWithPaid[] {
   return listInvoices(db, { agencyId: a.id }).sort((x, y) => (x.periodStart < y.periodStart ? -1 : 1));
 }
 
-describe('sample data (product.md §8)', () => {
+describe.each([
+  ['table engine', tableEngine],
+  ['real engine (src/domain)', () => realEngine],
+])('sample data (product.md §8) — %s', (_name, makeEngine) => {
+  beforeEach(() => {
+    deps = { ...deps, engine: makeEngine() };
+  });
+
   it('loads agencies, rules, the W-2 employer, settings and CEUs', () => {
     expect(loadSampleData(deps)).toBe(true);
     expect(listAgencies(db).map((a) => [a.name, a.isPortal, a.isSample])).toEqual([

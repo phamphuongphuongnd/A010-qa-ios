@@ -1,13 +1,9 @@
 /**
- * The app's billing engine.
- * TODO(merge 1B): replace the body with the real engine from src/domain (same signatures as `BillingEngine`), e.g.
- *   import { billJob, periodFor, dueDate } from '@/domain/...';
- *   export const engine: BillingEngine = { billJob, periodFor, dueDate };
+ * The app's billing engine: the pure functions of src/domain (1B) behind the port the services use (1C).
+ * Tests can still inject a fake through `BillingEngine` (src/services/testing).
  */
+import { billJob, dueDate, periodFor } from '@/domain';
+
 import type { BillingEngine } from './ports';
 
-const notWired = (): never => {
-  throw new Error('Billing engine not wired yet (merge 1B)');
-};
-
-export const engine: BillingEngine = { billJob: notWired, periodFor: notWired, dueDate: notWired };
+export const engine: BillingEngine = { billJob, periodFor, dueDate };

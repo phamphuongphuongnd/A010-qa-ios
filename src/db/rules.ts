@@ -117,35 +117,5 @@ export function parseRateProfile(raw: unknown): RateProfile {
   return r.data;
 }
 
-/** product.md §5.1 defaults for a new agency (`weekAnchor` = Monday of this week, `name` gives the prefix). */
-export function defaultRateProfile(name: string, weekAnchor: string): RateProfile {
-  const letters = name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
-  return {
-    version: 1,
-    baseRateCents: 5000,
-    typeRatesCents: {},
-    teamRateCents: null,
-    minimumMinutes: 120,
-    roundingMinutes: 15,
-    afterHours: { enabled: false, amount: { unit: 'per_hour', cents: 1000 }, fromMinute: 18 * 60, toMinute: 7 * 60, appliesTo: 'whole_job' },
-    weekendHoliday: { enabled: false, amount: { unit: 'per_hour', cents: 1000 } },
-    shortNotice: { enabled: false, amount: { unit: 'per_hour', cents: 1500 }, underHours: 24 },
-    cancellationTiers: [
-      { minNoticeHours: 48, percent: 0 },
-      { minNoticeHours: 0, percent: 100 },
-    ],
-    noShowPercent: 100,
-    payTravelOnLateCancel: false,
-    mileage: { enabled: false, perMileCents: 70, freeMiles: 0, entry: 'round_trip' },
-    travelTime: { enabled: false, freeMinutes: 0, pay: { unit: 'percent_of_rate', percent: 50 } },
-    reimburseParkingTollsByDefault: false,
-    billing: {
-      cycle: { kind: 'biweekly', anchorDate: weekAnchor },
-      netDays: 30,
-      prefix: letters ? `${letters}-` : '',
-      nextNumber: 1,
-      defaultNote: '',
-      remindAtPeriodEnd: true,
-    },
-  };
-}
+/** product.md §5.1 defaults for a new agency — one source of truth in src/domain (1B). */
+export { defaultRateProfile } from '@/domain/profile';
