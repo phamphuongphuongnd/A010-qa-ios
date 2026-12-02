@@ -248,10 +248,81 @@
     "closeTitle": "Close {{period}} with {{amount}} unpaid?"
   },
   "s16": {
-    "title": "Reports"
+    "title": "Reports",
+    "range": {
+      "this_month": "This month",
+      "last_month": "Last month",
+      "this_year": "This year",
+      "custom": "Custom",
+      "a11y": "Period"
+    },
+    "mode": {
+      "job": "By job date",
+      "payment": "By payment date",
+      "a11y": "Count money by"
+    },
+    "from": "From",
+    "to": "To",
+    "billed": "{{period}} · Billed (1099)",
+    "received": "Received",
+    "outstanding": "Outstanding",
+    "notSent": "+ {{amount}} not sent yet",
+    "shortPaid": "Short-paid",
+    "w2": "W-2 (est.)",
+    "w2Note_one": "{{count}} shift · {{hours}}",
+    "w2Note_other": "{{count}} shifts · {{hours}}",
+    "chartTitle": "{{year}} by month",
+    "legend1099": "1099",
+    "legendW2": "W-2",
+    "chartCaptionJob": "{{month}}: {{billed}} billed · {{w2}} W-2 (est.)",
+    "chartCaptionPayment": "{{month}}: {{billed}} received · {{w2}} W-2 (est.)",
+    "barA11y": "{{month}}: 1099 {{c1099}}, W-2 {{w2}}",
+    "byAgency": "By agency",
+    "jobs": "Jobs",
+    "hours": "Hours",
+    "billedCol": "Billed",
+    "receivedCol": "Received",
+    "shortCol": "Short-paid",
+    "miles": "Miles",
+    "totalDriven": "Total driven",
+    "paidMiles": "Paid miles",
+    "mileageBilled": "Mileage billed",
+    "mi": "{{miles}} mi",
+    "expenses": "Expenses",
+    "reimbursed": "Reimbursed",
+    "notReimbursed": "Not reimbursed",
+    "keep": "{{kinds}} — keep for your records",
+    "none": "None",
+    "cancellations": "Cancellations",
+    "cancelled": "Cancelled",
+    "cancelledNote": "{{billable}} billable · {{not}} not billable",
+    "noShows": "No-shows",
+    "export": "Export CSV",
+    "emptyTitle": "No reports yet",
+    "emptyBody": "Reports appear after your first completed job.",
+    "nothing": "No closed jobs in this period."
   },
   "s16a": {
-    "title": "Export CSV"
+    "title": "Export CSV",
+    "subtitle": "One file per export — opens the share sheet",
+    "year": "Year",
+    "file": "File",
+    "kinds": {
+      "jobs": "Jobs",
+      "payments": "Payments",
+      "expenses": "Expenses & miles",
+      "ceus": "CEUs"
+    },
+    "desc": {
+      "jobs": "22 columns · 1099 and W-2",
+      "payments": "Date, invoice, amount, method",
+      "expenses": "Reimbursed and not",
+      "ceus": "Title, provider, date, category"
+    },
+    "hint": "{{file}} · {{columns}}",
+    "export": "Export",
+    "failed": "Couldn’t export the file. Try again.",
+    "shareTitle": "Share {{file}}"
   },
   "s17": {
     "title": "Set-aside",
