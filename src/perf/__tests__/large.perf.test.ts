@@ -12,6 +12,8 @@ import { addDays, type LocalDate } from '@/domain';
 import { getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { listCeuEntries } from '@/db/repos/ceu';
 import { dumpAll, replaceAllData } from '@/db/repos/data';
+import { ensureFederalHolidays, usFederalHolidays } from '@/db/repos/holidays';
+import { holidays } from '@/db/schema';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { getInvoiceWithPaid, listInvoices } from '@/db/repos/invoices';
 import { getJobWithExpenses, hasAnyJob, listJobItems } from '@/db/repos/jobs';
@@ -108,6 +110,14 @@ describe('screen reads', () => {
         payerOf(db, j);
       }
     }, SCREEN);
+  });
+
+  it('app start: federal holidays already there (perf2: one read instead of 33 INSERTs)', () => {
+    const years = [2025, 2026, 2027];
+    check('Khởi động: ngày lễ — cách cũ (33 INSERT … on conflict do nothing)', () => {
+      for (const y of years) for (const h of usFederalHolidays(y)) db.insert(holidays).values({ date: h.date, name: h.name, enabled: true }).onConflictDoNothing().run();
+    }, Infinity, 5, 'tham khảo "trước"; sau đó Today dựng lại toàn bộ (markTablesChanged)');
+    check('Khởi động: ngày lễ — ensureFederalHolidays (không thiếu → 0 lệnh ghi)', () => expect(ensureFederalHolidays(db, years)).toBe(0), 5);
   });
 
   it('Jobs list (S-07): segments, agency + status filter, search', () => {

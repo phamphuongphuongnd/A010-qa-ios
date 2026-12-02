@@ -4,7 +4,7 @@
  * tap → screen, and the reminder plan re-synced at start, on data / settings changes and when the app comes back.
  */
 import type { Href } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Linking } from 'react-native';
 
 import { db, useTablesVersion } from '@/db';
@@ -76,9 +76,12 @@ export function useNotificationSetup(): void {
       offTap();
     };
   }, []);
-  // Coalesce bursts of writes (closing a job touches several tables).
+  // Coalesce bursts of writes (closing a job touches several tables). perf2: the first plan waits until the cold
+  // start has settled (it reads every open invoice and re-schedules on the native side).
+  const first = useRef(true);
   useEffect(() => {
-    const id = setTimeout(() => void refreshNotifications(), 800);
+    const id = setTimeout(() => void refreshNotifications(), first.current ? 3000 : 800);
+    first.current = false;
     return () => clearTimeout(id);
   }, [version]);
 }

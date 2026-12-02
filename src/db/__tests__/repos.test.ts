@@ -138,7 +138,8 @@ describe('holidays, settings, CEU', () => {
     H.ensureFederalHolidays(db, [2026]);
     const thanks = H.listHolidays(db).find((h) => h.date === '2026-11-26')!;
     H.setHolidayEnabled(db, thanks.id, false);
-    H.ensureFederalHolidays(db, [2026, 2027]);
+    expect(H.ensureFederalHolidays(db, [2026, 2027])).toBe(11); // only 2027's were missing
+    expect(H.ensureFederalHolidays(db, [2026, 2027])).toBe(0); // app start with nothing missing: no write
     expect(H.enabledHolidaySet(db).has('2026-11-26')).toBe(false);
     expect(H.enabledHolidaySet(db).has('2027-11-25')).toBe(true);
     H.addHoliday(db, '2026-11-27', 'Day after Thanksgiving');
