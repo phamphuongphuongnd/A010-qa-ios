@@ -1,34 +1,35 @@
 import { Tabs } from 'expo-router';
-import { BarChart3, CalendarCheck, FileText, Menu, Sun } from 'lucide-react-native';
 
 import { t } from '@/i18n';
+import { TAB_ICONS, TabIcon, useTabBarOptions } from '@/ui';
 
 /**
  * product.md §4: five tabs — Today (S-02) · Jobs (S-07) · Invoices (S-11) · Reports (S-16) · More (S-19).
- * Owner: 1A / coordinator. 1D replaces the default tab bar with the mockup's (TabIcon / useTabBarOptions from '@/ui').
+ * Owner: 1A / coordinator; tab bar look from 1D (mockup Components › Navigation: 64 high, active pill).
  */
 export default function TabsLayout() {
+  const options = useTabBarOptions();
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs screenOptions={options}>
       <Tabs.Screen
         name="index"
-        options={{ title: t('common:tabs.today'), tabBarIcon: ({ color, size }) => <Sun color={color} size={size} /> }}
+        options={{ title: t('common:tabs.today'), tabBarIcon: ({ focused }) => <TabIcon name={TAB_ICONS.index} focused={focused} /> }}
       />
       <Tabs.Screen
         name="jobs"
-        options={{ title: t('common:tabs.jobs'), tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
+        options={{ title: t('common:tabs.jobs'), tabBarIcon: ({ focused }) => <TabIcon name={TAB_ICONS.jobs} focused={focused} /> }}
       />
       <Tabs.Screen
         name="invoices"
-        options={{ title: t('common:tabs.invoices'), tabBarIcon: ({ color, size }) => <FileText color={color} size={size} /> }}
+        options={{ title: t('common:tabs.invoices'), tabBarIcon: ({ focused }) => <TabIcon name={TAB_ICONS.invoices} focused={focused} /> }}
       />
       <Tabs.Screen
         name="reports"
-        options={{ title: t('common:tabs.reports'), tabBarIcon: ({ color, size }) => <BarChart3 color={color} size={size} /> }}
+        options={{ title: t('common:tabs.reports'), tabBarIcon: ({ focused }) => <TabIcon name={TAB_ICONS.reports} focused={focused} /> }}
       />
       <Tabs.Screen
         name="more"
-        options={{ title: t('common:tabs.more'), tabBarIcon: ({ color, size }) => <Menu color={color} size={size} /> }}
+        options={{ title: t('common:tabs.more'), tabBarIcon: ({ focused }) => <TabIcon name={TAB_ICONS.more} focused={focused} /> }}
       />
     </Tabs>
   );

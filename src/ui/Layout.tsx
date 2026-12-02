@@ -1,0 +1,183 @@
+import { Children, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { t } from '@/i18n';
+import { router } from '@/services/router';
+import { useTheme } from '@/theme';
+
+import { ButtonFillContext, IconButton } from './Button';
+import { navBarSideWidth, TOUCH_MIN } from './touch';
+import { Txt } from './Txt';
+
+/** Content column: full width on phones, max 600 centred on tablets. */
+export function Content({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { size } = useTheme();
+  return <View style={[{ width: '100%', maxWidth: size.contentMax, alignSelf: 'center' }, style]}>{children}</View>;
+}
+
+/**
+ * Screen frame: `surface` background, top safe area, optional bar (`header` = TitleBar / NavBar), scrolling body
+ * (tb-body: side 16, bottom 24, gap 24 between sections, max width 600) and a sticky `footer` (ButtonBar). The keyboard
+ * pushes the footer up (Android too). `bottomInset={false}` on tab screens (the tab bar clears the system bar);
+ * `bottomSpace` adds room under the content for a FAB.
+ */
+export function Screen({
+  children,
+  header,
+  footer,
+  scroll = true,
+  bottomInset = true,
+  topInset = true,
+  bottomSpace = 0,
+  contentStyle,
+  scrollProps,
+  scrollRef,
+  overlay,
+}: {
+  children: ReactNode;
+  header?: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+  bottomInset?: boolean;
+  topInset?: boolean;
+  bottomSpace?: number;
+  contentStyle?: StyleProp<ViewStyle>;
+  scrollProps?: Omit<ScrollViewProps, 'contentContainerStyle' | 'children'>;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  /** Drawn over the body (a Fab). */
+  overlay?: ReactNode;
+}) {
+  const { colors, size, space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const padBottom = !footer && bottomInset ? insets.bottom : 0;
+  const body = [styles.body, { maxWidth: size.contentMax, gap: space[6], paddingBottom: space[6] + padBottom + bottomSpace }, contentStyle];
+  return (
+    <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: topInset ? insets.top : 0 }]}>
+      {header}
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        {scroll ? (
+          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" {...scrollProps} contentContainerStyle={body}>
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[styles.root, body]}>{children}</View>
+        )}
+        {footer}
+      </KeyboardAvoidingView>
+      {overlay}
+    </View>
+  );
+}
+
+/** Large title of the five tabs (tb-titlebar): title-lg 28/34 bold, optional subtitle ("Wednesday, Dec 2"), right actions. */
+export function TitleBar({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+  return (
+    <View style={styles.titlebar}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt accessibilityRole="header" variant="titleLg">
+          {title}
+        </Txt>
+        {subtitle ? (
+          <Txt variant="callout" color="inkMuted" style={{ marginTop: 2 }}>
+            {subtitle}
+          </Txt>
+        ) : null}
+      </View>
+      {right ? <View style={styles.titleRight}>{right}</View> : null}
+    </View>
+  );
+}
+
+/**
+ * Bar of a pushed screen (tb-navbar): back ‹ (default router.back), centred title 17 semibold, right action (TextButton
+ * "Save"). Both sides as wide as the wider one really is (A008 B-74), so the title stays centred without starving it.
+ */
+export function NavBar({
+  title,
+  onBack,
+  back = true,
+  right,
+}: {
+  title?: string;
+  onBack?: () => void;
+  back?: boolean;
+  right?: ReactNode;
+}) {
+  const [rightW, setRightW] = useState(0);
+  const sideW = navBarSideWidth(back, right ? rightW : 0);
+  return (
+    <View style={styles.navbar}>
+      <View style={[styles.side, { width: sideW }]}>
+        {back ? <IconButton icon="chev-l" accessibilityLabel={t('ui:nav.back')} onPress={onBack ?? (() => router.back())} /> : null}
+      </View>
+      <View style={styles.navTitle}>
+        {title ? (
+          <Txt accessibilityRole="header" numberOfLines={2} variant="headline" align="center">
+            {title}
+          </Txt>
+        ) : null}
+      </View>
+      <View style={[styles.side, styles.sideRight, { width: sideW }]}>
+        {right ? (
+          <View style={styles.rightContent} onLayout={(e) => setRightW(Math.ceil(e.nativeEvent.layout.width))}>
+            {right}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Sticky bottom bar for the main action(s): surface, top hairline, padding 12/16 + bottom safe area. `row` puts buttons
+ * side by side (they wrap under each other at large text). `hint` under the buttons.
+ */
+export function ButtonBar({ children, hint, row }: { children: ReactNode; hint?: string; row?: boolean }) {
+  const { colors, size } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.btnbar, { backgroundColor: colors.surface, borderTopColor: colors.line, paddingBottom: 8 + insets.bottom }]}>
+      <View style={{ width: '100%', maxWidth: size.contentMax, alignSelf: 'center', gap: 8 }}>
+        {row ? (
+          <View style={styles.btnrow}>
+            <ButtonFillContext value={true}>
+              {Children.map(children, (c) => (c ? <View style={styles.btnCell}>{c}</View> : null))}
+            </ButtonFillContext>
+          </View>
+        ) : (
+          children
+        )}
+        {hint ? (
+          <Txt variant="caption" color="inkMuted" align="center">
+            {hint}
+          </Txt>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  body: { width: '100%', alignSelf: 'center', paddingTop: 4, paddingHorizontal: 16 },
+  titlebar: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, paddingTop: 8, paddingBottom: 12, paddingHorizontal: 16 },
+  titleRight: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
+  navbar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 4 },
+  side: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, minWidth: TOUCH_MIN },
+  sideRight: { justifyContent: 'flex-end' },
+  rightContent: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+  navTitle: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
+  btnbar: { paddingTop: 12, paddingHorizontal: 16, borderTopWidth: 1 },
+  btnrow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  btnCell: { flexGrow: 1, flexBasis: 120 },
+});

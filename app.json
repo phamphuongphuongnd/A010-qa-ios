@@ -20,7 +20,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#0F766E"
+        "backgroundColor": "#1D5C4C"
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
@@ -61,10 +61,10 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 112,
           "resizeMode": "contain",
-          "backgroundColor": "#F7F6F2",
+          "backgroundColor": "#F6F4EF",
           "dark": {
             "image": "./assets/images/splash-icon.png",
-            "backgroundColor": "#101413"
+            "backgroundColor": "#121411"
           }
         }
       ],
@@ -77,7 +77,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0F766E"
+          "color": "#1D5C4C"
         }
       ],
       [
@@ -85,10 +85,10 @@
         {
           "android": {
             "fonts": [
-              "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
-              "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
-              "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
-              "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf"
+              "./node_modules/@expo-google-fonts/ibm-plex-sans/400Regular/IBMPlexSans_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/ibm-plex-sans/500Medium/IBMPlexSans_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/ibm-plex-sans/600SemiBold/IBMPlexSans_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/ibm-plex-sans/700Bold/IBMPlexSans_700Bold.ttf"
             ]
           }
         }
