@@ -11,7 +11,7 @@ import { addDays, type LocalDate } from '@/domain';
 
 import { getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { listCeuEntries } from '@/db/repos/ceu';
-import { dumpAll } from '@/db/repos/data';
+import { dumpAll, replaceAllData } from '@/db/repos/data';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { getInvoiceWithPaid, listInvoices } from '@/db/repos/invoices';
 import { getJobWithExpenses, hasAnyJob, listJobItems } from '@/db/repos/jobs';
@@ -29,8 +29,12 @@ import { setAsideModel } from '@/features/setaside/model';
 import { todayModel } from '@/features/today/today';
 import { invoiceHtml } from '@/pdf/invoiceHtml';
 import { LARGE_NOW, LARGE_TODAY, loadLargeDataset } from '@/sample/large';
-import { buildBackup, openBackup, restoreBackup, setBackupPassword } from '@/backup/service';
+import { installCodec, makeCodec, resetCodec } from '@/backup/codec';
+import { open, seal } from '@/backup/format';
+import { pack, unpack } from '@/backup/pack';
+import { backupDump, backupDumpJson, buildBackup, openBackup, restoreBackup, setBackupPassword, storedBackupKey } from '@/backup/service';
 import { makeFakeIO, testRng } from '@/backup/testing/fakes';
+import { nodeNativeCodec } from '@/backup/testing/nodeCodec';
 import { engine } from '@/services/engine';
 import { finalizeInvoice, markInvoiceSent, recordPayment, reopenInvoice } from '@/services/invoicing';
 import { closeJob, createJob, jobLock } from '@/services/jobs';
@@ -196,23 +200,52 @@ describe('exports', () => {
     check(`HTML PDF hoá đơn (${id.n} dòng)`, () => invoiceHtml(invoiceDoc(db, id.id, LARGE_TODAY)!), EXPORT, 3);
   });
 
-  it('backup → restore round trip (S-22), identical data', async () => {
+  it('backup → restore round trip (S-22), identical data; old JS path vs perf2 (SQL JSON + codec)', async () => {
     const { io } = makeFakeIO();
     await setBackupPassword(db, 'perf password', testRng, 1000);
+    const key = storedBackupKey(db)!;
+
+    // Before perf2: JS dump + JSON.stringify + fflate zip + @noble GCM; open = GCM + unzip + JSON.parse; JS row inserts.
     let t0 = performance.now();
+    const oldFile = seal(pack({ dump: backupDump(db), files: {}, createdAt: 'x' }), key, testRng);
+    record('Sao lưu — đường JS cũ (dumpAll + stringify + fflate + GCM JS)', performance.now() - t0, Infinity, 1, 'tham khảo "trước"');
+    const oldTarget = makeTestDb();
+    t0 = performance.now();
+    const old = unpack(open(oldFile, key));
+    replaceAllData(oldTarget, old.dump);
+    record('Khôi phục — đường JS cũ (giải mã + JSON.parse + chèn từng dòng)', performance.now() - t0, Infinity, 1, 'tham khảo "trước"');
+
+    t0 = performance.now();
     const made = await buildBackup({ db, io, rng: testRng });
-    record(`Sao lưu (dump + zip + mã hoá, ${Math.round(made.bytes.length / 1000)} KB)`, performance.now() - t0, 1500, 1, 'KDF 1.000 vòng (test), trên máy dùng module native');
+    record(`Sao lưu (dump SQL JSON + zip + mã hoá, ${Math.round(made.bytes.length / 1000)} KB)`, performance.now() - t0, 1500, 1, 'jest = codec JS; trên máy: native ngoài luồng JS');
     const target = makeTestDb();
     t0 = performance.now();
-    const opened = await openBackup(made.bytes, 'perf password');
+    const opened = await openBackup(target, made.bytes, 'perf password');
     await restoreBackup({ db: target, io: makeFakeIO().io, rng: testRng }, opened);
-    record('Khôi phục (giải mã + thay toàn bộ dữ liệu)', performance.now() - t0, 3000, 1);
+    record('Khôi phục (giải mã + SQLite json_each, 1 transaction)', performance.now() - t0, 3000, 1, 'trên máy: SQL async ngoài luồng JS');
     const a = dumpAll(db);
-    const b = dumpAll(target);
-    for (const k of Object.keys(a) as (keyof typeof a)[]) {
-      if (k === 'settings') continue;
-      expect(JSON.stringify(b[k])).toBe(JSON.stringify(a[k]));
+    for (const b of [dumpAll(target), dumpAll(oldTarget)]) {
+      for (const k of Object.keys(a) as (keyof typeof a)[]) {
+        if (k === 'settings') continue;
+        expect(JSON.stringify(b[k])).toBe(JSON.stringify(a[k]));
+      }
     }
+    // With a native-speed codec (Node zlib / crypto stand in for the phone's module): what is left is SQLite + glue.
+    installCodec(makeCodec(nodeNativeCodec));
+    try {
+      t0 = performance.now();
+      const nat = await buildBackup({ db, io, rng: testRng });
+      record('Sao lưu, codec native (giả lập Node zlib/crypto)', performance.now() - t0, 500, 1, 'phần còn lại: SQL dump + ghép zip');
+      const target2 = makeTestDb();
+      t0 = performance.now();
+      await restoreBackup({ db: target2, io: makeFakeIO().io, rng: testRng }, await openBackup(target2, nat.bytes, 'perf password'));
+      record('Khôi phục, codec native (giả lập)', performance.now() - t0, 500, 1, 'SQL json_each + kiểm');
+      expect(dumpAll(target2).jobs.length).toBe(a.jobs.length);
+    } finally {
+      resetCodec();
+    }
+    // The SQL-built data.json is the JS one, byte for byte, on 3 years of data.
+    expect((await backupDumpJson(db)).json).toBe(JSON.stringify(backupDump(db)));
   });
 });
 

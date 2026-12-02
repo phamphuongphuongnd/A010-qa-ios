@@ -114,16 +114,63 @@ export function rawRun(db: AppDb, source: string, params: Params = []): void {
   connOf(db).run(source, params);
 }
 
+// ---------------------------------------------------------------- async (off the JS thread)
+
+/** expo-sqlite's async API: the statement runs on a background thread, the JS thread stays free (perf2). */
+interface AsyncClient {
+  runAsync(source: string, params: unknown[]): Promise<unknown>;
+  getFirstAsync(source: string, params: unknown[]): Promise<unknown>;
+  getAllAsync(source: string, params: unknown[]): Promise<unknown[]>;
+}
+
+function asyncOf(db: AppDb): AsyncClient | null {
+  const client = (db as unknown as { session: { client: { inner?: unknown } } }).session.client;
+  const c = (client.inner ?? client) as Partial<AsyncClient>;
+  return typeof c.runAsync === 'function' && typeof c.getFirstAsync === 'function' ? (c as AsyncClient) : null;
+}
+
+/**
+ * Same connection as the sync calls (so it joins an open transaction), but on expo-sqlite the work runs off the JS
+ * thread; better-sqlite3 (Jest) runs it synchronously. A sync query issued meanwhile waits for it (SQLite's mutex) —
+ * callers keep screens from querying during long ones (useLive `suspendLiveUpdates`).
+ */
+export async function rawRunAsync(db: AppDb, source: string, params: Params = []): Promise<void> {
+  const a = asyncOf(db);
+  if (a) await a.runAsync(source, [...params]);
+  else connOf(db).run(source, params);
+}
+
+export async function rawGetAsync<T extends Row>(db: AppDb, source: string, params: Params = []): Promise<T | undefined> {
+  const a = asyncOf(db);
+  if (a) return ((await a.getFirstAsync(source, [...params])) as T | null) ?? undefined;
+  return connOf(db).get(source, params) as T | undefined;
+}
+
+export async function rawRowsAsync<T extends Row>(db: AppDb, source: string, params: Params = []): Promise<T[]> {
+  const a = asyncOf(db);
+  if (a) return (await a.getAllAsync(source, [...params])) as T[];
+  return connOf(db).all(source, params) as T[];
+}
+
 /** `?, ?, ?` for an IN list of `n` values. */
 export const marks = (n: number) => Array.from({ length: n }, () => '?').join(', ');
 
 // ---------------------------------------------------------------- mapping
 
 const mappers = new WeakMap<SQLiteTable, RowMapper<unknown>>();
-const PLAIN = 0;
-const BOOL = 1;
-const JSON_ = 2;
-const OTHER = 3;
+export const PLAIN = 0;
+export const BOOL = 1;
+export const JSON_ = 2;
+export const OTHER = 3;
+
+/** How `mapperOf` decodes each column: property key, SQL name, PLAIN / BOOL / JSON_ / OTHER. */
+export function columnKinds(table: SQLiteTable): { key: string; name: string; kind: number }[] {
+  return Object.entries(getTableColumns(table)).map(([key, col]) => {
+    const c = col as SQLiteColumn;
+    const kind = c.columnType === 'SQLiteBoolean' ? BOOL : c.dataType === 'json' ? JSON_ : c.columnType === 'SQLiteInteger' || c.columnType === 'SQLiteText' ? PLAIN : OTHER;
+    return { key, name: c.name, kind };
+  });
+}
 
 /** Maps a raw row of `table` (SQL column names) to its Drizzle shape (property names, booleans, parsed JSON). */
 export function mapperOf<T extends SQLiteTable>(table: T): RowMapper<T['$inferSelect']> {
@@ -131,11 +178,8 @@ export function mapperOf<T extends SQLiteTable>(table: T): RowMapper<T['$inferSe
   if (!m) {
     // Same decoding as Drizzle's columns: boolean = Number(v) === 1, JSON text = JSON.parse; plain integer / text as is.
     // Flat arrays + a counted loop: ~2× faster than calling each column's mapFromDriverValue (3,000 jobs, qa/perf).
-    const cols = Object.entries(getTableColumns(table)).map(([key, col]) => {
-      const c = col as SQLiteColumn;
-      const kind = c.columnType === 'SQLiteBoolean' ? BOOL : c.dataType === 'json' ? JSON_ : c.columnType === 'SQLiteInteger' || c.columnType === 'SQLiteText' ? PLAIN : OTHER;
-      return { key, name: c.name, kind, decode: (v: unknown) => c.mapFromDriverValue(v) };
-    });
+    const columns = getTableColumns(table) as Record<string, SQLiteColumn>;
+    const cols = columnKinds(table).map((c) => ({ ...c, decode: (v: unknown) => columns[c.key]!.mapFromDriverValue(v) }));
     const n = cols.length;
     const keys = cols.map((c) => c.key);
     const names = cols.map((c) => c.name);

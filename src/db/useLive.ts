@@ -14,9 +14,11 @@ const subs = new Map<string, Set<() => void>>();
 let pending = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+let suspended = 0;
 
 function flush() {
   timer = null;
+  if (suspended) return; // kept in `pending` until resumed
   const changed = pending;
   pending = new Set();
   const notify = new Set<() => void>();
@@ -25,6 +27,21 @@ function flush() {
     subs.get(t)?.forEach((s) => notify.add(s));
   }
   notify.forEach((s) => s());
+}
+
+/**
+ * Hold every screen refresh until the returned function is called (then one refresh for all that changed). For a
+ * long write run off the JS thread (restore): a screen re-querying meanwhile would wait for it and read half of it.
+ */
+export function suspendLiveUpdates(): () => void {
+  suspended++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    suspended--;
+    if (!suspended && pending.size) timer ??= setTimeout(flush, 16);
+  };
 }
 
 /** Record a change by hand (tests, or writes made on another connection). */

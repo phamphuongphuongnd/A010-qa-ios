@@ -67,9 +67,9 @@ describe('restore', () => {
     const db = makeTestDb();
     updateSettings(db, { onboarded: true, backupFolderUri: 'content://tree/new-phone' });
     const { io, files } = makeFakeIO({ 'invoices/OLD-1.pdf': bytes('old') });
-    expect(await errCode(openBackup(made.bytes, 'not it'))).toBe('wrong_password');
+    expect(await errCode(openBackup(db, made.bytes, 'not it'))).toBe('wrong_password');
 
-    const opened = await openBackup(made.bytes, 'backup password');
+    const opened = await openBackup(db, made.bytes, 'backup password');
     expect(opened.counts.agencies).toBe(3);
     expect(listAgencies(db)).toHaveLength(0); // nothing changed yet
 
@@ -89,7 +89,7 @@ describe('restore', () => {
 
   it('a failing file write leaves the old data and files untouched', async () => {
     const { db: oldPhone, io: oldIo } = await phoneWithData();
-    const opened = await openBackup((await buildBackup({ db: oldPhone, io: oldIo, rng: testRng })).bytes, 'backup password');
+    const opened = await openBackup(oldPhone, (await buildBackup({ db: oldPhone, io: oldIo, rng: testRng })).bytes, 'backup password');
     const db = makeTestDb();
     const { io, files } = makeFakeIO({ 'invoices/OLD-1.pdf': bytes('old') });
     io.failWrites = true;
@@ -102,12 +102,12 @@ describe('restore', () => {
     const { db } = await phoneWithData();
     const key = storedBackupKey(db)!;
     const other = seal(zipSync({ 'manifest.json': strToU8(JSON.stringify({ app: 'evenlease', pack: 1, schema: 1, files: {} })) }), key, testRng);
-    expect(await errCode(openBackup(other, 'backup password'))).toBe('not_backup');
+    expect(await errCode(openBackup(db, other, 'backup password'))).toBe('not_backup');
     const zip = pack({ dump: backupDump(db), files: {}, createdAt: 'x' });
     const newer = unpack(zip).manifest;
     const bumped = zipSync({ 'manifest.json': strToU8(JSON.stringify({ ...newer, schema: SCHEMA_VERSION + 1 })), 'data.json': strToU8('{}') });
-    expect(await errCode(openBackup(seal(bumped, key, testRng), 'backup password'))).toBe('newer_version');
-    expect(await errCode(openBackup(seal(strToU8('not a zip'), key, testRng), 'backup password'))).toBe('corrupt');
+    expect(await errCode(openBackup(db, seal(bumped, key, testRng), 'backup password'))).toBe('newer_version');
+    expect(await errCode(openBackup(db, seal(strToU8('not a zip'), key, testRng), 'backup password'))).toBe('corrupt');
   });
 });
 

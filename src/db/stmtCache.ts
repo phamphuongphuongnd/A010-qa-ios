@@ -96,6 +96,8 @@ export function cachingClient<C extends PreparingClient>(client: C, max = STATEM
     prepareSync,
     /** Marks this client for src/db/raw.ts (which then never keeps a statement of its own). */
     cachesStatements: true as const,
+    /** The wrapped client itself — raw.ts runs its async API (restore / backup dump off the JS thread). */
+    inner: client,
     size: () => wrapped.size,
     clear() {
       for (const s of statements.values()) {

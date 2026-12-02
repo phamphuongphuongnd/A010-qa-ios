@@ -2,5 +2,5 @@
   "name": "terpbook-crypto",
   "version": "0.1.0",
   "private": true,
-  "description": "PBKDF2-HMAC-SHA256 in native code for the backup password (B-101): ~1 s instead of ~14 min in JS on a Galaxy A13."
+  "description": "Backup crypto in native code, off the JS thread: PBKDF2-HMAC-SHA256 (B-101), raw DEFLATE + CRC-32, AES-256-GCM, SHA-256 (perf2: a 3-year backup took ~24 s of blocked JS on a Galaxy A13)."
 }
