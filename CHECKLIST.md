@@ -43,6 +43,9 @@
 - [ ] F-18 Backup & restore (S-22) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] Ghép nhánh, toàn bộ test xanh + cài chạy trên Galaxy A13 (thử 1 lần bản cuối) → gộp `dev` → `main`
+  - [x] Hiệu năng + ổn định phần code (wt/perf, ghép 6b4a937): SQL thô + statement cache, transaction 11 test, error boundary, FlashList Jobs — `qa/perf/2026-12-02-jest.md`
+  - [ ] Đo hiệu năng bản release trên A13 với `large-dataset.terpbook` (9 mục trong `qa/perf/2026-12-02-jest.md`)
+  - [ ] iOS QA (repo phamphuongphuongnd/A010-qa-ios) đọc kết quả
   - **P3 thử máy A13 (2/12): chưa tick** — dữ liệu mẫu §8.3 + luồng tạo từ đầu (→ Backup/Restore) ĐẠT; sáng/tối + `apr=` đạt; 4 lỗi không chặn LB-01…04 (PDF "2 pages", chữ 200 % gãy chữ, form Job chân to, LogBox khi đổi cấu hình) → Bước 4–5; còn chưa thử: gallery, icon launcher, thông báo đúng giờ, auto-backup Drive, chart/S-12 ở 320 dp, iOS. Chi tiết `qa/runs/2026-12-02-phase3-a13.md`
   - Thử máy dồn từ S2: Expense sheet mở từ trong Complete sheet · vuốt trái S-07 · "See all" sang tab Jobs · Discard rồi Back · Undo snackbar trên nút + Job · picker 2 cột ở chữ 200 % · Job mới hôm nay tự bật Short notice (Offered at = lúc tạo) — Phương xem có đúng ý
   - Thử máy dồn từ S3: expo-print Letter + số trang · tên file khi share · mail composer đính PDF (Android không báo đã gửi → luôn hỏi "Did you send") · DateField trong ConfirmDialog (iOS) · clipboard · CSV mở trong Sheets/Excel · quyền thông báo Android 13 (hỏi / từ chối → Open settings) · thông báo đúng giờ + chạm mở đúng màn (cả khi app tắt) · biểu đồ 320 dp + chữ 200 % · bảng dòng S-12 chữ lớn
