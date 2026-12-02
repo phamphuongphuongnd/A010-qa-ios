@@ -6,20 +6,29 @@ name: 01_onboarding_sample
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: ".*rules, applied for you.*"
+    visible:
+      id: "onboarding-next"
     timeout: 90000
 - takeScreenshot: ${LANE}_01a_page1
+# The headline sits below the art; at accessibility text sizes it needs a scroll.
+- scrollUntilVisible:
+    element:
+      text: ".*rules, applied for you.*"
+    timeout: 15000
+- takeScreenshot: ${LANE}_01a2_page1_headline
 - tapOn:
     id: "onboarding-next"
-- extendedWaitUntil:
-    visible: "Log a job in three taps.*"
-    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Log a job in three taps.*"
+    timeout: 15000
 - takeScreenshot: ${LANE}_01b_page2
 - tapOn:
     id: "onboarding-skip"
-- extendedWaitUntil:
-    visible: "Private by design.*"
-    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Private by design.*"
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: "onboarding-sample"

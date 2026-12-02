@@ -27,7 +27,8 @@ name: 15_delete_all_restart
 - tapOn:
     id: "delete-all"
 - extendedWaitUntil:
-    visible: ".*rules, applied for you.*"
+    visible:
+      id: "onboarding-next"
     timeout: 30000
 - takeScreenshot: ${LANE}_15b_s01_again
 - tapOn:
