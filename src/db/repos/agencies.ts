@@ -1,8 +1,8 @@
-import { asc, eq, isNull, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type { RateProfile } from '@/domain/types';
 
-import { mapperOf, rawGet, rawValue } from '../raw';
+import { mapperOf, rawAll, rawGet, rawValue } from '../raw';
 import { parseRateProfile } from '../rules';
 import { agencies, jobs, rateProfiles } from '../schema';
 import type { Agency, AppDb, NewAgency, Patch } from '../types';
@@ -13,12 +13,8 @@ export interface AgencyWithRules extends Agency {
 
 /** S-08 list / pickers: by name; archived ones only when asked. */
 export function listAgencies(db: AppDb, opts: { includeArchived?: boolean } = {}): Agency[] {
-  return db
-    .select()
-    .from(agencies)
-    .where(opts.includeArchived ? undefined : isNull(agencies.archivedAt))
-    .orderBy(asc(sql`lower(${agencies.name})`), asc(agencies.id))
-    .all();
+  // Raw SQL (perf2): every tab reads this on open; the query builder cost more than the query on the A13.
+  return rawAll(db, `select * from agencies${opts.includeArchived ? '' : ' where archived_at is null'} order by lower(name), id`, [], mapAgency);
 }
 
 const mapAgency = mapperOf(agencies);

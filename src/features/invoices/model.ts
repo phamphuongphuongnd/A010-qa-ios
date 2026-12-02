@@ -3,7 +3,6 @@
  * tested on the §8 sample with the real engine (__tests__/model.test.ts). Imports repo files directly (never '@/db',
  * which opens the phone database) so Jest can run them on better-sqlite3.
  */
-import { count, isNotNull, max } from 'drizzle-orm';
 
 import {
   billingBasis,
@@ -35,7 +34,7 @@ import { listHolidays } from '@/db/repos/holidays';
 import { displayNumber, getInvoiceWithPaid, listInvoiceLines, listInvoices, type InvoiceWithPaid } from '@/db/repos/invoices';
 import { expensesOnInvoice, jobsOnInvoice } from '@/db/repos/jobs';
 import { listPayments } from '@/db/repos/payments';
-import { jobs, payments } from '@/db/schema';
+import { rawRows } from '@/db/raw';
 import type { Agency, AppDb, InvoiceLine, Job, Payment } from '@/db/types';
 import { invoiceStatus, type InvoiceDisplayStatus } from '@/services/invoicing';
 import { toJobInput } from '@/services/jobs';
@@ -141,14 +140,15 @@ export function invoiceEntries(m: InvoiceListModel): InvoiceListEntry[] {
   return out;
 }
 
+// Raw SQL (perf2): the query builder mapped every grouped row on the A13 (Invoices tab open).
 function jobCounts(db: AppDb): Map<number, number> {
-  const rows = db.select({ id: jobs.invoiceId, n: count() }).from(jobs).where(isNotNull(jobs.invoiceId)).groupBy(jobs.invoiceId).all();
-  return new Map(rows.map((r) => [r.id as number, Number(r.n)]));
+  const rows = rawRows<{ id: number; n: number }>(db, 'select invoice_id as id, count(*) as n from jobs where invoice_id is not null group by invoice_id');
+  return new Map(rows.map((r) => [Number(r.id), Number(r.n)]));
 }
 
 function lastPaid(db: AppDb): Map<number, LocalDate> {
-  const rows = db.select({ id: payments.invoiceId, d: max(payments.receivedOn) }).from(payments).groupBy(payments.invoiceId).all();
-  return new Map(rows.flatMap((r) => (r.d ? [[r.id, r.d as LocalDate] as const] : [])));
+  const rows = rawRows<{ id: number; d: string | null }>(db, 'select invoice_id as id, max(received_on) as d from payments group by invoice_id');
+  return new Map(rows.flatMap((r) => (r.d ? [[Number(r.id), r.d as LocalDate] as const] : [])));
 }
 
 /** "LKS-101 · Nov 16–29", "Draft · Nov 30–Dec 13", "Nov 16–30" (portal period). */
