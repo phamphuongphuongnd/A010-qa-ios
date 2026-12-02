@@ -107,13 +107,12 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
     skipped.current = false;
   } else if (!fresh) skipped.current = true;
   const value = c.value;
-  const valueStamp = c.stamp;
   /* eslint-enable react-hooks/refs */
 
   // The tables' versions the shown value was read at.
-  const rendered = useRef(valueStamp);
+  const rendered = useRef(stamp);
   useEffect(() => {
-    rendered.current = valueStamp;
+    rendered.current = cache.current?.stamp ?? stamp;
   });
 
   const key = tables.join(',');
