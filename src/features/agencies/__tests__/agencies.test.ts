@@ -177,7 +177,7 @@ describe('S-08 list and S-09 / S-10 writes', () => {
     let l = agencyList(db);
     expect(l.agencies.map((r) => r.summary)).toEqual([
       '$48/h · 1 h min · Twice a month, Net 30',
-      '$55/h · 2 h min · Biweekly, Net 30',
+      '$55/h · 2 h min · Every 2 weeks, Net 30',
       '$75/h · 2 h min · Monthly, Net 15',
     ]);
     expect(l.w2.map((w) => w.name)).toEqual(['SignLink VRS']);

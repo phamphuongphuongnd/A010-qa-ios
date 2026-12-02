@@ -98,7 +98,7 @@ describe.each([
 
   it('S-08 agencies & employers', async () => {
     const t = texts((await render(<AgenciesScreen />, scheme)).container);
-    for (const s of ['Lakeside Interpreting', '$55/h · 2 h min · Biweekly, Net 30', 'W-2 employers', 'SignLink VRS', 'Portal']) expect(t).toContain(s);
+    for (const s of ['Lakeside Interpreting', '$55/h · 2 h min · Every 2 weeks, Net 30', 'W-2 employers', 'SignLink VRS', 'Portal']) expect(t).toContain(s);
   });
 
   it('S-09 Lakeside: plain English, six pages, Try a job', async () => {

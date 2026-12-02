@@ -23,9 +23,9 @@
 - [x] P1B Engine `src/domain/billing/` + kỳ hoá đơn + Set-aside + test §3.11 (mọi Job mẫu §8 đúng tới cent) — 03dd2a3, 131 test
 - [x] P1C DB: schema Drizzle + migration, repository, `useLive`, service đóng Job → hoá đơn, nạp / xoá dữ liệu mẫu §8 — d137ed7; ghép dev: mẫu §8.3 chạy qua engine thật khớp, jest 232
 - [x] P1D UI: theme sáng/tối từ token mockup, UI kit + gallery, icon / splash, thanh hệ thống theo theme (`apr=` thử ở dòng ghép cuối Bước 3) — b5e75a2 + 9790a7d: theme sáng/tối, IBM Plex Sans, UI kit + gallery, tab bar, system-bars, icon/splash; jest 350 (thử máy dời Phase 3)
-- [ ] F-01 Onboarding (S-01) — S1
-- [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1
-- [ ] F-03 W-2 employer (S-10) — S1
+- [ ] F-01 Onboarding (S-01) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
+- [ ] F-02 Agencies + Rate profile + Rule preview (S-08, S-09, S-09a–f) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
+- [ ] F-03 W-2 employer (S-10) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] F-04 Job form Upcoming / Already done (S-03) — S2
 - [ ] F-05 Đóng Job: Complete / Cancelled / No-show + Needs closing (S-04, S-05) — S2
 - [ ] F-06 Job detail + bảng giải thích (S-06) — S2
@@ -39,9 +39,9 @@
 - [ ] F-14 Reports + Export CSV (S-16) — S3
 - [ ] F-15 Set-aside (S-17) — S3
 - [ ] F-17 Thông báo + ngày lễ (S-21) — S3
-- [ ] F-16 CEU log (S-18, S-18a) — S1
-- [ ] F-18 Backup & restore (S-22) — S1
-- [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1
+- [ ] F-16 CEU log (S-18, S-18a) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
+- [ ] F-18 Backup & restore (S-22) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
+- [ ] F-19 More, Business info, Appearance, sample data, Privacy, Delete all (S-19, S-20, S-23, S-24) — S1 · code xong + jest (2/12, wt/s1 abbe435), chờ thử máy Phase 3
 - [ ] Ghép nhánh, toàn bộ test xanh + cài chạy trên Galaxy A13 (thử 1 lần bản cuối) → gộp `dev` → `main`
   - Thử máy dồn từ 1D: gallery sáng/tối khớp mockup · `apr=` cửa sổ app + Sheet/Dialog khi đổi Appearance · icon launcher (adaptive + monochrome) + splash · font IBM Plex · SheetFrame trong formSheet thật (S-04) + bàn phím · chữ 200 % ở 320 dp · iOS (CI). APK debug armeabi-v7a cũ ở `apps/A010-wt/ui/android` (prebuild trong worktree hay treo: dùng `subst` ổ khác).
 

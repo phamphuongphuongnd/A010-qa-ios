@@ -76,15 +76,12 @@ export function moreValues(db: AppDb): MoreValues {
 // S-20 Your business info
 // ---------------------------------------------------------------------------
 
-/**
- * S-20 also has "Invoice footer", which 1C's BusinessInfo lacks. getSettings keeps the stored `business` object as
- * is, so the extra field rides along in the same JSON. TODO(merge P2): add `invoiceFooter` to BusinessInfo (asked).
- */
-export type BusinessInfoWithFooter = BusinessInfo & { invoiceFooter: string };
+/** S-20 form value (BusinessInfo has `invoiceFooter` since the P2 merge; the alias stays for S1's callers). */
+export type BusinessInfoWithFooter = BusinessInfo;
 /** S-20 form value. */
 export type BusinessForm = BusinessInfoWithFooter;
 
-export const businessFormOf = (b: BusinessInfo): BusinessForm => ({ invoiceFooter: '', ...b }) as BusinessForm;
+export const businessFormOf = (b: BusinessInfo): BusinessForm => ({ ...b, invoiceFooter: b.invoiceFooter ?? '' });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** 123-45-6789 / 123456789 — a Social Security number, never on an invoice. */

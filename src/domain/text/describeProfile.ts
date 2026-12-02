@@ -122,12 +122,12 @@ export function describeProfile(profile: RateProfile, opts: { portal?: boolean }
 const CYCLE_SHORT: Record<BillingCycle['kind'], string> = {
   per_job: 'Per job',
   weekly: 'Weekly',
-  biweekly: 'Biweekly',
+  biweekly: 'Every 2 weeks',
   semi_monthly: 'Twice a month',
   monthly: 'Monthly',
 };
 
-/** S-08 list row: "$55/h · 2 h min · Biweekly, Net 30". */
+/** S-08 list row: "$55/h · 2 h min · Every 2 weeks, Net 30" (mockup wording). */
 export function profileSummaryLine(profile: RateProfile): string {
   const min = profile.minimumMinutes > 0 ? `${hoursNumber(profile.minimumMinutes)} h min` : 'No minimum';
   return `${formatUsdShort(profile.baseRateCents)}/h · ${min} · ${CYCLE_SHORT[profile.billing.cycle.kind]}, Net ${profile.billing.netDays}`;

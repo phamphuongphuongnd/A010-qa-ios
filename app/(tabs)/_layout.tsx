@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { useOnboardingLanding } from '@/features/onboarding';
 import { t } from '@/i18n';
 import { TAB_ICONS, TabIcon, useTabBarOptions } from '@/ui';
 
@@ -9,6 +10,8 @@ import { TAB_ICONS, TabIcon, useTabBarOptions } from '@/ui';
  */
 export default function TabsLayout() {
   const options = useTabBarOptions();
+  // S1: right after S-01, "Set up my first agency" lands on S-09 above the tabs.
+  useOnboardingLanding();
   return (
     <Tabs screenOptions={options}>
       <Tabs.Screen

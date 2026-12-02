@@ -4,7 +4,8 @@
  *
  * Onboarding gate (lesson A008 B-40): expo-router keeps a guarded screen registered and renders a `<Redirect>` in its
  * place — `redirectTo` must point at S-01, or a fresh install opens the first unguarded route it finds.
- * Until S1 wires `onboarded` from settings (TODO(merge P2) in app/_layout.tsx) it is always true.
+ * S-01 is itself behind `!onboarded`, so finishing it (onboarded = true) takes it off the stack (lesson A008 B-40);
+ * S1's `useOnboardingLanding` then opens the screen S-01 chose.
  */
 import { Stack } from 'expo-router';
 import type { ViewStyle } from 'react-native';
@@ -32,7 +33,9 @@ export function RootNavigator({ onboarded, contentStyle }: { onboarded: boolean;
           <Stack.Screen key={name} name={name} />
         ))}
       </Stack.Protected>
-      <Stack.Screen name="onboarding/index" options={{ gestureEnabled: false }} />
+      <Stack.Protected guard={!onboarded}>
+        <Stack.Screen name="onboarding/index" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
       <Stack.Screen name="+not-found" />
     </Stack>
   );

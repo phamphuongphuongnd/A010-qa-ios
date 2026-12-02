@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ensureMigrated } from '@/db';
+import { useOnboarded } from '@/features/onboarding';
+import { useAppStartup } from '@/features/settings/startup';
 import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { RouterBridge } from '@/services/router';
 import { useTheme } from '@/theme';
@@ -36,7 +38,8 @@ export const unstable_settings = ROOT_STACK_SETTINGS;
  * - 1C: database migrations run before the first screen; on failure "Terpbook couldn't open its data" (below).
  * - 1D: AppThemeProvider (settings.theme; Settings › Appearance calls setThemePreference from '@/theme/preference'),
  *   status / navigation bars (modules/system-bars), SnackbarHost (showSnackbar from '@/ui'), themed navigator colours.
- * - S1: onboarding gate (`onboarded` from settings), automatic backup when due + background task registration (index.ts).
+ * - S1: onboarding gate (`useOnboarded`), `useAppStartup` (holidays, backup task, automatic backup); background task
+ *   defined in index.ts.
  * - S3: notification channels, reminder sync, tap → route.
  */
 export default function RootLayout() {
@@ -56,6 +59,9 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsReady && dbState !== 'opening') SplashScreen.hideAsync();
   }, [fontsReady, dbState]);
+
+  // S1: federal holidays, weekly backup task registration, automatic backup when due — only once migrated.
+  useAppStartup(dbState === 'ready');
 
   if (!fontsReady || dbState === 'opening') return null;
 
@@ -84,8 +90,8 @@ export default function RootLayout() {
 /** The stack, themed: `surface` behind every screen and transition, navigator colours from the tokens. */
 function RootStack() {
   const { dark, colors } = useTheme();
-  // TODO(merge P2): S1 reads `onboarded` from settings.
-  const onboarded = true;
+  // S1: S-01 until finished; S-24 "Delete all data" turns it back off.
+  const onboarded = useOnboarded();
   const base = dark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,

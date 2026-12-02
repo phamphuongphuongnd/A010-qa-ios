@@ -56,7 +56,7 @@ describe('describeProfile (S-09)', () => {
     );
   });
   it('S-08 one-line summary', () => {
-    expect(profileSummaryLine(SAMPLE_PROFILES.lakeside)).toBe('$55/h · 2 h min · Biweekly, Net 30');
+    expect(profileSummaryLine(SAMPLE_PROFILES.lakeside)).toBe('$55/h · 2 h min · Every 2 weeks, Net 30');
     expect(profileSummaryLine({ ...SAMPLE_PROFILES.bridge, minimumMinutes: 90 })).toBe('$48/h · 1.5 h min · Twice a month, Net 30');
   });
 });

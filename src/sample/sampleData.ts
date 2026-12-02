@@ -275,6 +275,7 @@ export const SAMPLE_BUSINESS: BusinessInfo = {
   phone: '',
   ein: '',
   paymentInstructions: '',
+  invoiceFooter: '',
 };
 
 export const SAMPLE_SET_ASIDE = { taxesPercent: 25, retirementPercent: 10 };

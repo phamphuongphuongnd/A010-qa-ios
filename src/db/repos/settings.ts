@@ -12,6 +12,8 @@ export interface BusinessInfo {
   phone: string;
   ein: string;
   paymentInstructions: string;
+  /** S-20 "Invoice footer", printed at the bottom of the PDF. */
+  invoiceFooter: string;
 }
 
 /** S-17: percents of 1099 Payments to keep; null = not shown. Arithmetic only, not tax advice. */
@@ -57,6 +59,7 @@ export const EMPTY_BUSINESS: BusinessInfo = {
   phone: '',
   ein: '',
   paymentInstructions: '',
+  invoiceFooter: '',
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -87,6 +90,8 @@ export function getSettings(db: AppDb): AppSettings {
       // Keep the default.
     }
   }
+  // A business object saved before a field existed (e.g. `invoiceFooter`, P2) gets the new field's default.
+  out.business = { ...EMPTY_BUSINESS, ...out.business };
   return out;
 }
 
