@@ -122,6 +122,7 @@ export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
           <Txt style={[small, ink]}>{doc.paymentInstructions}</Txt>
         </View>
       ) : null}
+      {doc.footer ? <Txt style={[small, ink]}>{doc.footer}</Txt> : null}
       {doc.note ? (
         <View style={{ gap: 2 }}>
           <Txt weight={700} style={cap}>{t('invoices:pdf.note')}</Txt>

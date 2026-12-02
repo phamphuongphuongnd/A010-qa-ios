@@ -108,8 +108,9 @@ function bottom(d: InvoiceDoc): SafeHtml {
   const pay = d.paymentInstructions
     ? html`<div><div class="cap">${t('invoices:pdf.paymentInstructions')}</div>${multiline(d.paymentInstructions)}</div>`
     : '';
+  const footer = d.footer ? html`<div>${multiline(d.footer)}</div>` : '';
   const note = d.note ? html`<div><div class="cap">${t('invoices:pdf.note')}</div>${multiline(d.note)}</div>` : '';
-  return html`<div class="bottom"><div class="left">${expl}</div><div class="right">${totals}${pay}${note}</div></div>`;
+  return html`<div class="bottom"><div class="left">${expl}</div><div class="right">${totals}${pay}${footer}${note}</div></div>`;
 }
 
 /** Full HTML document of one invoice. */

@@ -17,7 +17,12 @@ function lakesideDoc() {
   });
   const s = getSettings(d.db);
   updateSettings(d.db, {
-    business: { ...s.business, address: '1420 Alder St, Portland, OR 97205', paymentInstructions: 'Direct deposit preferred.' },
+    business: {
+      ...s.business,
+      address: '1420 Alder St, Portland, OR 97205',
+      paymentInstructions: 'Direct deposit preferred.',
+      invoiceFooter: 'Thank you for your business.',
+    } as typeof s.business,
   });
   updateInvoiceText(d, id, { note: 'Please reference job numbers when paying.' });
   finalizeInvoice(d, id);
@@ -84,6 +89,7 @@ describe('S-13 invoice PDF (§S-13 layout)', () => {
       '$978.00',
       'Payment instructions',
       'Direct deposit preferred.',
+      'Thank you for your business.',
       'Please reference job numbers when paying.',
       'Generated with Terpbook',
     ]) {
