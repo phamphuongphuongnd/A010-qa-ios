@@ -2,18 +2,18 @@
  * S-07 Jobs (tab 2, product.md S-07, mockup 06-s-07-jobs.html): "Search job #", Upcoming · Past · All, agency filter
  * (several) + status chips, list grouped by day, swipe left → Complete (upcoming) / Delete (when allowed), + Job.
  */
+import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { formatDayDate, formatUsd } from '@/domain';
 
 import { db, useLive } from '@/db';
 import { listAgencies } from '@/db/repos/agencies';
 import { listInvoices } from '@/db/repos/invoices';
-import { listJobs } from '@/db/repos/jobs';
+import { hasAnyJob, listJobs } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
-import type { Job } from '@/db/types';
+import type { JobSummary as Job } from '@/db/repos/jobs';
 import { t } from '@/i18n';
 import { routes, type JobsSegment } from '@/routes';
 import { appDeps } from '@/services';
@@ -44,6 +44,7 @@ import {
 
 import { deleteWithUndo, errorText } from '../actions';
 import { JobListRow, payerOptions, SearchBox } from '../components';
+import { SwipeRow } from '../SwipeRow';
 import { clearFilters, filterJobs, groupByDay, isFiltered, STATUS_FILTERS, type JobsFilter, type StatusFilter } from '../jobsList';
 import { jobChipStatus, jobWhen, makeAmountReader, needsClosing } from '../model';
 
@@ -73,7 +74,11 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     }));
   }
 
-  const jobs = useLive(() => listJobs(db), [], ['jobs']);
+  // Upcoming (the tab's default) reads only the open jobs — a few dozen, not years of history (qa/perf). Needs closing
+  // is a subset of them, so its count is the same either way.
+  const ahead = filter.segment === 'upcoming';
+  const jobs = useLive(() => listJobs(db, ahead ? { statuses: ['upcoming'] } : {}), [ahead], ['jobs']);
+  const anyJob = useLive(() => hasAnyJob(db), [], ['jobs']);
   const agencies = useLive(() => listAgencies(db, { includeArchived: true }), [], ['agencies']);
   const w2s = useLive(() => listW2Sources(db, { includeArchived: true }), [], ['w2_sources']);
   const lockedInvoices = useLive(
@@ -133,15 +138,13 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     return (
       <View key={job.id} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line } : undefined}>
         {action ? (
-          <ReanimatedSwipeable
-            friction={2}
-            rightThreshold={48}
-            overshootRight={false}
-            renderRightActions={(_p, _t, methods: SwipeableMethods) => (
+          <SwipeRow
+            resetKey={job.id}
+            action={(close) => (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  methods.close();
+                  close();
                   run(action);
                 }}
                 style={[styles.swipeAct, { backgroundColor: action === 'complete' ? colors.brand : colors.danger }]}
@@ -154,7 +157,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
             )}
           >
             {row}
-          </ReanimatedSwipeable>
+          </SwipeRow>
         ) : (
           row
         )}
@@ -162,8 +165,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     );
   };
 
-  const empty =
-    jobs.length === 0 ? (
+  const empty = !anyJob ? (
       <EmptyState icon="jobs" title={t('jobs:s07.noJobsTitle')} body={t('jobs:s07.noJobsBody')} />
     ) : isFiltered(filter) ? (
       <EmptyState icon="search" title={t('jobs:s07.noMatch')} actionLabel={t('jobs:s07.clearFilters')} actionVariant="secondary" onAction={() => setFilter(clearFilters)} />
@@ -230,12 +232,15 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
       }
       overlay={<Fab label={t('jobs:fab')} accessibilityLabel={t('jobs:fabA11y')} onPress={() => router.push(routes.jobNew())} />}
     >
-      <FlatList
+      {/* Virtualised (FlashList v2): only the day groups on screen are mounted; cells of the same size class are reused. */}
+      <FlashList
         data={groups}
         keyExtractor={(g) => g.date}
+        getItemType={(g) => Math.min(g.jobs.length, 4)}
         keyboardShouldPersistTaps="handled"
         style={{ marginHorizontal: -16 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24 }}
+        ItemSeparatorComponent={GroupGap}
         ListEmptyComponent={empty}
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
@@ -283,5 +288,10 @@ const styles = StyleSheet.create({
   chipRow: { paddingHorizontal: 16, columnGap: 8, alignItems: 'center' },
   chipFrame: { minHeight: 48, justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderWidth: 1 },
-  swipeAct: { width: 104, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  swipeAct: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
 });
+
+/** 8 dp between day groups (what `gap: 8` gave the FlatList). */
+function GroupGap() {
+  return <View style={{ height: 8 }} />;
+}
