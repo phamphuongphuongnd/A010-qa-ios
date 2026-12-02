@@ -1,6 +1,6 @@
-import { ScreenPlaceholder } from '@/navigation/ScreenPlaceholder';
+import { InvoicesScreen } from '@/features/invoices/screens/InvoicesScreen';
 
 /** S-11 Invoices — owner S3 (product.md §5). */
 export default function Route() {
-  return <ScreenPlaceholder id="S-11" />;
+  return <InvoicesScreen />;
 }
