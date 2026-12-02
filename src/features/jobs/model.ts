@@ -20,7 +20,7 @@ import { getAgency, getRateProfile } from '@/db/repos/agencies';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { effectiveEnd, listExpenses } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
-import type { JobSummary } from '@/db/repos/jobs';
+import type { JobListItem } from '@/db/repos/jobs';
 import type { AppDb, Expense, Job } from '@/db/types';
 import { t } from '@/i18n';
 import { toJobInput } from '@/services/jobs';
@@ -123,7 +123,7 @@ export interface JobAmount {
  * One reader for many cards: caches each agency's Rate profile, each W-2 wage and the holiday list for a render pass.
  * A closed job shows its stored total; an upcoming job its estimate (completed at booked times, current rules).
  */
-export function makeAmountReader(db: AppDb): (job: JobSummary, expenses?: Expense[]) => JobAmount {
+export function makeAmountReader(db: AppDb): (job: JobListItem, expenses?: Expense[]) => JobAmount {
   const profiles = new Map<number, RateProfile | null>();
   const wages = new Map<number, number | null>();
   let holidays: ReadonlySet<string> | null = null;

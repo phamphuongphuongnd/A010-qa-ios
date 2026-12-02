@@ -16,6 +16,32 @@ export interface JobWithExpenses extends Job {
  */
 export type JobSummary = Omit<Job, 'billing' | 'ruleSnapshot'>;
 
+/**
+ * One row of the S-07 Jobs list: what the row, the filters and the "Estimated" amount of an open job need — 18 of the
+ * 27 columns (3,000 jobs: 18 ms instead of 35 ms on the dev machine, qa/perf).
+ */
+export type JobListItem = Pick<
+  Job,
+  | 'id'
+  | 'agencyId'
+  | 'w2Id'
+  | 'jobNo'
+  | 'type'
+  | 'bookedStart'
+  | 'bookedEnd'
+  | 'offeredAt'
+  | 'team'
+  | 'status'
+  | 'actualStart'
+  | 'actualEnd'
+  | 'cancelNoticeAt'
+  | 'milesTenths'
+  | 'travelMin'
+  | 'surchargeOverrides'
+  | 'totalCents'
+  | 'invoiceId'
+>;
+
 export interface JobFilter {
   /** Booked start on or after this date. */
   from?: LocalDate;
@@ -57,6 +83,16 @@ export function listJobs(db: AppDb, filter: JobFilter = {}, order: 'asc' | 'desc
   const by = order === 'asc' ? 'order by booked_start asc, id asc' : 'order by booked_start desc, id desc';
   const [w, p] = where(filter);
   return rawAll(db, `select ${SUMMARY_COLS} from jobs ${w} ${by}`, p, mapJob);
+}
+
+const LIST_COLS =
+  'id, agency_id, w2_id, job_no, type, booked_start, booked_end, offered_at, team, status, actual_start, actual_end, cancel_notice_at, ' +
+  'miles_tenths, travel_min, surcharge_overrides, total_cents, invoice_id';
+
+/** S-07 rows (newest first), same filter as `listJobs`. */
+export function listJobItems(db: AppDb, filter: JobFilter = {}): JobListItem[] {
+  const [w, p] = where(filter);
+  return rawAll(db, `select ${LIST_COLS} from jobs ${w} order by booked_start desc, id desc`, p, mapJob);
 }
 
 export function getJob(db: AppDb, id: number): Job | null {

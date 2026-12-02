@@ -51,6 +51,6 @@ export function record(name: string, ms: number, budget: number, runs: number, n
 
 export function table(rows: readonly Timing[]): string {
   const lines = ['| Thao tác | ms (trung vị) | Ngân sách ms | Ghi chú |', '|---|---:|---:|---|'];
-  for (const r of rows) lines.push(`| ${r.name} | ${r.ms} | ${r.budget} | ${r.note ?? ''} |`);
+  for (const r of rows) lines.push(`| ${r.name} | ${r.ms} | ${Number.isFinite(r.budget) ? r.budget : '—'} | ${r.note ?? ''} |`);
   return lines.join('\n');
 }

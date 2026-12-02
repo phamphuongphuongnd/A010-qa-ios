@@ -8,7 +8,7 @@ import type { ExpenseInput, JobBilling, JobInput, JobOutcome, LocalDateTime, Rat
 import { getAgency, getRateProfile } from '@/db/repos/agencies';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { displayNumber, getInvoice } from '@/db/repos/invoices';
-import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, updateJobRow, type JobSummary } from '@/db/repos/jobs';
+import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, updateJobRow, type JobListItem } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
 import type { AppDb, Expense, Job, NewJob } from '@/db/types';
 
@@ -79,7 +79,7 @@ function assertEditable(db: AppDb, job: Job): void {
 const toExpenseInput = (e: Expense): ExpenseInput => ({ kind: e.kind, amountCents: e.amountCents, reimbursable: e.reimbursable, note: e.note ?? undefined });
 
 /** What the engine bills: the job's columns + its outcome (an Upcoming job → completed at booked times, for "Estimated"). */
-export function toJobInput(job: JobSummary, expenses: Expense[]): JobInput {
+export function toJobInput(job: JobListItem, expenses: Expense[]): JobInput {
   let outcome: JobOutcome;
   if (job.status === 'cancelled') outcome = { kind: 'cancelled', noticeAt: job.cancelNoticeAt ?? job.bookedStart };
   else if (job.status === 'no_show') outcome = { kind: 'no_show' };

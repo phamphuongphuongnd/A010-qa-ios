@@ -4,7 +4,7 @@
  */
 import { dateOf, type LocalDate, type LocalDateTime } from '@/domain';
 
-import type { JobSummary as Job } from '@/db/repos/jobs';
+import type { JobListItem as Job } from '@/db/repos/jobs';
 import type { JobsSegment } from '@/routes';
 
 import { needsClosing } from './model';

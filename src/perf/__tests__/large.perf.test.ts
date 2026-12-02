@@ -14,7 +14,7 @@ import { listCeuEntries } from '@/db/repos/ceu';
 import { dumpAll } from '@/db/repos/data';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { getInvoiceWithPaid, listInvoices } from '@/db/repos/invoices';
-import { getJobWithExpenses, hasAnyJob, listJobs } from '@/db/repos/jobs';
+import { getJobWithExpenses, hasAnyJob, listJobItems } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
@@ -53,8 +53,8 @@ const one = <T>(q: string) => db.get(sql.raw(q)) as T;
 beforeAll(() => {
   db = makeTestDb();
   const t0 = performance.now();
-  loadLargeDataset(deps(db));
-  record('Dựng bộ dữ liệu lớn (3.040 Job qua service thật)', performance.now() - t0, Infinity, 1, 'chỉ để tham khảo: ~3.000 lần đóng Job');
+  const s = loadLargeDataset(deps(db));
+  record(`Dựng bộ dữ liệu lớn (${s.jobs} Job, ${s.invoices} hoá đơn qua service thật)`, performance.now() - t0, Infinity, 1, 'tham khảo: ~3.000 lần ghi / đóng Job');
 });
 
 afterAll(() => {
@@ -78,7 +78,7 @@ afterEach(() => {
 
 /** What S-07 computes on open: all jobs, payers, locked invoices, filter + day groups, needs-closing count, amounts of the first rows. */
 function jobsScreen(f: JobsFilter) {
-  const jobs = listJobs(db, f.segment === 'upcoming' ? { statuses: ['upcoming'] } : {});
+  const jobs = listJobItems(db, f.segment === 'upcoming' ? { statuses: ['upcoming'] } : {});
   hasAnyJob(db);
   const agencies = listAgencies(db, { includeArchived: true });
   const w2s = listW2Sources(db, { includeArchived: true });
@@ -108,7 +108,7 @@ describe('screen reads', () => {
     check('Jobs: mở tab (Past, mọi Job)', () => jobsScreen(F), SCREEN);
     check('Jobs: Upcoming', () => jobsScreen({ ...F, segment: 'upcoming' }), SCREEN);
     check('Jobs: All + lọc 2 agency + Completed', () => jobsScreen({ segment: 'all', payers: ['a1', 'a2'], statuses: ['completed'], query: '' }), SCREEN);
-    const jobs = listJobs(db);
+    const jobs = listJobItems(db);
     check('Jobs: gõ tìm "LKS-1" (lọc lại trong bộ nhớ)', () => filterJobs(jobs, { ...F, segment: 'all', query: 'LKS-1' }, LARGE_NOW), 15);
   });
 

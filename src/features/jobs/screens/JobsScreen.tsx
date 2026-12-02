@@ -11,9 +11,9 @@ import { formatDayDate, formatUsd } from '@/domain';
 import { db, useLive } from '@/db';
 import { listAgencies } from '@/db/repos/agencies';
 import { listInvoices } from '@/db/repos/invoices';
-import { hasAnyJob, listJobs } from '@/db/repos/jobs';
+import { hasAnyJob, listJobItems } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
-import type { JobSummary as Job } from '@/db/repos/jobs';
+import type { JobListItem as Job } from '@/db/repos/jobs';
 import { t } from '@/i18n';
 import { routes, type JobsSegment } from '@/routes';
 import { appDeps } from '@/services';
@@ -77,7 +77,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
   // Upcoming (the tab's default) reads only the open jobs — a few dozen, not years of history (qa/perf). Needs closing
   // is a subset of them, so its count is the same either way.
   const ahead = filter.segment === 'upcoming';
-  const jobs = useLive(() => listJobs(db, ahead ? { statuses: ['upcoming'] } : {}), [ahead], ['jobs']);
+  const jobs = useLive(() => listJobItems(db, ahead ? { statuses: ['upcoming'] } : {}), [ahead], ['jobs']);
   const anyJob = useLive(() => hasAnyJob(db), [], ['jobs']);
   const agencies = useLive(() => listAgencies(db, { includeArchived: true }), [], ['agencies']);
   const w2s = useLive(() => listW2Sources(db, { includeArchived: true }), [], ['w2_sources']);
