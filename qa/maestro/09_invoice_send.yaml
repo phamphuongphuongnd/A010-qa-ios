@@ -32,7 +32,6 @@ name: 09_invoice_send
     element:
       text: "Review & send"
     timeout: 15000
-    centerElement: true
 - tapOn: "Review & send"
 - tapOn:
     text: "Finalize now"

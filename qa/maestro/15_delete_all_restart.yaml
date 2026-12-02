@@ -34,11 +34,10 @@ name: 15_delete_all_restart
     id: "onboarding-next"
 - tapOn:
     id: "onboarding-skip"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "onboarding-agency"
     timeout: 10000
-    centerElement: true
 - tapOn:
     id: "onboarding-agency"
 - extendedWaitUntil:
@@ -54,7 +53,6 @@ name: 15_delete_all_restart
     element:
       id: "agency-save"
     timeout: 15000
-    centerElement: true
 - tapOn:
     id: "agency-save"
 - extendedWaitUntil:
@@ -93,7 +91,6 @@ name: 15_delete_all_restart
     element:
       text: "Save"
     timeout: 15000
-    centerElement: true
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: ".*QA Agency.*"

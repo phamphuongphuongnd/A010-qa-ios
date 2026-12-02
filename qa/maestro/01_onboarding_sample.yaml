@@ -20,11 +20,10 @@ name: 01_onboarding_sample
 - extendedWaitUntil:
     visible: "Private by design.*"
     timeout: 10000
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "onboarding-sample"
     timeout: 10000
-    centerElement: true
 - takeScreenshot: ${LANE}_01c_page3
 - tapOn:
     id: "onboarding-sample"

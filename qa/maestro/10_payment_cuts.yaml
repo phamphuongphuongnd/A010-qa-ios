@@ -29,7 +29,6 @@ name: 10_payment_cuts
     element:
       text: "Record payment"
     timeout: 15000
-    centerElement: true
 - tapOn: "Record payment"
 - extendedWaitUntil:
     visible: "Date received"
