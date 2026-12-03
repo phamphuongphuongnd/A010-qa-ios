@@ -132,9 +132,12 @@ jobs:
           done
           exit 1
 
-      - name: Local module linked (ios-files)
+      - name: Local modules linked (ios-files, terpbook-crypto)
         if: steps.appcache.outputs.cache-hit != 'true'
-        run: grep -q "IosFiles" ios/Podfile.lock && echo "IosFiles pod linked" || { echo "::error::modules/ios-files not autolinked"; exit 1; }
+        run: |
+          for m in IosFiles TerpbookCrypto; do
+            grep -q "$m" ios/Podfile.lock && echo "$m pod linked" || { echo "::error::$m not autolinked"; exit 1; }
+          done
 
       - name: xcodebuild Release (simulator, unsigned)
         if: steps.appcache.outputs.cache-hit != 'true'
