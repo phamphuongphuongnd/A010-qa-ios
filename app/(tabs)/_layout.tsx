@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useOnboardingLanding } from '@/features/onboarding';
 import { perfMark } from '@/perf/marks';
@@ -11,6 +12,7 @@ import { TAB_ICONS, tabA11yLabel, TabIcon, useTabBarOptions } from '@/ui';
  */
 export default function TabsLayout() {
   perfMark('tabs');
+  useEffect(() => perfMark('tabsCommit'), []);
   const options = useTabBarOptions();
   // tabBarLabel is a function (capped text size, iOS QA B7), so the iOS label React Navigation built from the plain
   // string is given here.
