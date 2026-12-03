@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { db, useLive } from '@/db';
 import type { PaymentMethod } from '@/db';
 import { formatUsd } from '@/domain/money';
+import { formatShortDate } from '@/domain/time';
 import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { parseId } from '@/routes';
@@ -17,7 +18,7 @@ import { recordPayment } from '@/services';
 import { Button, ChoiceChips, ConfirmDialog, DateField, FieldShell, MoneyField, SheetFrame, TextField, Txt, haptics, showSnackbar } from '@/ui';
 
 import { useToday } from '../hooks';
-import { invoiceDetail, methodLabel } from '../model';
+import { invoiceDetail, methodLabel, receivedBeforeIssued } from '../model';
 import { runWrite } from '../run';
 
 export const PAYMENT_METHODS: readonly PaymentMethod[] = ['direct_deposit', 'check', 'zelle', 'paypal', 'other'];
@@ -34,6 +35,8 @@ export function PaymentSheet() {
   const [reference, setReference] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  // B-03: a date received before the invoice was issued is almost always a typo → confirm, like the over-balance case.
+  const [early, setEarly] = useState(false);
   // Saved: the discard guard must be off before leaving (A008 B-47), so Back runs after the re-render.
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -68,6 +71,7 @@ export function PaymentSheet() {
       haptics.error();
       return;
     }
+    if (receivedBeforeIssued(date, m.issuedOn)) return setEarly(true);
     if (amount > m.outstandingCents) return setOver(true);
     save();
   };
@@ -111,6 +115,19 @@ export function PaymentSheet() {
           autoCapitalize="characters"
         />
       </View>
+      <ConfirmDialog
+        visible={early}
+        title={t('invoices:s14.earlyTitle')}
+        body={t('invoices:s14.earlyBody', { date: formatShortDate(m.issuedOn ?? date) })}
+        cancelLabel={t('invoices:s14.edit')}
+        confirmLabel={t('invoices:s14.saveAnyway')}
+        onCancel={() => setEarly(false)}
+        onConfirm={() => {
+          setEarly(false);
+          if ((amount ?? 0) > m.outstandingCents) setOver(true);
+          else save();
+        }}
+      />
       <ConfirmDialog
         visible={over}
         title={t('invoices:s14.overTitle', { amount: formatUsd((amount ?? 0) - m.outstandingCents) })}
