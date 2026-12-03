@@ -2,7 +2,7 @@
 
 > Bước 4 chỉ ghi, bước 5 sửa từ nặng tới nhẹ. Sửa xong + test hồi quy → tick `[x]` và ghi commit.
 > Mức: 🔴 chặn/sai dữ liệu · 🟠 sai chức năng · 🟡 giao diện/chữ.
-> Gộp 2026-12-03 từ 3 file kết quả; lỗi trùng giữa các máy đã gộp thành 1 dòng. **Lỗi iOS** (mã `iOS-xx`) do phiên iOS QA thêm ở cuối file.
+> Gộp 2026-12-03 từ 3 file kết quả; lỗi trùng giữa các máy đã gộp thành 1 dòng. **Lỗi iOS** (mã `iOS-xx`, simulator CI) do phiên iOS QA thêm ở mục dưới.
 > Đối chiếu mã cũ trong file kết quả: A13 `qa/runs/2026-12-03-step4-a13.md` (B-01…B-06) · máy ảo điện thoại `…step4-emu-phone.md` (B-40…B-45) · tablet `…step4-emu-tablet.md` (B-60…B-65).
 
 ## 🔴 Chặn phát hành
@@ -38,7 +38,12 @@
   (file cũ: tablet B-64)
 
 ## Lỗi iOS (phiên iOS QA thêm)
-<!-- iOS-01 … -->
+- [ ] **iOS-01** 🟡 Pro Max AX-XL: nút hộp thoại ConfirmDialog gãy giữa từ ("Cance|l", "Add detail|s") — case TC-194 — tái hiện: iPhone 16 Pro Max, chữ accessibility-XL, Invoice LKS-101 → Review & send khi chưa có tên/địa chỉ → hộp thoại "Add your name and address for the invoice" (dùng chung ConfirmDialog nên mọi hộp thoại 2 nút dính) — commit: —
+- [ ] **iOS-02** 🟡 Pro Max AX-XL: tiêu đề NavBar "Your business" xuống 2 dòng rồi cắt "busine…" (nút Save cạnh bên chiếm chỗ) — case TC-194 — tái hiện: cùng điều kiện, bấm "Add details" → màn S-20 — commit: —
+- [ ] **iOS-03** 🟡 Pro Max AX-XL: Today, thẻ Set-aside — dòng "Retirement 10% $93.75" tràn mép phải, số bị cắt "$93.7" — case TC-192/TC-194 — tái hiện: Today cuộn tới cuối (dữ liệu mẫu) — commit: —
+- [ ] **iOS-04** 🟡 Pro Max AX-XL: S-13 xem hoá đơn LKS-101 — cột trái đầu hoá đơn (tên "Alex Rivera", địa chỉ) bị ép còn 1 chữ/dòng không đọc được; nút "Email to agency" gãy "agenc|y" — case TC-194 — tái hiện: Review & send → Invoice LKS-101 — commit: —
+
+Ảnh minh hoạ: ghi chú phiên iOS (`iosqa-shots/iOS-01…iOS-04_*.jpg`), không đưa vào repo. Chi tiết: `qa/runs/2026-12-02-ios-r1.md`.
 
 ## Quan sát (chưa phải lỗi — Phương / Bước 5 xem)
 - **Nút trên thẻ Today đôi lúc không phản hồi (A13, 1 lần):** sau Complete đầu tiên từ Today (ngay sau 4 lần vuốt lên đầu), 4 lần chạm liên tiếp nút trên thẻ kế (Cancelled ×2, No-show, Complete) không mở sheet ~1 phút; đổi tab đi rồi về thì hoạt động lại; app không treo. Thử lại 2 chuỗi tương tự đều bình thường. Cũng thấy 1 lần "chạm đầu tiên sau khi cuộn bị bỏ" ở nút Record payment (S-12). Có thể do chạm ngay sau khi cuộn; nếu lặp lại → lên B-xx.
