@@ -23,6 +23,8 @@ jest.mock('@/db/client', () => ({
 }));
 jest.mock('@/db/migrate', () => ({ ensureMigrated: jest.fn(), assertSchema: jest.fn(), REQUIRED_TABLES: [] }));
 jest.mock('expo-sqlite', () => ({ addDatabaseChangeListener: jest.fn(() => ({ remove: jest.fn() })) }));
+// FlashList ships ES modules Jest does not compile (S-12 / S-15 lines are a FlashList since perf3): a FlatList stands in.
+jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
 jest.mock('@/services/clock', () => ({ useClock: () => new Date(2026, 11, 2, 10, 0) }));
 jest.mock('@/files', () => ({ invoiceFiles: { exists: () => false, deleteInvoicePdf: jest.fn(), uri: (p: string) => p } }));
 jest.mock('@/pdf/native', () => ({ invoicePdf: { make: jest.fn(() => new Promise(() => {})), share: jest.fn(), email: jest.fn() } }));

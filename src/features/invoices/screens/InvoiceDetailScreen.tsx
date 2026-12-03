@@ -23,7 +23,7 @@ import { parseId, routes } from '@/routes';
 import { closeAsShortPaid, deletePayment, finalizeInvoice, reopenInvoice, updateInvoiceText } from '@/services';
 import { Button, ButtonRow, Callout, Card, ConfirmDialog, EmptyState, NavBar, Screen, Switch, TextButton, Txt, haptics, showSnackbar } from '@/ui';
 
-import { HeaderCard, LinesCard, PaymentsCard, PossibleCuts, Section } from '../components/InvoiceParts';
+import { HeaderCard, LinesScreen, PaymentsCard, PossibleCuts, Section } from '../components/InvoiceParts';
 import { TextSheet } from '../components/TextSheet';
 import { businessReady } from '../document';
 import { useToday } from '../hooks';
@@ -95,94 +95,106 @@ export function InvoiceDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('invoices:s12.title') }} />
-      <Screen header={<NavBar title={t('invoices:s12.title')} />}>
-        {m.status === 'overdue' && m.dueOn ? (
-          <Callout tone="alert">
-            {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}
-          </Callout>
-        ) : null}
-        <HeaderCard
-          m={m}
-          title={m.label}
-          subtitle={`${m.periodLabel} · ${t('invoices:common.jobs', { count: m.jobsCount })}`}
-          meta={headerMeta(m, today)}
-          totalLabel={t('invoices:s12.total')}
-        />
-        <LinesCard m={m} onPressLine={setLine} />
+      <LinesScreen
+        header={<NavBar title={t('invoices:s12.title')} />}
+        m={m}
+        onPressLine={setLine}
+        notes={
+          explanationShown
+            ? {
+                title: t('invoices:s12.explanation'),
+                // One node per paragraph (virtualised, perf3): the switch, the explanation lines, the edit button.
+                nodes: [
+                  notesEditable ? (
+                    <View key="include" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                      <Txt variant="callout" weight={500} style={{ flex: 1 }}>
+                        {t('invoices:s12.includeOnPdf')}
+                      </Txt>
+                      <Switch
+                        value={m.explanation.include}
+                        accessibilityLabel={t('invoices:s12.includeOnPdf')}
+                        onChange={(v) => runWrite((d) => updateInvoiceText(d, id, { includeExplanation: v }))}
+                      />
+                    </View>
+                  ) : null,
+                  ...(m.explanation.lines.length
+                    ? m.explanation.lines.map((s, i) => (
+                        <Txt key={`l${i}`} variant="callout">
+                          {s}
+                        </Txt>
+                      ))
+                    : [
+                        <Txt key="empty" variant="callout" color="inkMuted">
+                          {t('invoices:s12.explanationEmpty')}
+                        </Txt>,
+                      ]),
+                  notesEditable ? (
+                    <View key="edit" style={{ alignItems: 'flex-start' }}>
+                      <TextButton label={t('invoices:s12.editText')} onPress={() => setExplOpen(true)} />
+                    </View>
+                  ) : null,
+                ].filter((n) => n !== null),
+              }
+            : null
+        }
+        top={
+          <>
+            {m.status === 'overdue' && m.dueOn ? (
+              <Callout tone="alert">
+                {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}
+              </Callout>
+            ) : null}
+            <HeaderCard
+              m={m}
+              title={m.label}
+              subtitle={`${m.periodLabel} · ${t('invoices:common.jobs', { count: m.jobsCount })}`}
+              meta={headerMeta(m, today)}
+              totalLabel={t('invoices:s12.total')}
+            />
+          </>
+        }
+        bottom={
+          <>
+            {m.sent || m.payments.length > 0 ? (
+              <PaymentsCard m={m} onPressPayment={m.stored === 'sent' || m.stored === 'closed_short' ? (p) => setDialog({ payment: p }) : undefined} />
+            ) : null}
+            <PossibleCuts cuts={m.cuts} shortfallCents={m.shortfallCents} agency={m.agencyShort} />
 
-        {explanationShown ? (
-          <Section title={t('invoices:s12.explanation')}>
-            <Card style={{ gap: 10 }}>
+            {m.note && !notesEditable ? (
+              <Section title={t('invoices:s12.note')}>
+                <Card>
+                  <Txt variant="callout">{m.note}</Txt>
+                </Card>
+              </Section>
+            ) : null}
+
+            <View style={{ gap: 12 }}>
               {notesEditable ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <Txt variant="callout" weight={500} style={{ flex: 1 }}>
-                    {t('invoices:s12.includeOnPdf')}
-                  </Txt>
-                  <Switch
-                    value={m.explanation.include}
-                    accessibilityLabel={t('invoices:s12.includeOnPdf')}
-                    onChange={(v) => runWrite((d) => updateInvoiceText(d, id, { includeExplanation: v }))}
-                  />
-                </View>
-              ) : null}
-              {m.explanation.lines.length ? (
-                m.explanation.lines.map((s, i) => (
-                  <Txt key={i} variant="callout">
-                    {s}
-                  </Txt>
-                ))
+                <>
+                  <Button label={t('invoices:s12.reviewSend')} icon="send" block onPress={reviewSend} />
+                  <ButtonRow>
+                    {m.stored === 'draft' ? (
+                      <Button variant="secondary" label={t('invoices:s12.addJob')} onPress={() => router.push(routes.jobNew({ agencyId: m.agency.id, done: true }))} />
+                    ) : (
+                      <Button variant="secondary" label={t('invoices:s12.reopen')} onPress={() => setDialog('reopen')} />
+                    )}
+                    <Button variant="secondary" label={t('invoices:s12.invoiceNote')} onPress={() => setNoteOpen(true)} />
+                  </ButtonRow>
+                </>
               ) : (
-                <Txt variant="callout" color="inkMuted">
-                  {t('invoices:s12.explanationEmpty')}
-                </Txt>
+                <>
+                  {m.canRecordPayment ? <Button label={t('invoices:s12.recordPayment')} block onPress={() => router.push(routes.payment(id))} /> : null}
+                  <ButtonRow>
+                    <Button variant="secondary" label={t('invoices:s12.sharePdfAgain')} icon="share" onPress={() => router.push(routes.invoicePdf(id))} />
+                    {m.canReopen ? <Button variant="secondary" label={t('invoices:s12.reopen')} onPress={() => setDialog('reopen')} /> : null}
+                  </ButtonRow>
+                  {m.canCloseShort ? <Button variant="dangerGhost" label={t('invoices:s12.closeShort')} block onPress={() => setDialog('close')} /> : null}
+                </>
               )}
-              {notesEditable ? (
-                <View style={{ alignItems: 'flex-start' }}>
-                  <TextButton label={t('invoices:s12.editText')} onPress={() => setExplOpen(true)} />
-                </View>
-              ) : null}
-            </Card>
-          </Section>
-        ) : null}
-
-        {m.sent || m.payments.length > 0 ? (
-          <PaymentsCard m={m} onPressPayment={m.stored === 'sent' || m.stored === 'closed_short' ? (p) => setDialog({ payment: p }) : undefined} />
-        ) : null}
-        <PossibleCuts cuts={m.cuts} shortfallCents={m.shortfallCents} agency={m.agencyShort} />
-
-        {m.note && !notesEditable ? (
-          <Section title={t('invoices:s12.note')}>
-            <Card>
-              <Txt variant="callout">{m.note}</Txt>
-            </Card>
-          </Section>
-        ) : null}
-
-        <View style={{ gap: 12 }}>
-          {notesEditable ? (
-            <>
-              <Button label={t('invoices:s12.reviewSend')} icon="send" block onPress={reviewSend} />
-              <ButtonRow>
-                {m.stored === 'draft' ? (
-                  <Button variant="secondary" label={t('invoices:s12.addJob')} onPress={() => router.push(routes.jobNew({ agencyId: m.agency.id, done: true }))} />
-                ) : (
-                  <Button variant="secondary" label={t('invoices:s12.reopen')} onPress={() => setDialog('reopen')} />
-                )}
-                <Button variant="secondary" label={t('invoices:s12.invoiceNote')} onPress={() => setNoteOpen(true)} />
-              </ButtonRow>
-            </>
-          ) : (
-            <>
-              {m.canRecordPayment ? <Button label={t('invoices:s12.recordPayment')} block onPress={() => router.push(routes.payment(id))} /> : null}
-              <ButtonRow>
-                <Button variant="secondary" label={t('invoices:s12.sharePdfAgain')} icon="share" onPress={() => router.push(routes.invoicePdf(id))} />
-                {m.canReopen ? <Button variant="secondary" label={t('invoices:s12.reopen')} onPress={() => setDialog('reopen')} /> : null}
-              </ButtonRow>
-              {m.canCloseShort ? <Button variant="dangerGhost" label={t('invoices:s12.closeShort')} block onPress={() => setDialog('close')} /> : null}
-            </>
-          )}
-        </View>
-      </Screen>
+            </View>
+          </>
+        }
+      />
 
       <TextSheet
         visible={!!line}

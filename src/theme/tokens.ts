@@ -133,13 +133,23 @@ export function plexFamily(weight: number): string {
   return FONT_FAMILY[400];
 }
 
+const fonts = new Map<string, TextStyle>();
+
 /**
  * A text style from weight / size / line height (px) and letter spacing (em). Numbers are always tabular
  * (design: `font-variant-numeric: tabular-nums` on body) so amounts and times line up in columns.
+ * perf3: one shared (frozen) style object per weight / size / line height / spacing — `font(600, 15, 22)` is called in
+ * every row's render; a fresh object + `fontVariant` array each time made React Native diff the text style again.
  */
 export function font(weight: number, size: number, lineHeight: number, letterSpacingEm = 0): TextStyle {
-  const base: TextStyle = { fontFamily: plexFamily(weight), fontSize: size, lineHeight, fontVariant: ['tabular-nums'] };
-  return letterSpacingEm ? { ...base, letterSpacing: Math.round(letterSpacingEm * size * 100) / 100 } : base;
+  const key = `${weight}/${size}/${lineHeight}/${letterSpacingEm}`;
+  let f = fonts.get(key);
+  if (!f) {
+    const base: TextStyle = { fontFamily: plexFamily(weight), fontSize: size, lineHeight, fontVariant: Object.freeze(['tabular-nums']) as TextStyle['fontVariant'] };
+    f = Object.freeze(letterSpacingEm ? { ...base, letterSpacing: Math.round(letterSpacingEm * size * 100) / 100 } : base);
+    fonts.set(key, f);
+  }
+  return f;
 }
 
 export const TYPE_NAMES = [

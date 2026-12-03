@@ -9,8 +9,9 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
-import { listAgencies } from '@/db/repos/agencies';
-import { dumpAll, replaceAllData, replaceAllDataJson } from '@/db/repos/data';
+import { getRateProfile, listAgencies } from '@/db/repos/agencies';
+import { readStoredRateProfile } from '@/db/rulesRead';
+import { countDataJson, dumpAll, replaceAllData, replaceAllDataJson } from '@/db/repos/data';
 import { updateSettings } from '@/db/repos/settings';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
@@ -219,5 +220,94 @@ describe('replaceAllDataJson', () => {
     const bad = { ...dump, jobs: [...dump.jobs, { ...dump.jobs[0]!, id: 99999, type: null }] };
     await expect(replaceAllDataJson(db, JSON.stringify(bad), (s) => s)).rejects.toThrow();
     expect(dumpAll(db)).toEqual(before);
+  });
+
+  // perf3: columns from the first row; only the columns where a missing property would differ are counted.
+  it('rows missing properties at any position: same rows as replaceAllData', async () => {
+    const src = makeTestDb();
+    loadSampleData(deps(src));
+    const dump = dumpAll(src);
+    const last = dump.jobs.length - 1;
+    const strip = <T extends object>(row: T, ...keys: string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k))) as T;
+    const files = [
+      // NOT NULL with a default, missing from a later row only (bulk insert fails → row by row → the default).
+      { ...dump, jobs: dump.jobs.map((j, i) => (i === last ? strip(j, 'team', 'milesTenths') : j)) },
+      // Missing from the first row only (present in the others).
+      { ...dump, jobs: dump.jobs.map((j, i) => (i === 0 ? strip(j, 'note') : j)) },
+      // Nullable without default, missing from a middle row.
+      { ...dump, expenses: dump.expenses.map((e, i) => (i === 1 ? strip(e, 'note') : e)) },
+      // Missing from every row: the SQL default for all.
+      { ...dump, jobs: dump.jobs.map((j) => strip(j, 'milesTenths')) },
+    ];
+    for (const file of files) {
+      const a = makeTestDb();
+      await replaceAllDataJson(a, JSON.stringify(file), (s) => s);
+      const b = makeTestDb();
+      replaceAllData(b, JSON.parse(JSON.stringify(file)));
+      expect(dumpAll(a)).toEqual(dumpAll(b));
+    }
+  });
+
+  it('a row pointing at a missing parent rolls back; foreign keys are on again after', async () => {
+    const src = makeTestDb();
+    loadSampleData(deps(src));
+    const dump = dumpAll(src);
+    const db = makeTestDb();
+    loadSampleData(deps(db));
+    const before = dumpAll(db);
+    const orphan = { ...dump, expenses: [...dump.expenses, { ...dump.expenses[0]!, id: 99999, jobId: 424242 }] };
+    await expect(replaceAllDataJson(db, JSON.stringify(orphan), (s) => s)).rejects.toThrow(/FOREIGN KEY/);
+    expect(dumpAll(db)).toEqual(before);
+    expect((db as unknown as { $client: { pragma(s: string): { foreign_keys: number }[] } }).$client.pragma('foreign_keys')[0]!.foreign_keys).toBe(1);
+    // and a good file still goes in after that
+    await replaceAllDataJson(db, JSON.stringify(dump), (s) => s);
+    expect(dumpAll(db).jobs).toEqual(dump.jobs);
+  });
+});
+
+describe('rate profiles on restore (perf3: reads skip zod, so a restore checks them)', () => {
+  const sample = () => {
+    const src = makeTestDb();
+    loadSampleData(deps(src));
+    return dumpAll(src);
+  };
+
+  it('an invalid profile in the file: both restore paths throw and roll back', async () => {
+    const dump = sample();
+    const bad = { ...dump, rate_profiles: dump.rate_profiles.map((r, i) => (i === 0 ? { ...r, rules: { ...r.rules, baseRateCents: -5 } } : r)) };
+    const db = makeTestDb();
+    loadSampleData(deps(db));
+    const before = dumpAll(db);
+    await expect(replaceAllDataJson(db, JSON.stringify(bad), (s) => s)).rejects.toThrow(/Invalid rate profile/);
+    expect(dumpAll(db)).toEqual(before);
+    expect(() => replaceAllData(db, JSON.parse(JSON.stringify(bad)))).toThrow(/Invalid rate profile/);
+    expect(dumpAll(db)).toEqual(before);
+  });
+
+  it('a profile with an unknown property is stored as the validated shape', async () => {
+    const dump = sample();
+    const extra = { ...dump, rate_profiles: dump.rate_profiles.map((r) => ({ ...r, rules: { ...r.rules, fromTheFuture: true } })) };
+    const db = makeTestDb();
+    await replaceAllDataJson(db, JSON.stringify(extra), (s) => s);
+    expect(dumpAll(db).rate_profiles).toEqual(dump.rate_profiles);
+    expect(getRateProfile(db, dump.rate_profiles[0]!.agencyId)).toEqual(dump.rate_profiles[0]!.rules);
+  });
+
+  it('reading a stored profile (no zod): something that is not a profile throws', () => {
+    expect(() => readStoredRateProfile('{"version":2}')).toThrow();
+    expect(() => readStoredRateProfile('[]')).toThrow();
+    const p = sample().rate_profiles[0]!.rules;
+    expect(readStoredRateProfile(JSON.stringify(p))).toEqual(p);
+  });
+});
+
+describe('countDataJson (opening a file)', () => {
+  it('counts an object with agencies / jobs arrays; anything else is null', async () => {
+    const db = makeTestDb();
+    expect(await countDataJson(db, '{"agencies":[{}],"jobs":[{},{}],"invoices":[{}]}')).toEqual({ agencies: 1, jobs: 2, invoices: 1 });
+    expect(await countDataJson(db, new TextEncoder().encode('{"agencies":[],"jobs":[]}'))).toEqual({ agencies: 0, jobs: 0, invoices: 0 });
+    for (const bad of ['not json', '{"agencies":[],"jobs":[]', '[1,2]', '{"agencies":{},"jobs":[]}', '{"jobs":[]}', "{agencies:[],jobs:[]}", '']) {
+      expect(await countDataJson(db, bad)).toBeNull();
+    }
   });
 });
