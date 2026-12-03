@@ -4,6 +4,8 @@ import { useEffect, type ReactNode } from 'react';
 
 import { db, getSetting, markTablesChanged, updateSettings, useLive } from '@/db';
 
+import { perfMark } from '@/perf/marks';
+
 import { useSystemBarsStyle } from './systemBars';
 import { ThemeProvider, useTheme, type ThemePreference } from './ThemeProvider';
 
@@ -27,6 +29,7 @@ export function setThemePreference(preference: ThemePreference): void {
 /** App root: the stored preference → ThemeProvider, plus status bar / Android navigation bar / window colour. */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const preference = useThemePreference();
+  perfMark('theme');
   return (
     <ThemeProvider preference={preference}>
       <SystemBars />

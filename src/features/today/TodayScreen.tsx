@@ -49,6 +49,7 @@ import { jobChipStatus, jobWhen, isNow, makeAmountReader, payerOf, shortPeriod }
 import { todayModel, type TodayInvoice } from './today';
 
 const FAB_CLEARANCE = 80;
+const FIRST_CARDS = 3;
 
 /** "Wednesday, Dec 2". */
 export function todayHeading(date: string): string {
@@ -93,6 +94,9 @@ export function TodayScreen() {
   // perf2 (cold start): the first frame is the header, reminders, Needs closing and Today; Next 7 days, Invoices and
   // Set aside follow right after (rendered in the background, interruptible by a tap).
   const rest = useDeferredValue(true, false);
+  // The first frame draws at most FIRST_CARDS job cards (Needs closing, then Today) — one A13 screen; each card took
+  // ~45 ms to render + mount there. The others come with the rest.
+  const cardsLeft = rest ? Infinity : FIRST_CARDS;
   perfMark(rest ? 'todayRestRender' : 'todayRender');
   useEffect(() => {
     perfMark(rest ? 'todayRestCommit' : 'todayCommit');
@@ -104,6 +108,7 @@ export function TodayScreen() {
     ['jobs', 'agencies', 'w2_sources', 'invoices', 'payments', 'settings', 'invoice_lines'],
   );
   const amountOf = useLive(() => makeAmountReader(db), [], ['jobs', 'expenses', 'rate_profiles', 'w2_sources', 'holidays']);
+  perfMark('tQueries');
 
   const card = (job: Job, opts: { actions: boolean; date: boolean }) => {
     const p = payerOf(db, job);
@@ -265,13 +270,15 @@ export function TodayScreen() {
         {model.needsClosing.length ? (
           <View style={styles.section}>
             <SectionHeader title={t('jobs:s02.needsClosing')} count={<CountBadge count={model.needsClosing.length} />} />
-            <View style={{ gap: 12 }}>{model.needsClosing.map((j) => card(j, { actions: true, date: true }))}</View>
+            <View style={{ gap: 12 }}>{model.needsClosing.slice(0, cardsLeft).map((j) => card(j, { actions: true, date: true }))}</View>
           </View>
         ) : null}
-        {model.today.length ? (
+        {model.today.length && cardsLeft > model.needsClosing.length ? (
           <View style={styles.section}>
             <SectionHeader title={t('jobs:s02.today')} />
-            <View style={{ gap: 12 }}>{model.today.map((j) => card(j, { actions: false, date: dateOf(j.bookedStart) !== today }))}</View>
+            <View style={{ gap: 12 }}>
+              {model.today.slice(0, cardsLeft - model.needsClosing.length).map((j) => card(j, { actions: false, date: dateOf(j.bookedStart) !== today }))}
+            </View>
           </View>
         ) : null}
         {rest && model.next.length ? (
@@ -325,6 +332,7 @@ export function TodayScreen() {
     );
   }
 
+  perfMark('tJsx');
   return (
     <>
       <Screen

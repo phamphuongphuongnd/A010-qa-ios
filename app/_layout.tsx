@@ -117,6 +117,7 @@ export default function RootLayout() {
 
 /** The stack, themed: `surface` behind every screen and transition, navigator colours from the tokens. */
 function RootStack() {
+  perfMark('rootStack');
   const { dark, colors } = useTheme();
   // S1: S-01 until finished; S-24 "Delete all data" turns it back off.
   const onboarded = useOnboarded();

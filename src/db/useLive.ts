@@ -4,6 +4,8 @@ import { NavigationContext } from 'expo-router/build/react-navigation/core/Navig
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useContext, useEffect, useReducer, useRef, type DependencyList } from 'react';
 
+import { perfMark } from '@/perf/marks';
+
 import type { TableName } from './repos/data';
 
 /** SQLite tables a live query can depend on (names as in schema.ts). */
@@ -138,6 +140,7 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
         stale = true;
         return;
       }
+      perfMark(`live:${key}`);
       rerender();
     };
     const off = subscribe(list, onChange);

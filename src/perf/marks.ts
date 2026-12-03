@@ -2,7 +2,8 @@
  * Cold-start marks for the A13 (qa/perf): where the ~2.75 s of busy JS thread between launch and a settled Today goes.
  * Off unless the bundle is built with EXPO_PUBLIC_PERF_MARKS=1 (inlined at build time — the calls are no-ops otherwise).
  * One logcat line (`ReactNativeJS`): "[perf] start … name=+ms …" — `start` is Date.now() of the first JS mark, so it
- * lines up with the device clock of the launch; every mark is ms after it.
+ * lines up with the device clock of the launch; every mark is ms after it. Gradle does not see the variable: delete
+ * android/app/build/generated/assets + a change to this file forces the bundle (and this transform) to be rebuilt.
  */
 const ON = process.env.EXPO_PUBLIC_PERF_MARKS === '1';
 

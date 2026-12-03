@@ -10,6 +10,8 @@ import { NavigationContext } from 'expo-router/build/react-navigation/core/Navig
 import { useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { perfMark } from '@/perf/marks';
+
 const sameMinute = (a: Date, b: Date) => Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
 
 export function useClock(everyMs = 60_000): Date {
@@ -21,7 +23,7 @@ export function useClock(everyMs = 60_000): Date {
     const tick = () => {
       const d = new Date();
       // Same minute → same state object: no re-render (screens show minutes).
-      setNow((prev) => (everyMs >= 60_000 && sameMinute(prev, d) ? prev : d));
+      setNow((prev) => (everyMs >= 60_000 && sameMinute(prev, d) ? prev : (perfMark('clock'), d)));
     };
     const start = () => {
       if (id == null) id = setInterval(tick, everyMs);
@@ -31,15 +33,22 @@ export function useClock(everyMs = 60_000): Date {
       id = null;
     };
     const focused = () => !navigation || navigation.isFocused();
-    if (focused()) start();
+    // The first 'focus' comes right after mount, when `now` is fresh: ticking then re-rendered Today in the middle of
+    // the cold start (A13). Only a focus after a blur catches up.
+    let blurred = !focused();
+    if (!blurred) start();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active' && focused()) tick();
     });
     const offFocus = navigation?.addListener('focus', () => {
-      tick();
+      if (blurred) tick();
+      blurred = false;
       start();
     });
-    const offBlur = navigation?.addListener('blur', stop);
+    const offBlur = navigation?.addListener('blur', () => {
+      blurred = true;
+      stop();
+    });
     return () => {
       stop();
       sub.remove();
