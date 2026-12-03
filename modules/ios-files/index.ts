@@ -10,6 +10,8 @@ export interface IosFilesNative {
   copyInto(bookmark: string, sourceUri: string, name: string): Promise<void>;
   list(bookmark: string): Promise<string[]>;
   remove(bookmark: string, name: string): Promise<void>;
+  /** Share sheet for a local file with the iPad popover always anchored (iOS QA B3). Missing in older builds. */
+  share?(uri: string): Promise<void>;
 }
 
 /** iOS only; null on Android, in Jest and in a build made before this module existed. */
