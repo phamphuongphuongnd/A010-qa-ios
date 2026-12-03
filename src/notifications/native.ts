@@ -8,6 +8,13 @@ import { REMINDER_CHANNEL, type NotificationAdapter, type PermissionState } from
 const toState = (p: Notifications.NotificationPermissionsStatus): PermissionState =>
   p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
 
+/**
+ * B-14: one explicit group for all reminders. Without it Android bundled 4+ of them into its own automatic group, where a
+ * tap on one line opened Today and cleared the whole bundle. With a group key (Android: group, iOS: thread) expo posts
+ * its own summary (the titles as an inbox list) and each reminder keeps its own tap target (`data.url`).
+ */
+export const REMINDER_GROUP = 'terpbook-reminders';
+
 export const expoNotifications: NotificationAdapter = {
   async permission() {
     return toState(await Notifications.getPermissionsAsync());
@@ -20,7 +27,7 @@ export const expoNotifications: NotificationAdapter = {
   async schedule(n) {
     await Notifications.scheduleNotificationAsync({
       identifier: n.id,
-      content: { title: n.title, body: n.body, data: { url: n.url } },
+      content: { title: n.title, body: n.body, data: { url: n.url }, threadIdentifier: REMINDER_GROUP },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: REMINDER_CHANNEL },
     });
   },
