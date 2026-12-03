@@ -37,6 +37,9 @@
 - [ ] **B-13** 🟡 **Tablet: Today rỗng chưa có agency — nút "Add agency" lệch trái** (x ≈ 935–1174 trong khi hình, tiêu đề, "Explore with sample data" ở tâm 1210) và sát dưới đoạn chữ; hình minh hoạ là một bàn tay, spec ghi "cặp tay ký". — case TC-116 — tái hiện: tablet → Remove sample data → tab Today. — commit:
   (file cũ: tablet B-64)
 
+- [ ] **B-14** 🟡 **Chạm 1 dòng trong nhóm thông báo Samsung (nhiều thông báo bị gộp) → mở Today thay vì đúng màn và xoá cả nhóm khỏi khay** (LB-07, từ Bước 3 R21; chưa thử lại ở Bước 4 vì đẩy giờ không bắn được thông báo). Thông báo lẻ mở đúng màn (R6, R20). Gợi ý: group + summary riêng từng loại, hoặc chấp nhận. — case TC-177 — commit:
+  (file cũ: Bước 3 LB-07)
+
 ## Lỗi iOS (phiên iOS QA thêm)
 - [ ] **iOS-01** 🟡 Pro Max AX-XL: nút hộp thoại ConfirmDialog gãy giữa từ ("Cance|l", "Add detail|s") — case TC-194 — tái hiện: iPhone 16 Pro Max, chữ accessibility-XL, Invoice LKS-101 → Review & send khi chưa có tên/địa chỉ → hộp thoại "Add your name and address for the invoice" (dùng chung ConfirmDialog nên mọi hộp thoại 2 nút dính) — commit: —
 - [ ] **iOS-02** 🟡 Pro Max AX-XL: tiêu đề NavBar "Your business" xuống 2 dòng rồi cắt "busine…" (nút Save cạnh bên chiếm chỗ) — case TC-194 — tái hiện: cùng điều kiện, bấm "Add details" → màn S-20 — commit: —
@@ -50,6 +53,7 @@
 - **Đổi giá agency: hộp "Recalculate jobs on open invoices…" không hiện với VDS (A13):** Valley Deaf Services có hoá đơn VDS-30 "Ready to send" đã được cấp số (do mở S-13) → đổi base $62 → $64 rồi Save không hỏi, VDS-30 giữ $1,168.92. Lakeside (nháp chưa cấp số) thì hỏi đúng. Spec §3.1 chỉ nói hoá đơn Draft / "đang mở" — cần Phương xác nhận: hoá đơn đã cấp số nhưng chưa gửi có tính là "đang mở" không (nếu có thì lỗi 🟠).
 - Sau "Close as short-paid", dòng gợi ý "Ask Lakeside which line they didn't pay, or close as short-paid." vẫn còn hiện (A13, LKS-66; 🟡 nếu coi là lỗi).
 - Thông báo lỗi "This isn't a Terpbook backup file." (file sao lưu sai) chỉ hiện ≈ 1–2 s — ngắn hơn snackbar Undo 5 s; người đọc chậm / TalkBack dễ bỏ lỡ.
+- **Đẩy giờ máy không làm báo thức bắn (A13, bản cài mới 3/12):** sau khi đẩy tới 5/1/2027 (cả `cmd alarm set-time` lẫn Cài đặt › Ngày và giờ, chờ tới 3 phút), 19 báo thức `expo.modules.notifications.NOTIFICATION_EVENT` vẫn pending, không có thông báo Terpbook nào; battery saver tắt, bucket ACTIVE, `policyWhenElapsed` đều đã tới hạn. Ở Bước 3 trên bản cài đè cùng thao tác bắn được 18 thông báo. Chưa rõ do máy Samsung / bản cài mới hay do app (perf4 đổi khởi động). Nên kiểm 1 thông báo thật "Close today's jobs" (đặt Remind me at vài phút nữa, như R6) khi có lượt A13 kế tiếp để chắc thông báo vẫn bắn trên bản này.
 - LB-03 (chân form Job chiếm ~40 % màn ở chữ 200 %) **đã cải thiện còn ≈ 27 %** (A13, TC-172) — chấp nhận. LB-02 (segmented / nhãn tab gãy ở 200 %) **đã hết** ở Today / Jobs / Invoices / Reports (A13, TC-171). LB-05 đã chặn (tablet TC-104 → "Page not found").
 - S-13 trên AVD tablet (Android 17, GPU máy chủ) làm treo cả máy ảo 2 lần; `-gpu swiftshader_indirect` thì chạy → nghi lỗi emulator (WebView/GPU), không tính lỗi app; xem lại trên máy thật nếu muốn chắc (A13 mở S-13 bình thường ở Bước 3).
 - S-12 / Review & send gán số hoá đơn ngay khi mở S-13 (LKS-101 hiện trong Invoices dù chưa "Mark as sent") — kiểm có đúng thiết kế (spec §3.8: số cấp khi Finalize).

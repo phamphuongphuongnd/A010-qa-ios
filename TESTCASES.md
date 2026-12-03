@@ -115,7 +115,7 @@
 | TC-162 | F-18 | Restore sai mật khẩu 2 lần → đúng | báo "wrong password", dữ liệu không đổi; lần đúng thì Replace | M | ✅ máy ảo 5560 |
 | TC-163 | F-18 | Restore file không phải `.terpbook` / file cắt cụt | báo lỗi rõ, dữ liệu không đổi, không crash | M | ✅ A13 (file 200 byte ngẫu nhiên → "This isn't a Terpbook backup file.", dữ liệu không đổi; thông báo chỉ hiện ≈ 1–2 s) |
 | TC-164 | F-18 | Bấm Back / tắt app trong lúc đang restore | hoặc xong trọn, hoặc dữ liệu cũ nguyên (không nửa vời) | M | ✅ A13 (tắt app 1,2 s sau Replace: mở lại nguyên dữ liệu cũ — Needs closing 9, Outstanding $23,081.84, Overdue $15,097.14, không trộn; crash log rỗng) |
-| TC-165 | F-18 | Nhắc sao lưu > 30 ngày khi Last backup cũ | thẻ / thông báo nhắc đúng | M | ⏭ cần đẩy giờ máy > 30 ngày — chờ Phương cho phép |
+| TC-165 | F-18 | Nhắc sao lưu > 30 ngày khi Last backup cũ | thẻ / thông báo nhắc đúng | M | ✅ A13 (đẩy giờ tới Jan 5, 2027 = 33 ngày sau lần sao lưu: Today hiện thẻ "Back up your data · Last backup 33 days ago" + nút Back up; S-22 biểu ngữ "Your last backup was 33 days ago."). Thông báo nhắc chưa kiểm được (xem TC-177) |
 | TC-166 | F-19 | Delete all data (gõ DELETE) với dữ liệu lớn | ≤ 2 s, về S-01, Today rỗng; lịch nhắc bị huỷ (`dumpsys alarm`) | M | ✅ A13 (Delete all data ≈ 3,7 s gồm overhead → S-01 chữ đúng; kiểm báo thức huỷ: không đo được vì cài mới chưa cấp quyền thông báo → 0 báo thức) |
 | TC-167 | F-18 | Khôi phục file dữ liệu lớn (`large-dataset.terpbook`) từ S-01 sau Delete all | vào Today với đủ dữ liệu | M | ✅ A13 |
 | TC-168 | F-18 | **(Phương thêm)** A13 sao lưu vào Drive phamthuphuonghnn@gmail.com → máy ảo (đã đăng nhập tài khoản đó) lấy file về khôi phục | file lên Drive; khôi phục đúng "8 agencies · 3029 jobs"; số liệu A13 = máy ảo | M+E | ✅ (Needs closing 10, Agencies 9, CEU 39.9/8.0, Set-aside 25 %·10 %, Outstanding $23,950.75, Overdue $15,966.05, LKS-73 $1,940.16, Reports tháng 12 Billed $574.50) |
@@ -129,7 +129,7 @@
 | TC-174 | Chữ lớn | Sheet Complete / Record payment / Line note ở 200 % + bàn phím mở | ô đang gõ + nút Save không bị bàn phím che | M | ❌ B-07 |
 | TC-175 | Tối | Night mode: Today, Jobs, Invoices S-12, Reports biểu đồ, sheet, hộp xác nhận | đúng token tối, chữ đọc được, thanh hệ thống icon trắng | E | ✅ 5582 |
 | TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | ⏭ Phương quyết bỏ (2026-12-03) — không thử TalkBack ở bản 1.0.0 |
-| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ⏭ cần đẩy giờ máy để bắn nhiều thông báo (LB-07 vẫn mở từ Bước 3) — chờ Phương cho phép |
+| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ⏭ không làm được: đẩy giờ máy bằng `cmd alarm set-time` và bằng Cài đặt › Ngày và giờ đều KHÔNG làm 19 báo thức expo-notifications của bản cài mới bắn (vẫn pending, khay thông báo không có thông báo Terpbook; battery saver tắt, bucket ACTIVE). Ở Bước 3 đẩy giờ trên bản cài đè bắn được 18 thông báo. LB-07 (chạm 1 dòng trong nhóm → mở Today, xoá cả nhóm) vẫn mở, ghi B-14 |
 
 ### B9. Cài mới · ~15′ (cuối lượt — gỡ app xoá dữ liệu thử của A010)
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
