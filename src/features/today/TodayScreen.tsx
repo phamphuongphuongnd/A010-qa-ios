@@ -47,7 +47,7 @@ import {
 } from '@/ui';
 
 import { jobChipStatus, jobWhen, isNow, makeAmountReader, payerOf, shortPeriod } from '../jobs/model';
-import { todayModel, type TodayInvoice } from './today';
+import { todayRest, todayTop, type TodayInvoice } from './today';
 
 const FAB_CLEARANCE = 80;
 const FIRST_CARDS = 3;
@@ -105,11 +105,9 @@ export function TodayScreen() {
     perfMark(rest ? 'todayRestCommit' : 'todayCommit');
     if (rest) perfDump();
   }, [rest]);
-  const model = useLive(
-    () => todayModel(db, now, clock),
-    [now],
-    ['jobs', 'agencies', 'w2_sources', 'invoices', 'payments', 'settings', 'invoice_lines'],
-  );
+  const model = useLive(() => todayTop(db, now, clock), [now], ['jobs', 'agencies', 'w2_sources', 'settings']);
+  // perf3: every invoice is read for "Invoices" — only with the rest, not before the first frame.
+  const below = useLive(() => (rest ? todayRest(db, now) : null), [now, rest], ['agencies', 'invoices', 'payments', 'settings', 'invoice_lines']);
   const amountOf = useLive(() => makeAmountReader(db), [], ['jobs', 'expenses', 'rate_profiles', 'w2_sources', 'holidays']);
   perfMark('tQueries');
 
@@ -167,7 +165,7 @@ export function TodayScreen() {
 
   const openInvoice = (inv: TodayInvoice) => router.push(inv.kind === 'reconciliation' ? routes.recon(inv.id) : routes.invoice(inv.id));
   const fab = model.hasPayers ? <Fab label={t('jobs:fab')} accessibilityLabel={t('jobs:fabA11y')} onPress={() => router.push(routes.jobNew())} /> : null;
-  const aside = model.setAside;
+  const aside = below?.setAside ?? null;
 
   const setAsideSection = aside ? (
     <View style={styles.section}>
@@ -262,7 +260,8 @@ export function TodayScreen() {
         <Card>
           <EmptyState icon="jobs" title={t('jobs:s02.noJobsTitle')} body={t('jobs:s02.noJobsBody')} />
         </Card>
-        {setAsideSection}
+        {/* Set aside needs the rest's reads (perf3): it follows the first frame, never the wrong card first. */}
+        {below ? setAsideSection : null}
       </>
     );
   } else {
@@ -318,19 +317,19 @@ export function TodayScreen() {
             </View>
           </Card>
         ) : null}
-        {rest && model.invoices.length ? (
+        {below?.invoices.length ? (
           <View style={styles.section}>
             <SectionHeader title={t('jobs:s02.invoices')} />
             <Card flush>
               <ListGroup>
-                {model.invoices.map((inv) => (
+                {below.invoices.map((inv) => (
                   <InvoiceRowToday key={inv.id} inv={inv} stacked={stacked} onOpen={() => openInvoice(inv)} />
                 ))}
               </ListGroup>
             </Card>
           </View>
         ) : null}
-        {rest ? setAsideSection : null}
+        {below ? setAsideSection : null}
       </>
     );
   }

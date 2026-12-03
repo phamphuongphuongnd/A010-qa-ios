@@ -68,10 +68,18 @@ export function daysSince(iso: string, now: Date): number {
   return Number.isFinite(t) ? Math.floor((now.getTime() - t) / DAY_MS) : 0;
 }
 
+/** The part of S-02 under Today (Invoices to act on, Set aside). */
+export type TodayRest = Pick<TodayModel, 'invoices' | 'setAside'>;
+export type TodayTop = Omit<TodayModel, keyof TodayRest>;
+
 export function todayModel(db: AppDb, now: LocalDateTime, clock: Date = new Date()): TodayModel {
+  return { ...todayTop(db, now, clock), ...todayRest(db, now) };
+}
+
+/** Reminders, Needs closing, Today, Next 7 days — what Today's first frame draws (perf3). */
+export function todayTop(db: AppDb, now: LocalDateTime, clock: Date = new Date()): TodayTop {
   const today = dateOf(now);
   const settings = getSettings(db);
-  const agencies = listAgencies(db, { includeArchived: true });
   const hasPayers = listAgencies(db).length > 0 || listW2Sources(db).length > 0;
   const firstCreated = firstJobCreatedAt(db);
   const hasJobs = firstCreated !== null;
@@ -91,6 +99,25 @@ export function todayModel(db: AppDb, now: LocalDateTime, clock: Date = new Date
   const around = listJobs(db, { from: addDays(today, -1), to: today }, 'asc');
   const todayJobs = around.filter((j) => !closingIds.has(j.id) && (dateOf(j.bookedStart) === today || isNow(j, now)) && !needsClosing(j, now));
   const upcoming = listJobs(db, { from: addDays(today, 1), to: addDays(today, 7), statuses: ['upcoming'] }, 'asc');
+
+  return {
+    hasPayers,
+    hasJobs,
+    sampleLoaded: settings.sampleLoaded,
+    backupDays,
+    neverBackedUp,
+    needsClosing: closing,
+    today: todayJobs,
+    next: upcoming.slice(0, NEXT_LIMIT),
+    nextMore: upcoming.length > NEXT_LIMIT,
+  };
+}
+
+/** Invoices to act on + Set aside · last 30 days: drawn right after the first frame (every invoice is read). */
+export function todayRest(db: AppDb, now: LocalDateTime): TodayRest {
+  const today = dateOf(now);
+  const settings = getSettings(db);
+  const agencies = listAgencies(db, { includeArchived: true });
 
   // Invoices that need the user: period over (Ready to send / submit) or overdue.
   const names = new Map(agencies.map((a) => [a.id, a]));
@@ -127,18 +154,5 @@ export function todayModel(db: AppDb, now: LocalDateTime, clock: Date = new Date
     const received = paymentsReceivedBetween(db, period.start, period.end).reduce((s, p) => s + p.amountCents, 0);
     aside = { result: setAside(received, percents), percents };
   }
-
-  return {
-    hasPayers,
-    hasJobs,
-    sampleLoaded: settings.sampleLoaded,
-    backupDays,
-    neverBackedUp,
-    needsClosing: closing,
-    today: todayJobs,
-    next: upcoming.slice(0, NEXT_LIMIT),
-    nextMore: upcoming.length > NEXT_LIMIT,
-    invoices,
-    setAside: aside,
-  };
+  return { invoices, setAside: aside };
 }

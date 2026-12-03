@@ -27,7 +27,7 @@ import { makeAmountReader, needsClosing, payerOf } from '@/features/jobs/model';
 import { buildCsv } from '@/features/reports/csvData';
 import { buildReport, reportPeriod } from '@/features/reports/model';
 import { setAsideModel } from '@/features/setaside/model';
-import { todayModel } from '@/features/today/today';
+import { todayModel, todayRest, todayTop } from '@/features/today/today';
 import { invoiceHtml } from '@/pdf/invoiceHtml';
 import { LARGE_NOW, LARGE_TODAY, loadLargeDataset } from '@/sample/large';
 import { installCodec, makeCodec, resetCodec } from '@/backup/codec';
@@ -109,6 +109,16 @@ describe('screen reads', () => {
         payerOf(db, j);
       }
     }, SCREEN);
+    // perf3: the first frame reads only the top (reminders, Needs closing, Today, Next 7) and its 3 cards' amounts.
+    check('Today khung đầu: todayTop + 3 thẻ (perf3)', () => {
+      const m = todayTop(db, LARGE_NOW, new Date('2026-12-02T15:00:00Z'));
+      const amount = makeAmountReader(db);
+      for (const j of [...m.needsClosing, ...m.today].slice(0, 3)) {
+        amount(j);
+        payerOf(db, j);
+      }
+    }, SCREEN);
+    check('Today phần sau: todayRest (hoá đơn + Set aside)', () => todayRest(db, LARGE_NOW), SCREEN);
   });
 
   it('app start: federal holidays already there (perf2: one read instead of 33 INSERTs)', () => {
