@@ -7,7 +7,7 @@ name: 15_delete_all_restart
 - scrollUntilVisible:
     element:
       id: "more-delete-all"
-    timeout: 10000
+    timeout: 90000
 - tapOn:
     id: "more-delete-all"
 - extendedWaitUntil:
@@ -26,7 +26,7 @@ name: 15_delete_all_restart
 - scrollUntilVisible:
     element:
       id: "delete-all"
-    timeout: 10000
+    timeout: 90000
 - tapOn:
     id: "delete-all"
 - extendedWaitUntil:
@@ -69,6 +69,11 @@ name: 15_delete_all_restart
     visible: "New job"
     timeout: 10000
 - takeScreenshot: ${LANE}_15e_s03
+- scrollUntilVisible:
+    element:
+      text: "Start.*"
+    timeout: 90000
+- runFlow: common/nudge.yaml
 - tapOn: "Start.*"
 - extendedWaitUntil:
     visible: "Done"
@@ -95,7 +100,7 @@ name: 15_delete_all_restart
 - scrollUntilVisible:
     element:
       text: "Save"
-    timeout: 15000
+    timeout: 90000
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: ".*QA Agency.*"

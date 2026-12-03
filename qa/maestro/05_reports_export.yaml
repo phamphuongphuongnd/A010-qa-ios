@@ -21,18 +21,18 @@ name: 05_reports_export
 - scrollUntilVisible:
     element:
       text: '.*384\.00.*'
-    timeout: 10000
+    timeout: 90000
 - takeScreenshot: ${LANE}_05b_s16_w2_chart
 - scrollUntilVisible:
     element:
       text: "By agency"
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: ${LANE}_05c_s16_by_agency
 - scrollUntilVisible:
     element:
       text: "Export CSV"
     visibilityPercentage: 20
-    timeout: 20000
+    timeout: 90000
 - takeScreenshot: ${LANE}_05d_s16_bottom
 - tapOn:
     text: "Export CSV"

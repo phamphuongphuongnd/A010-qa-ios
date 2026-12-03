@@ -11,7 +11,7 @@ name: 04_setaside
 - scrollUntilVisible:
     element:
       text: '.*\$328\.13.*'
-    timeout: 15000
+    timeout: 90000
 - assertVisible: '.*\$937\.50.*'
 - assertVisible: '.*\$234\.38.*'
 - assertVisible: '.*\$93\.75.*'

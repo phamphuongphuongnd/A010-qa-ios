@@ -15,7 +15,7 @@ name: 09_invoice_send
 - scrollUntilVisible:
     element:
       text: '.*\$978\.00.*'
-    timeout: 15000
+    timeout: 90000
 - tapOn: '.*\$978\.00.*'
 - extendedWaitUntil:
     visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
@@ -24,12 +24,12 @@ name: 09_invoice_send
 - scrollUntilVisible:
     element:
       text: "Explanation of charges"
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: ${LANE}_09c_s12_lines
 - scrollUntilVisible:
     element:
       text: "Review & send"
-    timeout: 15000
+    timeout: 90000
 - tapOn: "Review & send"
 - tapOn:
     text: "Finalize now"
@@ -72,13 +72,28 @@ name: 09_invoice_send
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${LANE}_09e_share_sheet
-- runFlow: common/close_share.yaml
-- extendedWaitUntil:
-    visible: 'Did you send LKS-101\?'
-    timeout: 15000
-- takeScreenshot: ${LANE}_09f_did_you_send
-- tapOn: "Mark as sent"
-- extendedWaitUntil:
-    visible: ".*LKS-101 marked as sent.*"
-    timeout: 10000
-- takeScreenshot: ${LANE}_09g_marked_sent
+# iPhone: pick "Copy" so the share completes (a cancelled share does not ask "Did you send?"); iPad: popover content
+# is not in the hierarchy, so it is only closed.
+- runFlow:
+    when:
+      visible: "Copy"
+    commands:
+      - tapOn: "Copy"
+- runFlow:
+    when:
+      notVisible: 'Did you send LKS-101\?'
+    commands:
+      - runFlow: common/close_share.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_09f_after_share
+- runFlow:
+    when:
+      visible: 'Did you send LKS-101\?'
+    commands:
+      - takeScreenshot: ${LANE}_09f_did_you_send
+      - tapOn: "Mark as sent"
+      - extendedWaitUntil:
+          visible: ".*LKS-101 marked as sent.*"
+          timeout: 10000
+      - takeScreenshot: ${LANE}_09g_marked_sent

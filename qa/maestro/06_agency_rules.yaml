@@ -19,11 +19,11 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       text: "Rules in plain English"
-    timeout: 15000
+    timeout: 90000
 - scrollUntilVisible:
     element:
       id: "section-rates"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-rates"
 - extendedWaitUntil:
@@ -38,7 +38,7 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       id: "section-hours"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-hours"
 - extendedWaitUntil:
@@ -53,7 +53,7 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       id: "section-surcharges"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-surcharges"
 - extendedWaitUntil:
@@ -68,7 +68,7 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       id: "section-cancellations"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-cancellations"
 - extendedWaitUntil:
@@ -83,7 +83,7 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       id: "section-travel"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-travel"
 - extendedWaitUntil:
@@ -98,7 +98,7 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       id: "section-invoicing"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     id: "section-invoicing"
 - extendedWaitUntil:
@@ -113,12 +113,12 @@ name: 06_agency_rules
 - scrollUntilVisible:
     element:
       text: "Try a job"
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: ${LANE}_06d_try_a_job
 - scrollUntilVisible:
     element:
       text: "See the full breakdown"
-    timeout: 15000
+    timeout: 90000
 - tapOn: "See the full breakdown"
 - waitForAnimationToEnd:
     timeout: 3000

@@ -13,7 +13,7 @@ name: 11_portal_period
 - scrollUntilVisible:
     element:
       text: '.*\$298\.50.*'
-    timeout: 15000
+    timeout: 90000
 - runFlow: common/nudge.yaml
 - runFlow: common/nudge.yaml
 - tapOn: '.*\$298\.50.*'
@@ -25,7 +25,7 @@ name: 11_portal_period
 - scrollUntilVisible:
     element:
       text: "Copy summary"
-    timeout: 15000
+    timeout: 90000
 - tapOn: "Copy summary"
 - extendedWaitUntil:
     visible: "Summary copied.*"

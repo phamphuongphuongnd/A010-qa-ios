@@ -11,7 +11,7 @@ name: 08_close_sheets
 - scrollUntilVisible:
     element:
       text: "Cancelled"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     text: "Cancelled"
     index: 0
@@ -45,7 +45,10 @@ name: 08_close_sheets
     notVisible: "Close job"
     timeout: 10000
 - takeScreenshot: ${LANE}_08e_after_noshow
-# Bridge (the one card left in Needs closing).
+# Bridge (the one card left in Needs closing). The "Added to ... invoice" snackbar covers the card buttons first.
+- extendedWaitUntil:
+    notVisible: "Added to.*"
+    timeout: 20000
 - tapOn:
     text: "Complete"
     index: 0

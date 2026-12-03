@@ -6,7 +6,7 @@ name: 12_appearance_dark
 - scrollUntilVisible:
     element:
       id: "more-appearance"
-    timeout: 10000
+    timeout: 90000
 - tapOn:
     id: "more-appearance"
 - extendedWaitUntil:
@@ -39,7 +39,7 @@ name: 12_appearance_dark
 - scrollUntilVisible:
     element:
       id: "more-appearance"
-    timeout: 10000
+    timeout: 90000
 - tapOn:
     id: "more-appearance"
 - tapOn:

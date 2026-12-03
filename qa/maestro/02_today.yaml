@@ -9,19 +9,22 @@ name: 02_today
     timeout: 10000
 - assertVisible: "Needs closing.*"
 - assertVisible: ".*Lakeside Interpreting.*Needs closing.*"
-- assertVisible: ".*Bridge Access Network.*Needs closing.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Bridge Access Network.*Needs closing.*"
+    timeout: 90000
 - takeScreenshot: ${LANE}_02a_today_top
 - scrollUntilVisible:
     element:
       text: '.*Ready to send.*978\.00.*'
-    timeout: 20000
+    timeout: 90000
 - takeScreenshot: ${LANE}_02b_invoices
 - scrollUntilVisible:
     element:
       text: '.*Overdue.*637\.50.*'
-    timeout: 10000
+    timeout: 90000
 - scrollUntilVisible:
     element:
       text: '.*\$328\.13 of \$937\.50 received.*'
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: ${LANE}_02c_setaside

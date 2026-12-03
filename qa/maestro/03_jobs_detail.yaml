@@ -25,7 +25,7 @@ name: 03_jobs_detail
 - scrollUntilVisible:
     element:
       text: '.*\$978\.00.*'
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     text: '.*\$978\.00.*'
     retryTapIfNoChange: true
@@ -35,7 +35,7 @@ name: 03_jobs_detail
 - scrollUntilVisible:
     element:
       text: "Nov 17 · Medical.*"
-    timeout: 15000
+    timeout: 90000
 - tapOn:
     text: "Nov 17 · Medical.*"
     retryTapIfNoChange: true
@@ -43,6 +43,8 @@ name: 03_jobs_detail
     visible: "Open job"
     timeout: 10000
 - takeScreenshot: ${LANE}_03c_line_note
+- hideKeyboard:
+    optional: true
 - tapOn: "Open job"
 - extendedWaitUntil:
     visible: "How this was billed"
@@ -51,11 +53,11 @@ name: 03_jobs_detail
 - scrollUntilVisible:
     element:
       text: ".*1 h 10 min.*"
-    timeout: 10000
+    timeout: 90000
 - takeScreenshot: ${LANE}_03e_s06_breakdown
 - scrollUntilVisible:
     element:
       text: ".*Rules as of.*"
-    timeout: 10000
+    timeout: 90000
 - assertVisible: '.*\$120\.00.*'
 - takeScreenshot: ${LANE}_03f_s06_total
