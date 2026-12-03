@@ -28,8 +28,13 @@ jest.mock('../../../drizzle/migrations', () => ({ __esModule: true, default: {} 
 jest.mock('expo-sqlite', () => ({ addDatabaseChangeListener: () => ({ remove: () => {} }) }));
 jest.mock('@/files', () => ({ invoiceFiles: { deleteInvoicePdf: jest.fn() } }));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({ __esModule: true, default: ({ children }: { children: unknown }) => children }));
-// FlashList ships ES modules that Jest's transformIgnorePatterns (package.json) don't compile: a FlatList stands in.
-jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
+// FlashList ships ES modules that Jest's transformIgnorePatterns (package.json) don't compile: a FlatList stands in,
+// drawing every item (Today is a FlashList since perf4; a FlatList draws 10 items, then more as it is scrolled).
+jest.mock('@shopify/flash-list', () => {
+  const { FlatList } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+  return { FlashList: (p: object) => createElement(FlatList, { initialNumToRender: 1000, ...p }) };
+});
 const mockRouter = { back: jest.fn(), push: jest.fn(), navigate: jest.fn(), dismissAll: jest.fn() };
 jest.mock('@/services/router', () => ({ router: mockRouter }));
 jest.mock('expo-router', () => ({
@@ -122,6 +127,18 @@ describe.each(['light', 'dark'] as const)('S-02 Today (%s)', (scheme) => {
     ]) {
       expect(s).toContain(want);
     }
+  });
+
+  // perf4: Today is a FlashList of blocks — same order as the old ScrollView body (checked line by line on the large
+  // dataset when it was made), each card / row once.
+  it('keeps the order of the sections and draws each job once', async () => {
+    const root = await render(<TodayScreen />, scheme);
+    const s = texts(root.container);
+    const at = (x: string) => s.indexOf(x);
+    const order = ['Sample data is loaded', 'Needs closing', '#LKS-55790', '1:00 – 3:00 PM · Medical', 'Next 7 days', 'Thu, Dec 3 · 9:00 AM – 12:00 PM · Legal', 'Invoices', 'Nov 16–29', 'MLLS-6 · 16 days overdue', '$328.13'];
+    for (let i = 1; i < order.length; i++) expect(at(order[i - 1]!)).toBeLessThan(at(order[i]!));
+    expect(s.split('#LKS-55790').length).toBe(2);
+    expect(s.split('Thu, Dec 3 · 9:00 AM – 12:00 PM · Legal').length).toBe(2);
   });
 });
 
