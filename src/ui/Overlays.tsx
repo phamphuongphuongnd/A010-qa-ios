@@ -23,6 +23,7 @@ import { font, useTheme } from '@/theme';
 
 import { Button, IconButton } from './Button';
 import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap, useRevealFocused } from './keyboard';
+import { amountRowStacked } from './textLayout';
 import { Txt } from './Txt';
 
 // ---------------------------------------------------------------- Confirm dialog
@@ -189,13 +190,17 @@ export function SheetFooter({ children, style }: { children: ReactNode; style?: 
 export function LiveTotal({ children, value, muted }: { children: ReactNode; value: string; muted?: boolean }) {
   const { colors, radius } = useTheme();
   const fg = muted ? colors.statusDraftFg : colors.onBrandSoft;
+  // B9: from 150 % text the amount goes under the explanation; the amount itself never breaks ("$110.0 / 0").
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.live, { backgroundColor: muted ? colors.statusDraftBg : colors.brandSoft, borderRadius: radius.md }]}
+      style={[styles.live, stacked && styles.liveStacked, { backgroundColor: muted ? colors.statusDraftBg : colors.brandSoft, borderRadius: radius.md }]}
     >
-      <Txt style={[font(400, 14, 20), { color: fg, flex: 1 }]}>{children}</Txt>
-      <Txt style={[font(700, 22, 28), { color: fg }]}>{value}</Txt>
+      <Txt style={[font(400, 14, 20), { color: fg }, stacked ? { alignSelf: 'stretch' } : { flex: 1 }]}>{children}</Txt>
+      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[font(700, 22, 28), { color: fg, flexShrink: 0 }]}>
+        {value}
+      </Txt>
     </View>
   );
 }
@@ -256,6 +261,7 @@ export function Sheet({
   children,
   footer,
   dirty,
+  revealToEnd = false,
 }: {
   visible: boolean;
   /** Close for real (after the discard check). */
@@ -266,6 +272,8 @@ export function Sheet({
   /** Sticky part under the scrolling body (LiveTotal + Button) — wrapped in SheetFooter. */
   footer?: ReactNode;
   dirty?: boolean;
+  /** iOS: with the keyboard up, also bring up what is under the field in the body (S-12a "Open job", iOS QA B11). */
+  revealToEnd?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -277,7 +285,7 @@ export function Sheet({
   const room = sheetRoom(height, keyboard.overlap, insets);
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
   // B4: compact, the footer scrolls with the fields — show it (S-22 "Set password and back up" on iPhone SE).
-  useRevealFocused(body, room.compact);
+  useRevealFocused(body, room.compact || revealToEnd);
 
   useEffect(() => {
     if (visible) {
@@ -495,12 +503,21 @@ export function useSnackbarOffset(px: number) {
 /** The snackbar card (tb-snack): inverse-surface, message, actions in inverse-accent. Drawn statically in the gallery. */
 export function SnackbarCard({ message, actions, onDismiss, style }: { message: string; actions?: SnackbarAction[]; onDismiss?: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors, radius, shadows } = useTheme();
+  // B10: at large text the actions took the row and the message broke mid-word ("Lakesid / e"). From 150 % the message
+  // gets the whole width with the actions under it; its text grows to 150 % at most (the screen reader reads it all);
+  // a tap on the message closes the card when it sits on something to tap.
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.snack, { backgroundColor: colors.inverseSurface, borderRadius: radius.md, boxShadow: shadows.raised }, style]}
+      style={[styles.snack, stacked && styles.snackStacked, { backgroundColor: colors.inverseSurface, borderRadius: radius.md, boxShadow: shadows.raised }, style]}
     >
-      <Txt style={[font(400, 15, 20), { color: colors.inverseInk, flex: 1, paddingVertical: 8 }]}>{message}</Txt>
+      <Pressable onPress={onDismiss} disabled={!onDismiss} accessible={false} style={stacked ? { alignSelf: 'stretch' } : { flex: 1 }}>
+        <Txt maxFontSizeMultiplier={SNACK_MAX_SCALE} style={[font(400, 15, 20), { color: colors.inverseInk, paddingVertical: 8 }]}>
+          {message}
+        </Txt>
+      </Pressable>
+      <View style={stacked ? styles.snackActsStacked : styles.snackActs}>
       {actions?.slice(0, 2).map((a) => (
         <Pressable
           key={a.label}
@@ -512,12 +529,18 @@ export function SnackbarCard({ message, actions, onDismiss, style }: { message: 
           accessibilityLabel={a.label}
           style={({ pressed }) => [styles.snackAct, { opacity: pressed ? 0.6 : 1 }]}
         >
-          <Txt style={[font(700, 15, 20), { color: colors.inverseAccent }]}>{a.label}</Txt>
+          <Txt maxFontSizeMultiplier={SNACK_MAX_SCALE} style={[font(700, 15, 20), { color: colors.inverseAccent }]}>
+            {a.label}
+          </Txt>
         </Pressable>
       ))}
+      </View>
     </View>
   );
 }
+
+/** Largest text scale inside the snackbar (B10): it floats over the screen, so it may not grow without bound. */
+export const SNACK_MAX_SCALE = 1.5;
 
 /** Mounted once at the app root (app/_layout.tsx). */
 export function SnackbarHost() {
@@ -579,7 +602,11 @@ const styles = StyleSheet.create({
   sh: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingLeft: 20, paddingRight: 8, paddingTop: 0, paddingBottom: 4 },
   sf: { paddingTop: 12, paddingHorizontal: 20, paddingBottom: 8, gap: 8, borderTopWidth: 1 },
   live: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  liveStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
   snackHost: { justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 12 },
   snack: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingLeft: 16, paddingRight: 6 },
   snackAct: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' },
+  snackStacked: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 16, paddingBottom: 4 },
+  snackActs: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  snackActsStacked: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 4 },
 });

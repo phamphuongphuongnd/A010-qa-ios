@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t } from '@/i18n';
 import { font, useTheme } from '@/theme';
 
 import { haptics } from './haptics';
 import { AnyIcon, Icon, type IconSource } from './Icon';
+import { segmentedStacked } from './textLayout';
 import { TOUCH_MIN } from './touch';
 import { Txt } from './Txt';
 
@@ -32,15 +33,18 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
   accessibilityLabel?: string;
+  /** Default: from the window width and text size (segmentedStacked, iOS QA B9 / LB-02). */
   stacked?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radius, shadows } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stack = stacked ?? segmentedStacked(width, fontScale, options.length);
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.seg, { backgroundColor: colors.surfaceSunken, borderRadius: radius.md }, stacked && styles.segStacked, style]}
+      style={[styles.seg, { backgroundColor: colors.surfaceSunken, borderRadius: radius.md }, stack && styles.segStacked, style]}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -56,7 +60,7 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ checked: on, selected: on }}
-            style={[styles.segItem, !stacked && { flex: 1 }, { borderRadius: radius.sm }, on && { backgroundColor: colors.surfaceRaised, boxShadow: shadows.raised }]}
+            style={[styles.segItem, !stack && { flex: 1 }, { borderRadius: radius.sm }, on && { backgroundColor: colors.surfaceRaised, boxShadow: shadows.raised }]}
           >
             <Txt align="center" style={[font(on ? 600 : 500, 15, 20), { color: on ? colors.ink : colors.inkMuted }]}>
               {o.label}

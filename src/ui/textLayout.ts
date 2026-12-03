@@ -29,6 +29,17 @@ export function amountRowStacked(fontScale: number): boolean {
   return atLeastScale(fontScale, 1.5);
 }
 
+/**
+ * Segmented control (S-05 Cancelled / No-show, Jobs and Invoices filters, form choices): the options stack under each
+ * other from 200 % text, or once each gets less than 80 dp per text-scale unit — at Accessibility XL "Cancelled" was
+ * cut to "Cancelle" and Android 200 % broke "Th/is mo/nth", "Upco/ming" (iOS QA B9, LB-02). `width` is the window
+ * width; 40 = the screen's side padding and the control's own.
+ */
+export function segmentedStacked(width: number, fontScale: number, count: number): boolean {
+  if (count < 2) return false;
+  return atLeastScale(fontScale, 2) || (width - 40) / count / Math.max(1, fontScale) < 80;
+}
+
 /** Job card quick actions (Complete · Cancelled · No-show): one row up to 130 % on ≥ 360 dp, else stacked. */
 export function jobActionsStacked(width: number, fontScale: number): boolean {
   return atLeastScale(fontScale, 1.5) || (atLeastScale(fontScale, 1.3) && width < 400) || width < 330;
