@@ -3,6 +3,7 @@
  * B6: an amount row stacks from 150 % so its note gets the whole width ("$120.00 outstanding" broke mid-word);
  *     SummaryStrip cells ask for more width at large text, so they stack instead of breaking "Outstanding".
  * B9: Segmented stacks from (width, text size, count); LiveTotal's amount never breaks and goes under the text.
+ * B12: the Invoices / Reports / Jobs segmented controls stack at Pro Max AX-XL and Android 200 % ("Ope / n").
  * B10: the snackbar message gets the whole width at large text, its text is capped, a tap on it closes it.
  * B7: tab labels grow with the system text only up to 130 % (115 % under 360 wide), with the iOS screen-reader label.
  */
@@ -146,5 +147,27 @@ describe('segmented, live total, snackbar (B9, B10)', () => {
     const message = root.container.queryAll((n) => n.type === 'View' && n.props.accessible === false && typeof n.props.onClick === 'function')[0];
     await act(async () => message.props.onClick());
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('list segmented controls at large text (B12)', () => {
+  // The option sets of S-11 Invoices, S-16 Reports (range, mode) and S-07 Jobs; none of them passes `stacked`.
+  const SETS: Record<string, string[]> = {
+    invoices: ['Open', 'Sent', 'Paid', 'All'],
+    reportsRange: ['This month', 'Last month', 'This year', 'Custom'],
+    reportsMode: ['By job date', 'By payment date'],
+    jobs: ['Upcoming', 'Past', 'All'],
+  };
+  const cases: [string, number, number, string][] = [];
+  for (const name of Object.keys(SETS)) {
+    cases.push([name, 390, 1, 'row'], [name, 430, 2.35, 'column'], [name, 411, 2, 'column']);
+  }
+
+  it.each(cases)('%s at %sdp, %s× text: %s', async (name, width, scale, direction) => {
+    mockWin.width = width;
+    mockWin.fontScale = scale;
+    const root = await render(<Segmented<string> options={SETS[name].map((l) => ({ value: l, label: l }))} value={SETS[name][0]} onChange={() => {}} />);
+    const group = root.container.queryAll((n) => n.type === 'View' && n.props.accessibilityRole === 'radiogroup')[0];
+    expect(flat(group.props.style).flexDirection).toBe(direction);
   });
 });
