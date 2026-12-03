@@ -112,7 +112,10 @@ export interface DumpJsonOptions {
  * by SQLite in ONE statement (a consistent snapshot; on the phone off the JS thread). The JS dump + stringify of a
  * 3-year database blocked the A13's JS thread for seconds. Also returns every table's row count (same snapshot).
  */
-export async function dumpJson(db: AppDb, opts: DumpJsonOptions): Promise<{ json: string; counts: Record<TableName, number> }> {
+export async function dumpJson(db: AppDb, opts: DumpJsonOptions): Promise<{ json: string; counts: Record<TableName, number> }>;
+/** `bytes`: the UTF-8 bytes (a BLOB): a 5 MB text never crosses into JS (a 180–280 ms block on the A13). */
+export async function dumpJson(db: AppDb, opts: DumpJsonOptions, as: 'bytes'): Promise<{ json: Uint8Array; counts: Record<TableName, number> }>;
+export async function dumpJson(db: AppDb, opts: DumpJsonOptions, as: 'text' | 'bytes' = 'text'): Promise<{ json: string | Uint8Array; counts: Record<TableName, number> }> {
   const { prefix, keys } = opts.skipSettings;
   const settingsWhere = ` where substr("key", 1, ${prefix.length}) <> ?${keys.length ? ` and "key" not in (${keys.map(() => '?').join(', ')})` : ''}`;
   const settingsParams = [prefix, ...keys];
@@ -130,25 +133,26 @@ export async function dumpJson(db: AppDb, opts: DumpJsonOptions): Promise<{ json
   // Parameters bind in text order: the settings filter appears once in the json part, once in the counts.
   const r = await rawGetAsync<Record<string, unknown>>(
     db,
-    `select ${parts.join(' || ')} || '}' as "json", ${counts.join(', ')}`,
+    `select ${as === 'bytes' ? 'cast(' : ''}${parts.join(' || ')} || '}'${as === 'bytes' ? ' as blob)' : ''} as "json", ${counts.join(', ')}`,
     [...settingsParams, ...settingsParams],
   );
-  if (!r || typeof r.json !== 'string') throw new Error('dumpJson: no result');
+  if (!r || (as === 'bytes' ? !(r.json instanceof Uint8Array) : typeof r.json !== 'string')) throw new Error('dumpJson: no result');
   const out = {} as Record<TableName, number>;
   for (const name of TABLE_NAMES) out[name] = Number(r[name] ?? 0);
-  return { json: r.json, counts: out };
+  return { json: r.json as string | Uint8Array, counts: out };
 }
 
 /**
  * Checks a backup's data.json (an object whose agencies and jobs are arrays) and counts its rows — by SQLite, off
  * the JS thread on the phone (no JSON.parse of megabytes in JS). null when it isn't such JSON.
  */
-export async function countDataJson(db: AppDb, json: string): Promise<{ agencies: number; jobs: number; invoices: number } | null> {
-  const ok = await rawGetAsync<{ ok: number }>(db, 'select json_valid(?) as ok', [json]);
+export async function countDataJson(db: AppDb, json: string | Uint8Array): Promise<{ agencies: number; jobs: number; invoices: number } | null> {
+  // cast: UTF-8 bytes are JSON text here (a BLOB would be read as JSONB).
+  const ok = await rawGetAsync<{ ok: number }>(db, 'select json_valid(cast(? as text)) as ok', [json]);
   if (!ok || Number(ok.ok) !== 1) return null;
   const r = await rawGetAsync<Record<string, unknown>>(
     db,
-    `with d(j) as (select ?)
+    `with d(j) as (select cast(? as text))
      select json_type(j) as top, json_type(j, '$.agencies') as a, json_type(j, '$.jobs') as j,
        json_array_length(j, '$.agencies') as na, json_array_length(j, '$.jobs') as nj,
        case when json_type(j, '$.invoices') = 'array' then json_array_length(j, '$.invoices') else 0 end as ni
@@ -168,17 +172,18 @@ export async function countDataJson(db: AppDb, json: string): Promise<{ agencies
  * Any failure rolls everything back. The caller keeps screens from querying meanwhile (a sync query on the same
  * connection waits for the running statement).
  */
-export async function replaceAllDataJson(db: AppDb, json: string, settingsOf: (fromFile: SettingRow[]) => SettingRow[]): Promise<void> {
+export async function replaceAllDataJson(db: AppDb, json: string | Uint8Array, settingsOf: (fromFile: SettingRow[]) => SettingRow[]): Promise<void> {
   rawRun(db, 'begin immediate');
   try {
-    for (const name of [...TABLE_NAMES].reverse()) rawRun(db, `delete from "${getTableName(TABLES[name])}"`);
-    rawRun(db, 'delete from sqlite_sequence');
+    // Row-by-row deletes (foreign keys on: no truncate shortcut) — off the JS thread too.
+    for (const name of [...TABLE_NAMES].reverse()) await rawRunAsync(db, `delete from "${getTableName(TABLES[name])}"`);
+    await rawRunAsync(db, 'delete from sqlite_sequence');
     await rawRunAsync(db, 'create temp table if not exists restore_rows (t text not null, i integer not null, v blob not null)');
     await rawRunAsync(db, 'delete from temp.restore_rows');
     // One parse of the whole text: every row's JSON object, by table and position.
     await rawRunAsync(
       db,
-      `insert into temp.restore_rows (t, i, v) select p.key, e.key, jsonb(e.value) from json_each(?) p, json_each(p.value) e where p.type = 'array'`,
+      `insert into temp.restore_rows (t, i, v) select p.key, e.key, jsonb(e.value) from json_each(cast(? as text)) p, json_each(p.value) e where p.type = 'array'`,
       [json],
     );
     for (const name of TABLE_NAMES) {

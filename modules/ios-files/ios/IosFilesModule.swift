@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import Foundation
+import UIKit
 
 /**
  * iOS only.
@@ -8,6 +9,9 @@ import Foundation
  * - G-06: the "Automatic backup" folder picked with expo-file-system's Directory.pickDirectoryAsync is a
  *   security-scoped URL that dies with the process; a bookmark (kept in settings) reopens it on every launch and in
  *   the background task. Same design as A006 modules/backup-folder.
+ * - iPad share sheet (iOS QA B3): expo-sharing anchors its popover only when the presenting controller is
+ *   horizontally regular, but a route shown as a formSheet (S-16a Export CSV, S-14…) is compact inside a regular
+ *   window, so UIKit presents an unanchored popover and aborts. `share` always anchors it to the presenter.
  */
 public class IosFilesModule: Module {
   public func definition() -> ModuleDefinition {
@@ -69,6 +73,31 @@ public class IosFilesModule: Module {
         }
       }
     }
+
+    /**
+     * Share sheet for one local file. The popover (iPad, any size class) is anchored to the bottom centre of the
+     * presenting controller's view — next to a sheet's footer button. Resolves when the sheet is dismissed (sent or
+     * cancelled, as expo-sharing).
+     */
+    AsyncFunction("share") { (uri: URL, promise: Promise) throws in
+      guard let presenter = self.appContext?.utilities?.currentViewController(), let view = presenter.view else {
+        throw NSError(domain: "IosFiles", code: 2, userInfo: [NSLocalizedDescriptionKey: "No view controller to present from"])
+      }
+      let activity = UIActivityViewController(activityItems: [uri], applicationActivities: nil)
+      var settled = false
+      activity.completionWithItemsHandler = { _, _, _, _ in
+        if settled { return }
+        settled = true
+        promise.resolve(nil)
+      }
+      if let popover = activity.popoverPresentationController {
+        popover.sourceView = view
+        popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY, width: 0, height: 0)
+        popover.permittedArrowDirections = [.down, .up]
+      }
+      presenter.present(activity, animated: true)
+    }
+    .runOnQueue(.main)
 
     /** Deletes one file in the folder; a missing file is fine. */
     AsyncFunction("remove") { (bookmark: String, name: String) throws in

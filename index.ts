@@ -4,5 +4,6 @@
  * must not live in a route file). package.json "main" points here instead of "expo-router/entry".
  * S1: the weekly automatic backup task (expo-background-task) is defined here, above the router.
  */
+import './src/perf/startMark';
 import './src/backup/backgroundTask';
 import 'expo-router/entry';

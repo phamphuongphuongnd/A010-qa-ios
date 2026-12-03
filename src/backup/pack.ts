@@ -121,8 +121,8 @@ export function unpack(zipBytes: Uint8Array): Unpacked {
 // ---------------------------------------------------------------------------
 
 export interface PackJsonInput {
-  /** data.json as text (`dumpJson`): never parsed or re-encoded in JS. */
-  dataJson: string;
+  /** data.json as text or its UTF-8 bytes (`dumpJson`): never parsed or re-encoded in JS. */
+  dataJson: string | Uint8Array;
   counts: BackupCounts;
   files: Record<string, Uint8Array>;
   createdAt: string;
@@ -141,7 +141,8 @@ export async function packBackup(input: PackJsonInput): Promise<Uint8Array> {
     counts: { ...input.counts, files: Object.keys(input.files).length },
     files: {},
   };
-  const entries: ZipInput[] = [{ name: 'data.json', text: input.dataJson, level: 6 }];
+  const data = input.dataJson;
+  const entries: ZipInput[] = [typeof data === 'string' ? { name: 'data.json', text: data, level: 6 } : { name: 'data.json', bytes: data, level: 6 }];
   for (const [path, bytes] of Object.entries(input.files)) {
     assertAppPath(path);
     manifest.files[path] = { size: bytes.length, sha256: await c.sha256Hex(bytes) };
@@ -153,8 +154,8 @@ export async function packBackup(input: PackJsonInput): Promise<Uint8Array> {
 
 export interface UnpackedJson {
   manifest: Manifest;
-  /** data.json text (checked and counted by SQLite: `countDataJson`). */
-  dataJson: string;
+  /** data.json as UTF-8 bytes (checked, counted and restored by SQLite: never a JS string). */
+  dataJson: Uint8Array;
   files: Record<string, Uint8Array>;
 }
 
@@ -184,7 +185,14 @@ export async function unpackBackup(zipBytes: Uint8Array): Promise<UnpackedJson> 
   }
   if (!manifest || manifest.app !== 'terpbook') throw new BackupError('not_backup');
   if (manifest.pack > PACK_FORMAT || manifest.schema > SCHEMA_VERSION) throw new BackupError('newer_version');
-  const dataJson = await text('data.json');
+  const dataEntry = entries.get('data.json');
+  if (!dataEntry) throw new BackupError('corrupt', 'missing data.json');
+  let dataJson: Uint8Array;
+  try {
+    dataJson = await entryBytes(dataEntry, c);
+  } catch {
+    throw new BackupError('corrupt', 'bad data.json');
+  }
 
   const files: Record<string, Uint8Array> = {};
   for (const [path, meta] of Object.entries(manifest.files ?? {})) {

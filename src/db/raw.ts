@@ -78,11 +78,13 @@ function connOf(db: AppDb): Conn {
       if (!st) stmts.set(s, (st = client.prepare(s)));
       return st;
     };
+    // better-sqlite3 binds Buffers, not plain Uint8Arrays (expo-sqlite binds both as BLOB).
+    const b = (p: Params) => p.map((v) => (v instanceof Uint8Array && !Buffer.isBuffer(v) ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : v));
     c = {
-      all: (s, p) => stmt(s).all(...p) as Row[],
-      get: (s, p) => stmt(s).get(...p) as Row | undefined,
+      all: (s, p) => stmt(s).all(...b(p)) as Row[],
+      get: (s, p) => stmt(s).get(...b(p)) as Row | undefined,
       run: (s, p) => {
-        stmt(s).run(...p);
+        stmt(s).run(...b(p));
       },
     };
   }

@@ -10,7 +10,7 @@
  *   fields always keep their height.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Dimensions, Keyboard, Platform, View, type KeyboardMetrics } from 'react-native';
+import { Dimensions, Keyboard, Platform, ScrollView, TextInput, View, type KeyboardMetrics } from 'react-native';
 
 type ViewRef = ComponentRef<typeof View>;
 
@@ -81,4 +81,67 @@ export function useKeyboardOverlap(ref: RefObject<ViewRef | null>): { overlap: n
 export function formSheetMaxHeight(windowHeight: number, insets: { top: number; bottom: number }, os: string): number {
   const margin = os === 'ios' ? insets.bottom + 24 : 12;
   return Math.max(240, Math.round(windowHeight - insets.top - margin));
+}
+
+// ---------------------------------------------------------------- Focused field above the keyboard (iOS QA B4)
+
+interface Box {
+  y: number;
+  height: number;
+}
+
+/**
+ * Scroll offset that brings the focused field (window coordinates) inside the part of the scroll view above the
+ * keyboard, `margin` from its edges; null when it is already there. `toEnd`: then as far down as the field's top allows
+ * — a compact bottom sheet keeps its footer (the primary button) in the scroll body, so this shows it too.
+ */
+export function revealOffset(p: {
+  offset: number;
+  view: Box;
+  contentHeight: number;
+  field: Box;
+  keyboardTop: number;
+  margin?: number;
+  toEnd?: boolean;
+}): number | null {
+  const margin = p.margin ?? 16;
+  const top = p.view.y + margin;
+  const bottom = Math.min(p.view.y + p.view.height, p.keyboardTop) - margin;
+  let delta = 0;
+  if (p.field.y + p.field.height > bottom) delta = p.field.y + p.field.height - bottom;
+  if (p.field.y - delta < top) delta = p.field.y - top; // taller than the room: keep its top in view
+  if (p.toEnd) delta = Math.max(delta, p.field.y - top);
+  const max = Math.max(0, p.contentHeight - p.view.height);
+  const target = Math.round(Math.min(max, Math.max(0, p.offset + delta)));
+  return Math.abs(target - p.offset) < 1 ? null : target;
+}
+
+type Measurable = { measureInWindow(cb: (x: number, y: number, w: number, h: number) => void): void };
+const boxOf = (v: Measurable) => new Promise<Box>((ok) => v.measureInWindow((_x, y, _w, height) => ok({ y, height })));
+
+/**
+ * iOS: when the keyboard shows — iOS sends it again on every move to another field — scroll `ref` so the focused field
+ * sits above the keyboard (S-18a CEUs, S-22 password sheet). Fields of another scroll view (a sheet over this screen)
+ * are left alone. Android keeps its own behaviour (the window resizes).
+ */
+export function useRevealFocused(ref: RefObject<ComponentRef<typeof ScrollView> | null>, toEnd = false): void {
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+      requestAnimationFrame(async () => {
+        const sv = ref.current;
+        const input = TextInput.State.currentlyFocusedInput() as ViewRef | null;
+        const inner = sv?.getInnerViewRef() as ViewRef | null;
+        if (!sv || !input || !inner) return;
+        const inside = await new Promise<boolean>((ok) => input.measureLayout(inner, () => ok(true), () => ok(false)));
+        if (!inside) return;
+        const [view, content, field] = await Promise.all([boxOf(sv), boxOf(inner), boxOf(input)]);
+        const kb = e.endCoordinates;
+        const keyboardTop = Math.min(kb.screenY, Dimensions.get('screen').height - kb.height);
+        const y = revealOffset({ offset: view.y - content.y, view, contentHeight: content.height, field, keyboardTop, toEnd });
+        if (y != null) ref.current?.scrollTo({ y, animated: true });
+      });
+    });
+    return () => sub.remove();
+  }, [ref, toEnd]);
 }

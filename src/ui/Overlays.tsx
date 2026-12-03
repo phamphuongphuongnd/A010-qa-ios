@@ -22,7 +22,7 @@ import { router } from '@/services/router';
 import { font, useTheme } from '@/theme';
 
 import { Button, IconButton } from './Button';
-import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap } from './keyboard';
+import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap, useRevealFocused } from './keyboard';
 import { Txt } from './Txt';
 
 // ---------------------------------------------------------------- Confirm dialog
@@ -275,6 +275,9 @@ export function Sheet({
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
   const room = sheetRoom(height, keyboard.overlap, insets);
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  // B4: compact, the footer scrolls with the fields — show it (S-22 "Set password and back up" on iPhone SE).
+  useRevealFocused(body, room.compact);
 
   useEffect(() => {
     if (visible) {
@@ -337,7 +340,7 @@ export function Sheet({
               }
               footer={room.compact ? undefined : foot}
             >
-              <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
+              <ScrollView ref={body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
                 {children}
                 {room.compact ? foot : null}
               </ScrollView>
@@ -397,6 +400,8 @@ export function SheetFrame({
   const { height } = useWindowDimensions();
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  useRevealFocused(body);
   const guard = useDiscardGuard(dirty);
   const spacer = Math.max(0, keyboard.overlap - insets.bottom);
   return (
@@ -408,15 +413,21 @@ export function SheetFrame({
       <View style={styles.frameHead}>
         <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       </View>
-      <ScrollView
-        style={{ flexGrow: 0, flexShrink: 1 }}
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustKeyboardInsets={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.sheetBody, styles.frameBody, { maxWidth: size.contentMax }]}
-      >
-        {children}
-      </ScrollView>
+      {/* B2 (iPad): the iOS sheet resizes the scroll view it finds to the sheet's frame, origin included, which drew the
+          fields over the title. Inside its own unflattened box a reset origin is still under the title, and what
+          overflows is clipped. */}
+      <View collapsable={false} style={styles.frameScroll}>
+        <ScrollView
+          ref={body}
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustKeyboardInsets={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.sheetBody, styles.frameBody, { maxWidth: size.contentMax }]}
+        >
+          {children}
+        </ScrollView>
+      </View>
       {footer ? <SheetFooter style={{ paddingBottom: 8 + (spacer > 0 ? 0 : insets.bottom) }}>{footer}</SheetFooter> : null}
       <View style={{ height: spacer }} />
       {guard}
@@ -561,6 +572,7 @@ const styles = StyleSheet.create({
   sheet: { paddingTop: 0, flexShrink: 1 },
   sheetBody: { paddingTop: 12, paddingHorizontal: 20, paddingBottom: 16, gap: 16 },
   frameHead: { paddingTop: 8 },
+  frameScroll: { flexGrow: 0, flexShrink: 1, overflow: 'hidden' },
   frameBody: { width: '100%', alignSelf: 'center' },
   grabArea: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 2 },
   grab: { width: 40, height: 5, borderRadius: 3, opacity: 0.7, alignSelf: 'center', marginTop: 8, marginBottom: 4 },

@@ -1,6 +1,7 @@
 /** Writes a CSV to the cache and opens the share sheet (S-16a). Jest never loads this file. */
 import { Directory, File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+
+import { shareFile } from '@/share/native';
 
 export async function shareCsv(fileName: string, text: string, dialogTitle: string): Promise<void> {
   const dir = new Directory(Paths.cache, 'export');
@@ -9,6 +10,6 @@ export async function shareCsv(fileName: string, text: string, dialogTitle: stri
   if (file.exists) file.delete();
   file.create();
   file.write(text);
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available');
-  await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle });
+  const shown = await shareFile(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle });
+  if (!shown) throw new Error('Sharing is not available');
 }

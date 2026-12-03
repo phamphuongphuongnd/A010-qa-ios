@@ -5,11 +5,11 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { getRandomBytes } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { AndroidFolders } from '../../modules/android-folders';
 import { IosFiles } from '../../modules/ios-files';
+import { shareFile } from '../share/native';
 import type { FolderPort } from './auto';
 import { folderLabel } from './folderName';
 import { BackupError, type Rng } from './format';
@@ -94,9 +94,7 @@ export function clearBackupCache(): void {
  * NOT that the file was saved: expo-sharing resolves the same way when the user cancels (A008 B-68), so S-22 asks.
  */
 export async function shareBackupFile(uri: string, dialogTitle: string): Promise<boolean> {
-  if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(uri, { mimeType: BACKUP_MIME, dialogTitle });
-  return true;
+  return shareFile(uri, { mimeType: BACKUP_MIME, dialogTitle });
 }
 
 /** "Restore from backup": system file picker → the file's bytes, or null when cancelled. */
