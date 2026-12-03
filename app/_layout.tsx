@@ -1,4 +1,10 @@
-import { t } from '@/i18n'; // first: initialises i18n before any screen module
+// First, as a bare side-effect import: initialises i18n before any screen module. A named import alone is NOT enough —
+// Metro `inlineRequires` (metro.config.js) defers `import { t }` until the first t() call, so a cold start on a fresh
+// install rendered the onboarding with raw keys ("s01.skip", B-01). Bare imports are never inlined.
+/* eslint-disable import/no-duplicates -- the bare import is deliberate (see comment above) */
+import '@/i18n';
+import { t } from '@/i18n';
+/* eslint-enable import/no-duplicates */
 
 import {
   IBMPlexSans_400Regular,

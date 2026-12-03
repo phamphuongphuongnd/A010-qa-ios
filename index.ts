@@ -5,5 +5,7 @@
  * S1: the weekly automatic backup task (expo-background-task) is defined here, above the router.
  */
 import './src/perf/startMark';
+// i18n must be ready before any screen renders (bare import: Metro inlineRequires would defer a named one, B-01).
+import './src/i18n';
 import './src/backup/backgroundTask';
 import 'expo-router/entry';
