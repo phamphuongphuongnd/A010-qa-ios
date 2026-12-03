@@ -3,7 +3,7 @@
  * with quick Complete / Cancelled / No-show, Today, Next 7 days, invoices to act on, Set-aside · last 30 days, + Job.
  */
 import { useDeferredValue, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { dateOf, dayOfWeek, formatPercent, formatShortDate, formatUsd, WEEKDAY_NAMES } from '@/domain';
 
@@ -22,6 +22,7 @@ import { font, useTheme } from '@/theme';
 import {
   AgencyName,
   Amount,
+  amountRowStacked,
   Banner,
   Button,
   Card,
@@ -58,6 +59,7 @@ export function todayHeading(date: string): string {
 
 function InvoiceRowToday({ inv, onOpen }: { inv: TodayInvoice; onOpen: () => void }) {
   const { colors } = useTheme();
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   const overdue = inv.status === 'overdue';
   const note = overdue
     ? t('jobs:s02.overdueNote', { ref: inv.number ?? shortPeriod(inv.periodStart, inv.periodEnd), count: inv.daysOverdue })
@@ -67,16 +69,16 @@ function InvoiceRowToday({ inv, onOpen }: { inv: TodayInvoice; onOpen: () => voi
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={[inv.agencyName, t(`ui:status.${inv.status}`), note, formatUsd(inv.amountCents)].join(', ')}
-      style={({ pressed }) => [styles.inv, pressed && { backgroundColor: colors.surfaceSunken }]}
+      style={({ pressed }) => [styles.inv, stacked && styles.invStacked, pressed && { backgroundColor: colors.surfaceSunken }]}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <View style={stacked ? { alignSelf: 'stretch', gap: 6 } : { flex: 1, minWidth: 0, gap: 6 }}>
         <AgencyName name={inv.agencyName} color={inv.agencyColor} />
         <View style={styles.invMeta}>
           <StatusChip status={inv.status} />
           <Txt style={[font(overdue ? 600 : 400, 14, 20), { color: overdue ? colors.statusAlertFg : colors.inkMuted, flexShrink: 1 }]}>{note}</Txt>
         </View>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+      <View style={{ alignItems: stacked ? 'flex-start' : 'flex-end', gap: 6 }}>
         <Amount value={formatUsd(inv.amountCents)} tone={overdue ? 'alert' : undefined} />
         {!overdue ? <Button variant="tonal" size="sm" label={t('jobs:s02.review')} onPress={onOpen} /> : null}
       </View>
@@ -360,6 +362,7 @@ export function TodayScreen() {
 const styles = StyleSheet.create({
   section: { gap: 12 },
   inv: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  invStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   invMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   asideTop: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
   legend: { gap: 6 },

@@ -20,6 +20,15 @@ export function formCellBasis(fontScale: number, base = 140): number {
   return Math.round(base * Math.max(1, fontScale));
 }
 
+/**
+ * Rows with an amount on the right (S-11 invoice row, Today's invoice row): from 150 % text the amount goes under the
+ * texts, which then get the whole width — beside it, "$120.00 outstanding" broke mid-word ("outstandin / g", iOS QA B6,
+ * Android LB-02).
+ */
+export function amountRowStacked(fontScale: number): boolean {
+  return atLeastScale(fontScale, 1.5);
+}
+
 /** Job card quick actions (Complete · Cancelled · No-show): one row up to 130 % on ≥ 360 dp, else stacked. */
 export function jobActionsStacked(width: number, fontScale: number): boolean {
   return atLeastScale(fontScale, 1.5) || (atLeastScale(fontScale, 1.3) && width < 400) || width < 330;
