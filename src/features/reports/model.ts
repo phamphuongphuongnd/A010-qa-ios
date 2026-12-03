@@ -12,17 +12,16 @@
  *   hours, miles, expenses and cancellations stay by job date (cash in vs work done).
  * - Hours = billable hours of agency jobs (0 for a 0% cancellation); W-2 hours = worked time.
  */
-import { ne } from 'drizzle-orm';
-
 import { EXPENSE_KIND_LABEL } from '@/domain/text';
 import { addDays, dateOf, spanMinutes } from '@/domain/time';
 import type { ExpenseKind, LocalDate } from '@/domain/types';
 
 import { listAgencies } from '@/db/repos/agencies';
 import { listInvoices, type InvoiceWithPaid } from '@/db/repos/invoices';
+import { closedJobsBetween, hasClosedJobs } from '@/db/repos/jobs';
 import { paymentsReceivedBetween } from '@/db/repos/payments';
-import { expenses as expensesTable, invoiceLines, jobs as jobsTable } from '@/db/schema';
-import type { Agency, AppDb, Expense, Job } from '@/db/types';
+import { rawRows } from '@/db/raw';
+import type { Agency, AppDb, Job } from '@/db/types';
 import { agencyShortName } from '@/features/invoices/format';
 
 export type ReportRange = 'this_month' | 'last_month' | 'this_year' | 'custom';
@@ -104,7 +103,10 @@ export interface JobMoney {
 export function jobMoney(db: AppDb): Map<number, JobMoney> {
   const invoices = new Map(listInvoices(db).map((i) => [i.id, i]));
   const byInvoice = new Map<number, Map<number, number>>();
-  for (const l of db.select({ invoiceId: invoiceLines.invoiceId, jobId: invoiceLines.jobId, amount: invoiceLines.amountCents }).from(invoiceLines).all()) {
+  for (const l of rawRows<{ invoiceId: number; jobId: number | null; amount: number }>(
+    db,
+    'select invoice_id as invoiceId, job_id as jobId, amount_cents as amount from invoice_lines',
+  )) {
     if (l.jobId === null) continue;
     const m = byInvoice.get(l.invoiceId) ?? new Map<number, number>();
     m.set(l.jobId, (m.get(l.jobId) ?? 0) + l.amount);
@@ -127,19 +129,22 @@ export function jobMoney(db: AppDb): Map<number, JobMoney> {
   return out;
 }
 
-function closedJobs(db: AppDb): Job[] {
-  return db.select().from(jobsTable).where(ne(jobsTable.status, 'upcoming')).all();
+/** Closed jobs the report reads: its period and the chart's whole year (no Rule snapshot — 3 years of jobs took 269 ms). */
+function closedJobs(db: AppDb, period: Period, year: number) {
+  const from = period.start < `${year}-01-01` ? period.start : `${year}-01-01`;
+  const to = period.end > `${year}-12-31` ? period.end : `${year}-12-31`;
+  return closedJobsBetween(db, from, to, { rules: false });
 }
 
-function workedMinutes(j: Job): number {
+function workedMinutes(j: Pick<Job, 'status' | 'actualStart' | 'actualEnd' | 'bookedStart' | 'bookedEnd'>): number {
   return j.status === 'completed' ? spanMinutes(j.actualStart ?? j.bookedStart, j.actualEnd ?? j.bookedEnd) : 0;
 }
 
 export function buildReport(db: AppDb, period: Period, mode: ReportMode): ReportModel {
-  const all = closedJobs(db);
+  const year = Number(period.end.slice(0, 4));
+  const all = closedJobs(db, period, year);
   const agencies = new Map<number, Agency>(listAgencies(db, { includeArchived: true }).map((a) => [a.id, a]));
   const money = jobMoney(db);
-  const year = Number(period.end.slice(0, 4));
   const months: MonthBar[] = Array.from({ length: 12 }, (_, i) => ({ month: `${year}-${String(i + 1).padStart(2, '0')}`, c1099: 0, w2: 0 }));
   const monthIndex = (d: LocalDate) => (Number(d.slice(0, 4)) === year ? Number(d.slice(5, 7)) - 1 : -1);
 
@@ -155,7 +160,7 @@ export function buildReport(db: AppDb, period: Period, mode: ReportMode): Report
   };
 
   const m: ReportModel = {
-    hasAny: all.length > 0,
+    hasAny: all.length > 0 || hasClosedJobs(db),
     period,
     billedCents: 0,
     receivedCents: 0,
@@ -239,13 +244,15 @@ export function buildReport(db: AppDb, period: Period, mode: ReportMode): Report
     .sort(([a], [b]) => a - b)
     .map(([id, tenths]) => ({ name: agencyShortName(agencies.get(id)?.name ?? ''), tenths }));
 
-  const exp = db.select().from(expensesTable).all() as Expense[];
   const re = new Map<ExpenseKind, number>();
   const nr = new Map<ExpenseKind, number>();
-  for (const e of exp) {
+  for (const e of rawRows<{ jobId: number; kind: ExpenseKind; reimbursable: number; amount: number }>(
+    db,
+    'select job_id as jobId, kind, reimbursable, amount_cents as amount from expenses',
+  )) {
     if (!inPeriod.has(e.jobId)) continue;
-    const map = e.reimbursable ? re : nr;
-    map.set(e.kind, (map.get(e.kind) ?? 0) + e.amountCents);
+    const map = e.reimbursable === 1 ? re : nr;
+    map.set(e.kind, (map.get(e.kind) ?? 0) + e.amount);
   }
   const list = (map: Map<ExpenseKind, number>) => [...map.entries()].map(([kind, cents]) => ({ kind, label: EXPENSE_KIND_LABEL[kind], cents }));
   m.expenses = { reimbursed: list(re), notReimbursed: list(nr) };

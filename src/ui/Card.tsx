@@ -60,6 +60,42 @@ export function ListGroup({ children, style }: { children: ReactNode; style?: St
   );
 }
 
+/**
+ * One slice of a long ListGroup inside a virtualised list (S-11 Invoices): the card's top edge and corners only on the
+ * `first` slice, its bottom edge only on the `last`; rows keep the 1 px line between them, also above a continuing
+ * slice — stacked slices look like one ListGroup.
+ */
+export function ListGroupSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+  const { colors, radius, shadows } = useTheme();
+  const items = Children.toArray(children).filter(isValidElement);
+  const top = first ? radius.lg : 0;
+  const bottom = last ? radius.lg : 0;
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surfaceRaised,
+        borderColor: colors.line,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        borderTopWidth: first ? 1 : 0,
+        borderBottomWidth: last ? 1 : 0,
+        borderTopLeftRadius: top,
+        borderTopRightRadius: top,
+        borderBottomLeftRadius: bottom,
+        borderBottomRightRadius: bottom,
+        boxShadow: shadows.card,
+        overflow: 'hidden',
+      }}
+    >
+      {items.map((c, i) => (
+        <View key={c.key ?? i} style={i > 0 || !first ? { borderTopWidth: 1, borderTopColor: colors.line } : null}>
+          {c}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export interface ListRowProps {
   title: string;
   subtitle?: string;

@@ -83,6 +83,22 @@ describe('jobs', () => {
     expect(J.effectiveEnd('2026-11-30T22:00', '2026-11-30T02:00')).toBe('2026-12-01T02:00');
   });
 
+  it('recent page for S-07 Past / All: the newest jobs rounded out to whole days', () => {
+    const a = A.createAgency(db, { name: 'Lakeside', color: 'blue' }, RULES);
+    const at = (d: string, h: string) => J.insertJob(db, { agencyId: a, type: 'medical', bookedStart: `${d}T${h}`, bookedEnd: `${d}T23:00` });
+    at('2026-11-01', '09:00');
+    at('2026-11-02', '09:00');
+    at('2026-11-02', '13:00');
+    at('2026-11-03', '09:00');
+    const days = (count: number) => J.listRecentJobItems(db, count).map((j) => j.bookedStart);
+    expect(days(1)).toEqual(['2026-11-03T09:00']);
+    // The 2nd newest falls on Nov 2: both Nov 2 jobs come, newest first.
+    expect(days(2)).toEqual(['2026-11-03T09:00', '2026-11-02T13:00', '2026-11-02T09:00']);
+    expect(days(4)).toEqual(J.listJobItems(db).map((j) => j.bookedStart));
+    // More than there are → all of them.
+    expect(days(250)).toHaveLength(4);
+  });
+
   it('suggests the last miles logged at a location', () => {
     const a = A.createAgency(db, { name: 'L', color: 'blue' }, RULES);
     J.insertJob(db, { agencyId: a, type: 'medical', location: 'Downtown clinic', status: 'completed', milesTenths: 120, bookedStart: '2026-11-17T09:00', bookedEnd: '2026-11-17T10:00' });
@@ -122,7 +138,8 @@ describe('holidays, settings, CEU', () => {
     H.ensureFederalHolidays(db, [2026]);
     const thanks = H.listHolidays(db).find((h) => h.date === '2026-11-26')!;
     H.setHolidayEnabled(db, thanks.id, false);
-    H.ensureFederalHolidays(db, [2026, 2027]);
+    expect(H.ensureFederalHolidays(db, [2026, 2027])).toBe(11); // only 2027's were missing
+    expect(H.ensureFederalHolidays(db, [2026, 2027])).toBe(0); // app start with nothing missing: no write
     expect(H.enabledHolidaySet(db).has('2026-11-26')).toBe(false);
     expect(H.enabledHolidaySet(db).has('2027-11-25')).toBe(true);
     H.addHoliday(db, '2026-11-27', 'Day after Thanksgiving');
@@ -157,6 +174,13 @@ describe('backup dump / restore / delete all', () => {
     J.insertJob(db, { agencyId: a, type: 'medical', bookedStart: '2026-11-17T09:00', bookedEnd: '2026-11-17T10:00', invoiceId: inv }, [{ kind: 'tolls', amountCents: 300, reimbursable: true }]);
     S.updateSettings(db, { theme: 'light' });
     const dump = D.dumpAll(db);
+    // Raw SQL dump = the query builder's rows (booleans, JSON, nulls; same key order).
+    for (const name of D.TABLE_NAMES) {
+      const built = db.select().from(D.TABLES[name]).all();
+      expect(dump[name]).toEqual(built);
+      expect(dump[name].map((r) => Object.keys(r))).toEqual(built.map((r) => Object.keys(r)));
+    }
+    expect(dump.jobs.length + dump.expenses.length + dump.settings.length).toBeGreaterThan(2);
 
     const deleted: string[] = [];
     D.deleteAllData(db, { deleteFile: () => undefined, deleteDir: (p) => deleted.push(p) });

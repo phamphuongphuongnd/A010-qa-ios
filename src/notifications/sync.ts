@@ -67,12 +67,25 @@ export function planInput(db: AppDb): PlanInput {
 }
 
 /** Replaces our scheduled reminders with the current plan (only when allowed). Returns the plan. */
+/** What this run scheduled last, per adapter (id → the notification as JSON). */
+const lastScheduled = new WeakMap<NotificationAdapter, Map<string, string>>();
+
 export async function syncNotifications(db: AppDb, adapter: NotificationAdapter, now: Date = new Date()): Promise<LocalNotification[]> {
   const plan = planNotifications(planInput(db), now);
   if ((await adapter.permission()) !== 'granted') return plan;
   const keep = new Set(plan.map((n) => n.id));
-  for (const id of await adapter.scheduledIds()) if (id.startsWith(ID_PREFIX) && !keep.has(id)) await adapter.cancel(id);
-  for (const n of plan) await adapter.schedule(n);
+  const scheduled = new Set(await adapter.scheduledIds());
+  for (const id of scheduled) if (id.startsWith(ID_PREFIX) && !keep.has(id)) await adapter.cancel(id);
+  // perf2: this runs after every write (closing a job, …) — re-schedule only what changed or is no longer pending.
+  let last = lastScheduled.get(adapter);
+  if (!last) lastScheduled.set(adapter, (last = new Map()));
+  for (const id of [...last.keys()]) if (!keep.has(id)) last.delete(id);
+  for (const n of plan) {
+    const json = JSON.stringify(n);
+    if (scheduled.has(n.id) && last.get(n.id) === json) continue;
+    await adapter.schedule(n);
+    last.set(n.id, json);
+  }
   return plan;
 }
 

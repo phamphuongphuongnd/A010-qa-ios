@@ -32,7 +32,7 @@ export {
   type ChipTone,
 } from './Chips';
 export { AgencyDot, AgencyName } from './Agency';
-export { Amount, Card, Divider, GroupLabel, ListGroup, ListRow, Overline, SectionHeader, type ListRowProps } from './Card';
+export { Amount, Card, Divider, GroupLabel, ListGroup, ListGroupSlice, ListRow, Overline, SectionHeader, type ListRowProps } from './Card';
 export { JobCard, JobRow, type JobCardProps } from './JobCard';
 export { AgencyHeader, InvoiceLine, InvoiceRow, LineGroup, SummaryStrip, TotalRow, type StripCell } from './Invoice';
 export { BillingBreakdown, type BillingStep } from './BillingBreakdown';
@@ -90,4 +90,5 @@ export { ButtonBar, Content, NavBar, Screen, TitleBar } from './Layout';
 export { TAB_ICONS, TabIcon, useTabBarOptions } from './TabBar';
 export { AppIcon, LogoMark } from './Logo';
 export { TOUCH_MIN } from './touch';
+export { clearCrash, CrashScreen, installCrashHandler, isCrashed, reportCrash, useCrashed } from './Crash';
 export { atLeastScale, billingStacked, formCellBasis, jobActionsStacked } from './textLayout';

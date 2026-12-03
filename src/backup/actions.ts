@@ -38,6 +38,8 @@ export interface BackupEnv {
   refreshReminders: () => Promise<void>;
   /** Open screens re-read these tables (@/db markTablesChanged) — restore's truncating deletes send no change event. */
   tablesChanged: (tables: readonly string[]) => void;
+  /** Hold screen refreshes while a restore runs (@/db suspendLiveUpdates). */
+  suspendLive?: () => () => void;
   /** After a restore: re-plan notifications for the restored data (never throws). */
   afterRestore?: () => Promise<void>;
 }
@@ -49,7 +51,15 @@ export interface BackupEnv {
 export type BackUpResult = { where: 'folder' | 'shared'; made: MadeBackup } | { where: 'not_shared' };
 
 export function makeBackupActions(env: BackupEnv) {
-  const deps = (): BackupDeps => ({ db: env.db, io: env.io, rng: env.rng, appVersion: env.appVersion, now: env.now, tablesChanged: env.tablesChanged });
+  const deps = (): BackupDeps => ({
+    db: env.db,
+    io: env.io,
+    rng: env.rng,
+    appVersion: env.appVersion,
+    now: env.now,
+    tablesChanged: env.tablesChanged,
+    suspendLive: env.suspendLive,
+  });
 
   return {
     /** First backup: password typed twice (validate with `validateBackupPassword`), derived once, kept on the phone. */
@@ -127,7 +137,7 @@ export function makeBackupActions(env: BackupEnv) {
     },
 
     /** Step 2: password → decrypted + checked, nothing changed yet (the confirm shows its date and counts). */
-    open: (file: Uint8Array, password: string, onStep?: OnStep): Promise<OpenedBackup> => openBackup(file, password, onStep),
+    open: (file: Uint8Array, password: string, onStep?: OnStep): Promise<OpenedBackup> => openBackup(env.db, file, password, onStep),
 
     /** Step 3: "Replace". */
     async restore(opened: OpenedBackup, onStep?: OnStep): Promise<void> {

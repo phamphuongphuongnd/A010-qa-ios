@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 
 import type { LocalDate } from '@/domain/types';
 
+import { rawRows } from '../raw';
 import { holidays } from '../schema';
 import type { AppDb, Holiday } from '../types';
 
@@ -12,14 +13,7 @@ export function listHolidays(db: AppDb): Holiday[] {
 
 /** What the billing engine gets as `ctx.holidays`: enabled dates only. */
 export function enabledHolidaySet(db: AppDb): ReadonlySet<LocalDate> {
-  return new Set(
-    db
-      .select({ d: holidays.date })
-      .from(holidays)
-      .where(eq(holidays.enabled, true))
-      .all()
-      .map((r) => r.d),
-  );
+  return new Set(rawRows<{ date: LocalDate }>(db, 'select date from holidays where enabled = 1').map((r) => r.date));
 }
 
 /** S-21 "+ Add holiday" (a date already listed is renamed and enabled). */
@@ -38,11 +32,17 @@ export function deleteHoliday(db: AppDb, id: number): void {
 /** US federal holidays of a year — one source of truth in src/domain (1B). */
 export { usFederalHolidays } from '@/domain/profile';
 
-/** Adds the federal holidays of these years that are missing (never re-enables one the user turned off). */
-export function ensureFederalHolidays(db: AppDb, years: number[]): void {
-  for (const y of years) {
-    for (const h of usFederalHolidays(y)) {
-      db.insert(holidays).values({ date: h.date, name: h.name, enabled: true }).onConflictDoNothing().run();
-    }
-  }
+/**
+ * Adds the federal holidays of these years that are missing (never re-enables one the user turned off). Returns how
+ * many were added. perf2: runs at every app start — one read, and writes only when something is missing (it did 33
+ * builder INSERTs per start on the A13).
+ */
+export function ensureFederalHolidays(db: AppDb, years: number[]): number {
+  const have = new Set(rawRows<{ date: string }>(db, 'select date from holidays').map((r) => r.date));
+  const missing = years.flatMap((y) => usFederalHolidays(y)).filter((h) => !have.has(h.date));
+  if (!missing.length) return 0;
+  db.transaction((tx) => {
+    for (const h of missing) tx.insert(holidays).values({ date: h.date, name: h.name, enabled: true }).onConflictDoNothing().run();
+  });
+  return missing.length;
 }

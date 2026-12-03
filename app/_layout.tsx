@@ -7,6 +7,7 @@ import {
   IBMPlexSans_700Bold,
   useFonts,
 } from '@expo-google-fonts/ibm-plex-sans';
+import type { ErrorBoundaryProps } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -24,9 +25,12 @@ import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifica
 import { RouterBridge } from '@/services/router';
 import { useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
-import { Button, SnackbarHost, Txt } from '@/ui';
+import { Button, clearCrash, CrashScreen, installCrashHandler, SnackbarHost, Txt, useCrashed } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
+
+// An error thrown in a handler / timer would close the release app: show "Something went wrong" + Reload instead.
+installCrashHandler();
 
 // S3 reminders re-planned after a backup / restore (S1) and after Delete all / sample load / sample removal (S1).
 setBackupReminderHooks({ refresh: refreshReminders, afterRestore });
@@ -57,6 +61,9 @@ export default function RootLayout() {
   // 1C: every screen reads SQLite synchronously, so the bundled migrations finish before the first one renders.
   const [dbState, setDbState] = useState<'opening' | 'ready' | 'failed'>('opening');
   const [attempt, setAttempt] = useState(0);
+  // After an error escaped a handler: the crash screen; Reload re-mounts every screen (fresh reads from SQLite).
+  const crashed = useCrashed();
+  const [mount, setMount] = useState(0);
 
   useEffect(() => {
     ensureMigrated().then(
@@ -77,7 +84,14 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        {dbState === 'failed' ? (
+        {crashed ? (
+          <AppCrash
+            onReload={() => {
+              setMount((n) => n + 1);
+              clearCrash();
+            }}
+          />
+        ) : dbState === 'failed' ? (
           <DatabaseError
             onRetry={() => {
               setDbState('opening');
@@ -86,7 +100,7 @@ export default function RootLayout() {
           />
         ) : (
           // 1D: theme from settings.theme + status / navigation bar colours (also on Sheet / Dialog windows).
-          <AppThemeProvider>
+          <AppThemeProvider key={mount}>
             <RootStack />
             <SnackbarHost />
           </AppThemeProvider>
@@ -128,6 +142,24 @@ function RootStack() {
 function NotificationSetup() {
   useNotificationSetup();
   return null;
+}
+
+/** A render error anywhere below the root (expo-router wraps the root layout in it): same screen, Reload = retry. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <SafeAreaProvider>
+      <AppCrash onReload={() => void retry()} />
+    </SafeAreaProvider>
+  );
+}
+
+function AppCrash({ onReload }: { onReload: () => void }) {
+  return (
+    <>
+      <SystemBars />
+      <CrashScreen onReload={onReload} />
+    </>
+  );
 }
 
 /** The database could not be opened / migrated (disk full, corrupt file, wrong bundle): nothing else can work. */

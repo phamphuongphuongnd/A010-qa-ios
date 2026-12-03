@@ -14,6 +14,7 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
+import { codec } from './codec';
 import { pbkdf2Sha256 } from './kdf';
 
 export const MAGIC = utf8ToBytes('TRPBAK');
@@ -137,6 +138,16 @@ export function seal(plain: Uint8Array, k: BackupKey, rng: Rng): Uint8Array {
   return concatBytes(header, sealed);
 }
 
+/** `seal` through the installed codec (native AES-GCM on the phone, off the JS thread). Same bytes as `seal`. */
+export async function sealAsync(plain: Uint8Array, k: BackupKey, rng: Rng): Promise<Uint8Array> {
+  const header = writeHeader(k, rng(NONCE_LEN));
+  const sealed = await codec().gcmSeal(k.key, header.slice(28, 28 + NONCE_LEN), header, plain);
+  const out = new Uint8Array(HEADER_LENGTH + sealed.length);
+  out.set(header, 0);
+  out.set(sealed, HEADER_LENGTH);
+  return out;
+}
+
 /** The password's key for this file; throws 'wrong_password' when it doesn't match the file's key check. */
 export async function keyForFile(file: Uint8Array, password: string): Promise<BackupKey> {
   const h = readHeader(file);
@@ -154,6 +165,15 @@ export function open(file: Uint8Array, k: BackupKey): Uint8Array {
   } catch {
     throw new BackupError('corrupt', 'tag');
   }
+}
+
+/** `open` through the installed codec. */
+export async function openAsync(file: Uint8Array, k: BackupKey): Promise<Uint8Array> {
+  const h = readHeader(file);
+  if (!equal(keyCheck(k.key), h.check)) throw new BackupError('wrong_password');
+  const plain = await codec().gcmOpen(k.key, h.nonce, file.slice(0, HEADER_LENGTH), file.subarray(HEADER_LENGTH));
+  if (!plain) throw new BackupError('corrupt', 'tag');
+  return plain;
 }
 
 /** Serialized form stored on the phone (never in a backup file). */

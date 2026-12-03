@@ -13,7 +13,8 @@ import { paymentsReceivedBetween } from '@/db/repos/payments';
 import { getSettings, type SetAsideSettings } from '@/db/repos/settings';
 import { listW2Sources } from '@/db/repos/w2';
 import { jobs as jobsTable } from '@/db/schema';
-import type { AppDb, Job } from '@/db/types';
+import type { JobSummary as Job } from '@/db/repos/jobs';
+import type { AppDb } from '@/db/types';
 import { invoiceStatus } from '@/services/invoicing';
 
 import { isNow, needsClosing } from '../jobs/model';

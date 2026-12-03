@@ -1,6 +1,8 @@
-import { sql } from 'drizzle-orm';
+import { getTableName, sql } from 'drizzle-orm';
 
 import { FILE_ROOTS } from '@/files/paths';
+
+import { BOOL, JSON_, OTHER, columnKinds, mapperOf, rawAll, rawGetAsync, rawInsertRow, rawRowsAsync, rawRun, rawRunAsync } from '../raw';
 
 import type { FileStore } from '@/files/files';
 
@@ -20,7 +22,7 @@ import {
 import type { AppDb } from '../types';
 
 /** Tables in insert order (parents first). Keys are the SQL table names (= `useLive` table names). */
-const TABLES = {
+export const TABLES = {
   agencies,
   rate_profiles: rateProfiles,
   w2_sources: w2Sources,
@@ -39,9 +41,15 @@ export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
 /** Every row of every table — the body of a backup file (S-22; packing / encryption is the backup service's). */
 export type DataDump = { [K in TableName]: (typeof TABLES)[K]['$inferSelect'][] };
 
+/** Every row of one table, as the query builder returns them (raw SQL: the builder took ~3 s for 3 years on a Galaxy A13). */
+export function dumpTable<K extends TableName>(db: AppDb, name: K): DataDump[K] {
+  const table = TABLES[name];
+  return rawAll(db, `select * from "${getTableName(table)}"`, [], mapperOf(table)) as DataDump[K];
+}
+
 export function dumpAll(db: AppDb): DataDump {
   const out = {} as Record<TableName, unknown[]>;
-  for (const name of TABLE_NAMES) out[name] = db.select().from(TABLES[name]).all();
+  for (const name of TABLE_NAMES) out[name] = dumpTable(db, name);
   return out as DataDump;
 }
 
@@ -60,13 +68,162 @@ export function replaceAllData(db: AppDb, dump: DataDump): void {
     for (const name of [...TABLE_NAMES].reverse()) tx.delete(TABLES[name]).run();
     tx.run(sql`delete from sqlite_sequence`);
     for (const name of TABLE_NAMES) {
-      const rows = dump[name] ?? [];
-      // Chunks keep each INSERT under SQLite's bound-parameter limit.
-      for (let i = 0; i < rows.length; i += 50) {
-        tx.insert(TABLES[name])
-          .values(rows.slice(i, i + 50) as never)
-          .run();
-      }
+      // One single-row INSERT text per table (the phone reuses its prepared statement); the query builder's 50-row
+      // INSERTs took 6.5 s for a 3-year backup on the dev machine (qa/perf).
+      for (const row of dump[name] ?? []) rawInsertRow(tx as unknown as AppDb, TABLES[name], row as never);
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Backup body as JSON text, built and restored by SQLite (perf2)
+// ---------------------------------------------------------------------------
+
+type SettingRow = { key: string; value: string };
+
+const sqlString = (s: string) => `'${s.replace(/'/g, "''")}'`;
+/** JSON path of a property (keys are plain identifiers; quoted anyway). */
+const jsonPath = (key: string) => sqlString(`$."${key}"`);
+
+/**
+ * SQL that renders one row like `JSON.stringify(mapperOf(table)(row))`: same keys in the same order, booleans as
+ * true / false (Number(v) === 1, like Drizzle), JSON columns embedded as JSON, null as null. null when the table has a
+ * column type this can't render.
+ */
+function rowJsonSql(table: (typeof TABLES)[TableName]): string | null {
+  const cols = columnKinds(table);
+  if (cols.some((c) => c.kind === OTHER)) return null;
+  const args = cols.map((c) => {
+    const col = `"${c.name}"`;
+    const value =
+      c.kind === BOOL ? `json(case when ${col} is null then 'null' when ${col} = 1 then 'true' else 'false' end)` : c.kind === JSON_ ? `json(${col})` : col;
+    return `${sqlString(c.key)}, ${value}`;
+  });
+  return `json_object(${args.join(', ')})`;
+}
+
+export interface DumpJsonOptions {
+  /** Settings rows left out (this phone's own): keys starting with `prefix`, and `keys`. */
+  skipSettings: { prefix: string; keys: readonly string[] };
+}
+
+/**
+ * The backup's data.json: `JSON.stringify` of `dumpAll` with settings filtered — same keys, order and values — built
+ * by SQLite in ONE statement (a consistent snapshot; on the phone off the JS thread). The JS dump + stringify of a
+ * 3-year database blocked the A13's JS thread for seconds. Also returns every table's row count (same snapshot).
+ */
+export async function dumpJson(db: AppDb, opts: DumpJsonOptions): Promise<{ json: string; counts: Record<TableName, number> }> {
+  const { prefix, keys } = opts.skipSettings;
+  const settingsWhere = ` where substr("key", 1, ${prefix.length}) <> ?${keys.length ? ` and "key" not in (${keys.map(() => '?').join(', ')})` : ''}`;
+  const settingsParams = [prefix, ...keys];
+  const parts: string[] = [];
+  const counts: string[] = [];
+  for (const name of TABLE_NAMES) {
+    const table = TABLES[name];
+    const row = rowJsonSql(table);
+    if (!row) throw new Error(`dumpJson: ${name} has a column SQLite can't render`);
+    const from = `"${getTableName(table)}"${name === 'settings' ? settingsWhere : ''}`;
+    const head = `${parts.length ? ',' : '{'}${JSON.stringify(name)}:[`;
+    parts.push(`${sqlString(head)} || coalesce((select group_concat(${row}, ',' order by rowid) from ${from}), '') || ']'`);
+    counts.push(`(select count(*) from ${from}) as ${sqlString(name)}`);
+  }
+  // Parameters bind in text order: the settings filter appears once in the json part, once in the counts.
+  const r = await rawGetAsync<Record<string, unknown>>(
+    db,
+    `select ${parts.join(' || ')} || '}' as "json", ${counts.join(', ')}`,
+    [...settingsParams, ...settingsParams],
+  );
+  if (!r || typeof r.json !== 'string') throw new Error('dumpJson: no result');
+  const out = {} as Record<TableName, number>;
+  for (const name of TABLE_NAMES) out[name] = Number(r[name] ?? 0);
+  return { json: r.json, counts: out };
+}
+
+/**
+ * Checks a backup's data.json (an object whose agencies and jobs are arrays) and counts its rows — by SQLite, off
+ * the JS thread on the phone (no JSON.parse of megabytes in JS). null when it isn't such JSON.
+ */
+export async function countDataJson(db: AppDb, json: string): Promise<{ agencies: number; jobs: number; invoices: number } | null> {
+  const ok = await rawGetAsync<{ ok: number }>(db, 'select json_valid(?) as ok', [json]);
+  if (!ok || Number(ok.ok) !== 1) return null;
+  const r = await rawGetAsync<Record<string, unknown>>(
+    db,
+    `with d(j) as (select ?)
+     select json_type(j) as top, json_type(j, '$.agencies') as a, json_type(j, '$.jobs') as j,
+       json_array_length(j, '$.agencies') as na, json_array_length(j, '$.jobs') as nj,
+       case when json_type(j, '$.invoices') = 'array' then json_array_length(j, '$.invoices') else 0 end as ni
+     from d`,
+    [json],
+  );
+  if (!r || r.top !== 'object' || r.a !== 'array' || r.j !== 'array') return null;
+  return { agencies: Number(r.na ?? 0), jobs: Number(r.nj ?? 0), invoices: Number(r.ni ?? 0) };
+}
+
+/**
+ * S-22 Restore "Replace" from data.json text: one transaction, the rows inserted by SQLite from the JSON (multi-row
+ * INSERT … SELECT over json_each — on the phone off the JS thread; row-by-row from JS took ~9 s for 3 years on a
+ * Galaxy A13). Same rows as `replaceAllData(db, JSON.parse(json))`: same columns (a property missing from every row
+ * takes its SQL default; tables whose rows differ take the row-by-row path), JSON columns stored as JSON text,
+ * booleans 0 / 1. `settingsOf` gets the file's settings rows and returns the rows to write (this phone's own kept).
+ * Any failure rolls everything back. The caller keeps screens from querying meanwhile (a sync query on the same
+ * connection waits for the running statement).
+ */
+export async function replaceAllDataJson(db: AppDb, json: string, settingsOf: (fromFile: SettingRow[]) => SettingRow[]): Promise<void> {
+  rawRun(db, 'begin immediate');
+  try {
+    for (const name of [...TABLE_NAMES].reverse()) rawRun(db, `delete from "${getTableName(TABLES[name])}"`);
+    rawRun(db, 'delete from sqlite_sequence');
+    await rawRunAsync(db, 'create temp table if not exists restore_rows (t text not null, i integer not null, v blob not null)');
+    await rawRunAsync(db, 'delete from temp.restore_rows');
+    // One parse of the whole text: every row's JSON object, by table and position.
+    await rawRunAsync(
+      db,
+      `insert into temp.restore_rows (t, i, v) select p.key, e.key, jsonb(e.value) from json_each(?) p, json_each(p.value) e where p.type = 'array'`,
+      [json],
+    );
+    for (const name of TABLE_NAMES) {
+      if (name === 'settings') {
+        const fromFile = await rawRowsAsync<SettingRow>(
+          db,
+          `select json_extract(v, '$.key') as "key", json_extract(v, '$.value') as "value" from temp.restore_rows where t = 'settings' order by i`,
+        );
+        for (const row of settingsOf(fromFile)) rawInsertRow(db, TABLES.settings, row);
+      } else await insertFromRows(db, name);
+    }
+    await rawRunAsync(db, 'delete from temp.restore_rows');
+    rawRun(db, 'commit');
+  } catch (e) {
+    try {
+      rawRun(db, 'rollback');
+    } catch {
+      // SQLite already rolled back.
+    }
+    throw e;
+  }
+}
+
+async function insertFromRows(db: AppDb, name: TableName): Promise<void> {
+  const table = TABLES[name];
+  const cols = columnKinds(table);
+  const has = await rawGetAsync<Record<string, unknown>>(
+    db,
+    `select count(*) as n${cols.map((c, i) => `, coalesce(sum(json_type(v, ${jsonPath(c.key)}) is not null), 0) as c${i}`).join('')} from temp.restore_rows where t = ?`,
+    [name],
+  );
+  const n = Number(has?.n ?? 0);
+  if (!n) return;
+  const seen = cols.map((_, i) => Number(has?.[`c${i}`] ?? 0));
+  const present = cols.filter((_, i) => seen[i] === n);
+  if (seen.some((k) => k > 0 && k < n) || cols.some((c) => c.kind === OTHER) || !present.length) {
+    // Rare (rows with different properties): row by row, like replaceAllData.
+    const rows = await rawRowsAsync<{ v: string }>(db, 'select json(v) as v from temp.restore_rows where t = ? order by i', [name]);
+    for (const r of rows) rawInsertRow(db, table, JSON.parse(r.v));
+    return;
+  }
+  const exprs = present.map((c) => (c.kind === JSON_ ? `nullif(v -> ${jsonPath(c.key)}, 'null')` : `json_extract(v, ${jsonPath(c.key)})`));
+  await rawRunAsync(
+    db,
+    `insert into "${getTableName(table)}" (${present.map((c) => `"${c.name}"`).join(', ')}) select ${exprs.join(', ')} from temp.restore_rows where t = ? order by i`,
+    [name],
+  );
 }

@@ -2,18 +2,18 @@
  * S-07 Jobs (tab 2, product.md S-07, mockup 06-s-07-jobs.html): "Search job #", Upcoming · Past · All, agency filter
  * (several) + status chips, list grouped by day, swipe left → Complete (upcoming) / Delete (when allowed), + Job.
  */
+import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { formatDayDate, formatUsd } from '@/domain';
 
 import { db, useLive } from '@/db';
 import { listAgencies } from '@/db/repos/agencies';
 import { listInvoices } from '@/db/repos/invoices';
-import { listJobs } from '@/db/repos/jobs';
+import { hasAnyJob, listJobItems, listRecentJobItems } from '@/db/repos/jobs';
 import { listW2Sources } from '@/db/repos/w2';
-import type { Job } from '@/db/types';
+import type { JobListItem as Job } from '@/db/repos/jobs';
 import { t } from '@/i18n';
 import { routes, type JobsSegment } from '@/routes';
 import { appDeps } from '@/services';
@@ -44,11 +44,17 @@ import {
 
 import { deleteWithUndo, errorText } from '../actions';
 import { JobListRow, payerOptions, SearchBox } from '../components';
+import { SwipeRow } from '../SwipeRow';
 import { clearFilters, filterJobs, groupByDay, isFiltered, STATUS_FILTERS, type JobsFilter, type StatusFilter } from '../jobsList';
 import { jobChipStatus, jobWhen, makeAmountReader, needsClosing } from '../model';
 
 /** FAB 56 + 16 margin + 8 gap: the Undo snackbar sits above it. */
 const FAB_CLEARANCE = 80;
+
+/** Past / All first read: the newest jobs (~3 months for a busy interpreter); the rest when the list nears its end. */
+export const RECENT_JOBS = 250;
+/** perf2: Past / All grow 250 → 1,000 → everything as the list nears its end (all 3,000 at once froze 600 ms on the A13). */
+export const RECENT_STEPS: readonly number[] = [RECENT_JOBS, 1000];
 
 export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segment?: JobsSegment | null; agencyId?: number | null }) {
   const { colors, radius } = useTheme();
@@ -73,7 +79,20 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     }));
   }
 
-  const jobs = useLive(() => listJobs(db), [], ['jobs']);
+  // Upcoming (the tab's default) reads only the open jobs — a few dozen, not years of history (qa/perf). Needs closing
+  // is a subset of them, so its count comes from them in every segment. Past / All read the newest RECENT_JOBS first
+  // (3 years took ~1.5 s to show on a Galaxy A13), then the newest 1,000, then everything as the list nears its end
+  // (RECENT_STEPS) — or everything at once when a filter is on.
+  const ahead = filter.segment === 'upcoming';
+  const [step, setStep] = useState(0);
+  const limit = RECENT_STEPS[step];
+  const paged = !ahead && limit !== undefined && !isFiltered(filter);
+  const openJobs = useLive(() => listJobItems(db, { statuses: ['upcoming'] }), [], ['jobs']);
+  const history = useLive(() => (ahead ? null : paged ? listRecentJobItems(db, limit!) : listJobItems(db)), [ahead, paged, limit], ['jobs']);
+  // A page that already holds every job (fewer than its limit) needs no next step.
+  const more = paged && history !== null && history.length >= limit!;
+  const jobs = history ?? openJobs;
+  const anyJob = useLive(() => hasAnyJob(db), [], ['jobs']);
   const agencies = useLive(() => listAgencies(db, { includeArchived: true }), [], ['agencies']);
   const w2s = useLive(() => listW2Sources(db, { includeArchived: true }), [], ['w2_sources']);
   const lockedInvoices = useLive(
@@ -133,15 +152,13 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     return (
       <View key={job.id} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line } : undefined}>
         {action ? (
-          <ReanimatedSwipeable
-            friction={2}
-            rightThreshold={48}
-            overshootRight={false}
-            renderRightActions={(_p, _t, methods: SwipeableMethods) => (
+          <SwipeRow
+            resetKey={job.id}
+            action={(close) => (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  methods.close();
+                  close();
                   run(action);
                 }}
                 style={[styles.swipeAct, { backgroundColor: action === 'complete' ? colors.brand : colors.danger }]}
@@ -154,7 +171,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
             )}
           >
             {row}
-          </ReanimatedSwipeable>
+          </SwipeRow>
         ) : (
           row
         )}
@@ -162,8 +179,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
     );
   };
 
-  const empty =
-    jobs.length === 0 ? (
+  const empty = !anyJob ? (
       <EmptyState icon="jobs" title={t('jobs:s07.noJobsTitle')} body={t('jobs:s07.noJobsBody')} />
     ) : isFiltered(filter) ? (
       <EmptyState icon="search" title={t('jobs:s07.noMatch')} actionLabel={t('jobs:s07.clearFilters')} actionVariant="secondary" onAction={() => setFilter(clearFilters)} />
@@ -171,7 +187,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
       <EmptyState icon="jobs" title={t(`jobs:s07.empty.${filter.segment}`)} />
     );
 
-  const needsCount = jobs.filter((j) => needsClosing(j, now)).length;
+  const needsCount = openJobs.filter((j) => needsClosing(j, now)).length;
 
   return (
     <Screen
@@ -230,13 +246,18 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
       }
       overlay={<Fab label={t('jobs:fab')} accessibilityLabel={t('jobs:fabA11y')} onPress={() => router.push(routes.jobNew())} />}
     >
-      <FlatList
+      {/* Virtualised (FlashList v2): only the day groups on screen are mounted; cells of the same size class are reused. */}
+      <FlashList
         data={groups}
         keyExtractor={(g) => g.date}
+        getItemType={(g) => Math.min(g.jobs.length, 4)}
         keyboardShouldPersistTaps="handled"
         style={{ marginHorizontal: -16 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FAB_CLEARANCE + 24 }}
+        ItemSeparatorComponent={GroupGap}
         ListEmptyComponent={empty}
+        onEndReached={more ? () => setStep((n) => Math.min(n + 1, RECENT_STEPS.length)) : undefined}
+        onEndReachedThreshold={2}
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
             <View style={{ paddingTop: 8 }}>
@@ -283,5 +304,10 @@ const styles = StyleSheet.create({
   chipRow: { paddingHorizontal: 16, columnGap: 8, alignItems: 'center' },
   chipFrame: { minHeight: 48, justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderWidth: 1 },
-  swipeAct: { width: 104, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  swipeAct: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
 });
+
+/** 8 dp between day groups (what `gap: 8` gave the FlatList). */
+function GroupGap() {
+  return <View style={{ height: 8 }} />;
+}

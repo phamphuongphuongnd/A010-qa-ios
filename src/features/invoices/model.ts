@@ -3,7 +3,6 @@
  * tested on the §8 sample with the real engine (__tests__/model.test.ts). Imports repo files directly (never '@/db',
  * which opens the phone database) so Jest can run them on better-sqlite3.
  */
-import { count, isNotNull, max } from 'drizzle-orm';
 
 import {
   billingBasis,
@@ -33,9 +32,9 @@ import { t } from '@/i18n';
 import { getAgency, getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { listHolidays } from '@/db/repos/holidays';
 import { displayNumber, getInvoiceWithPaid, listInvoiceLines, listInvoices, type InvoiceWithPaid } from '@/db/repos/invoices';
-import { jobsOnInvoice, listExpenses } from '@/db/repos/jobs';
+import { expensesOnInvoice, jobsOnInvoice } from '@/db/repos/jobs';
 import { listPayments } from '@/db/repos/payments';
-import { jobs, payments } from '@/db/schema';
+import { rawRows } from '@/db/raw';
 import type { Agency, AppDb, InvoiceLine, Job, Payment } from '@/db/types';
 import { invoiceStatus, type InvoiceDisplayStatus } from '@/services/invoicing';
 import { toJobInput } from '@/services/jobs';
@@ -106,14 +105,50 @@ export interface InvoiceListModel {
   overdueCents: number;
 }
 
+/** Rows per mounted slice: All holds ~270 invoices after 3 years, drawn in one ScrollView it took 2–3 s on a Galaxy A13. */
+export const SLICE_ROWS = 10;
+
+export type InvoiceListEntry =
+  | { kind: 'strip'; key: string }
+  | { kind: 'segmentEmpty'; key: string }
+  | {
+      kind: 'slice';
+      key: string;
+      group: InvoiceListGroup;
+      items: InvoiceListItem[];
+      first: boolean;
+      last: boolean;
+    };
+
+/** The list as virtualised entries: summary strip, then each agency's invoices in slices of SLICE_ROWS (header on the first). */
+export function invoiceEntries(m: InvoiceListModel): InvoiceListEntry[] {
+  const out: InvoiceListEntry[] = [];
+  if (m.outstandingCents > 0) out.push({ kind: 'strip', key: 'strip' });
+  if (m.groups.length === 0) out.push({ kind: 'segmentEmpty', key: 'empty' });
+  for (const g of m.groups) {
+    for (let i = 0; i < g.items.length; i += SLICE_ROWS) {
+      out.push({
+        kind: 'slice',
+        key: `${g.agency.id}:${i}`,
+        group: g,
+        items: g.items.slice(i, i + SLICE_ROWS),
+        first: i === 0,
+        last: i + SLICE_ROWS >= g.items.length,
+      });
+    }
+  }
+  return out;
+}
+
+// Raw SQL (perf2): the query builder mapped every grouped row on the A13 (Invoices tab open).
 function jobCounts(db: AppDb): Map<number, number> {
-  const rows = db.select({ id: jobs.invoiceId, n: count() }).from(jobs).where(isNotNull(jobs.invoiceId)).groupBy(jobs.invoiceId).all();
-  return new Map(rows.map((r) => [r.id as number, Number(r.n)]));
+  const rows = rawRows<{ id: number; n: number }>(db, 'select invoice_id as id, count(*) as n from jobs where invoice_id is not null group by invoice_id');
+  return new Map(rows.map((r) => [Number(r.id), Number(r.n)]));
 }
 
 function lastPaid(db: AppDb): Map<number, LocalDate> {
-  const rows = db.select({ id: payments.invoiceId, d: max(payments.receivedOn) }).from(payments).groupBy(payments.invoiceId).all();
-  return new Map(rows.flatMap((r) => (r.d ? [[r.id, r.d as LocalDate] as const] : [])));
+  const rows = rawRows<{ id: number; d: string | null }>(db, 'select invoice_id as id, max(received_on) as d from payments group by invoice_id');
+  return new Map(rows.flatMap((r) => (r.d ? [[Number(r.id), r.d as LocalDate] as const] : [])));
 }
 
 /** "LKS-101 · Nov 16–29", "Draft · Nov 30–Dec 13", "Nov 16–30" (portal period). */
@@ -314,10 +349,11 @@ function lineTags(l: InvoiceLine, ctx: JobCtx | undefined, date: LocalDate, holi
   return out;
 }
 
-export function buildLineViews(db: AppDb, invoiceId: number): LineView[] {
+/** `jobs`: the invoice's jobs when the caller already read them (S-12 reads them once for lines, count and explanation). */
+export function buildLineViews(db: AppDb, invoiceId: number, jobs: readonly Job[] = jobsOnInvoice(db, invoiceId)): LineView[] {
   const lines = listInvoiceLines(db, invoiceId);
   const jobMap = new Map<number, JobCtx>();
-  for (const j of jobsOnInvoice(db, invoiceId)) jobMap.set(j.id, jobContext(j));
+  for (const j of jobs) jobMap.set(j.id, jobContext(j));
   const holidayNames = new Map(listHolidays(db).map((h) => [h.date, h.name]));
   return lines.map((l) => {
     const ctx = l.jobId !== null ? jobMap.get(l.jobId) : undefined;
@@ -409,11 +445,13 @@ export function groupLines(lines: LineView[]): LineGroupView[] {
 // ---------------------------------------------------------------- explanation
 
 /** Generated "Explanation of charges" sentences, one per job that needs one (engine's `explainJob`). */
-export function autoExplanation(db: AppDb, invoiceId: number, agencyName: string): string[] {
+export function autoExplanation(db: AppDb, invoiceId: number, agencyName: string, jobs: readonly Job[] = jobsOnInvoice(db, invoiceId)): string[] {
   const short = agencyShortName(agencyName);
-  return jobsOnInvoice(db, invoiceId).flatMap((job) => {
+  // One expenses query for the whole invoice (was one per job: 46 of 61 ms on a 91-line invoice, qa/perf).
+  const expenses = expensesOnInvoice(db, invoiceId);
+  return jobs.flatMap((job) => {
     if (!job.ruleSnapshot || !job.billing?.billable) return [];
-    const s = explainJob(toJobInput(job, listExpenses(db, job.id)), job.ruleSnapshot, job.billing, { agencyName: short }).sentence;
+    const s = explainJob(toJobInput(job, expenses.get(job.id) ?? []), job.ruleSnapshot, job.billing, { agencyName: short }).sentence;
     return s ? [s] : [];
   });
 }
@@ -506,8 +544,9 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
   const status = displayStatus(inv, today);
   const recon = inv.kind === 'reconciliation';
   const number = recon ? null : displayNumber(inv);
-  const lines = buildLineViews(db, id);
-  const jobsCount = jobsOnInvoice(db, id).length;
+  const jobs = jobsOnInvoice(db, id);
+  const lines = buildLineViews(db, id, jobs);
+  const jobsCount = jobs.length;
   const pays = listPayments(db, id);
   const outstandingCents = outstandingOf(inv);
   const closedShortCents = inv.status === 'closed_short' ? (inv.closedShortCents ?? 0) : 0;
@@ -527,7 +566,7 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
         : '';
     return { lineId: c.key, title: `${l.title} · ${l.kind}${outcome}`, amountCents: c.amountCents, labels };
   });
-  const auto = recon ? [] : autoExplanation(db, id, agency.name);
+  const auto = recon ? [] : autoExplanation(db, id, agency.name, jobs);
   const edited = inv.explanation !== null;
   const explanationLines = edited ? (inv.explanation ?? '').split('\n').filter((s) => s.trim()) : auto;
   const sent = inv.status === 'sent' || inv.status === 'submitted' || inv.status === 'closed_short';

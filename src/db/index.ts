@@ -7,7 +7,7 @@
  */
 export { db, DB_NAME } from './client';
 export { ensureMigrated, assertSchema, REQUIRED_TABLES } from './migrate';
-export { useLive, useTablesVersion, markTablesChanged, type LiveTable } from './useLive';
+export { useLive, useTablesVersion, markTablesChanged, suspendLiveUpdates, type LiveTable } from './useLive';
 export * from './types';
 export { parseRateProfile, rateProfileSchema, defaultRateProfile, InvalidRateProfileError } from './rules';
 export type { CeuCategory, InvoiceKind, InvoiceStoredStatus, JobStatus, PaymentMethod } from './schema';

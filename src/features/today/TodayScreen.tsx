@@ -2,13 +2,13 @@
  * S-02 Today (tab 1, product.md S-02, mockup 02-s-02-today.html): reminder cards (backup, sample data), Needs closing
  * with quick Complete / Cancelled / No-show, Today, Next 7 days, invoices to act on, Set-aside · last 30 days, + Job.
  */
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { dateOf, dayOfWeek, formatPercent, formatShortDate, formatUsd, WEEKDAY_NAMES } from '@/domain';
 
 import { db, useLive } from '@/db';
-import type { Job } from '@/db/types';
+import type { JobSummary as Job } from '@/db/repos/jobs';
 import { invoiceFiles } from '@/files';
 import { t } from '@/i18n';
 import { routes } from '@/routes';
@@ -89,6 +89,9 @@ export function TodayScreen() {
   const today = dateOf(now);
   useSnackbarOffset(FAB_CLEARANCE);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // perf2 (cold start): the first frame is the header, reminders, Needs closing and Today; Next 7 days, Invoices and
+  // Set aside follow right after (rendered in the background, interruptible by a tap).
+  const rest = useDeferredValue(true, false);
   const model = useLive(
     () => todayModel(db, now, clock),
     [now],
@@ -265,7 +268,7 @@ export function TodayScreen() {
             <View style={{ gap: 12 }}>{model.today.map((j) => card(j, { actions: false, date: dateOf(j.bookedStart) !== today }))}</View>
           </View>
         ) : null}
-        {model.next.length ? (
+        {rest && model.next.length ? (
           <View style={styles.section}>
             <SectionHeader title={t('jobs:s02.next7')} actionLabel={t('jobs:s02.seeAll')} onAction={() => router.navigate(routes.jobs({ segment: 'upcoming' }))} />
             <Card flush>
@@ -299,7 +302,7 @@ export function TodayScreen() {
             </View>
           </Card>
         ) : null}
-        {model.invoices.length ? (
+        {rest && model.invoices.length ? (
           <View style={styles.section}>
             <SectionHeader title={t('jobs:s02.invoices')} />
             <Card flush>
@@ -311,7 +314,7 @@ export function TodayScreen() {
             </Card>
           </View>
         ) : null}
-        {setAsideSection}
+        {rest ? setAsideSection : null}
       </>
     );
   }

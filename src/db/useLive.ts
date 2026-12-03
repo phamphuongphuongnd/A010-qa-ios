@@ -14,9 +14,11 @@ const subs = new Map<string, Set<() => void>>();
 let pending = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+let suspended = 0;
 
 function flush() {
   timer = null;
+  if (suspended) return; // kept in `pending` until resumed
   const changed = pending;
   pending = new Set();
   const notify = new Set<() => void>();
@@ -25,6 +27,21 @@ function flush() {
     subs.get(t)?.forEach((s) => notify.add(s));
   }
   notify.forEach((s) => s());
+}
+
+/**
+ * Hold every screen refresh until the returned function is called (then one refresh for all that changed). For a
+ * long write run off the JS thread (restore): a screen re-querying meanwhile would wait for it and read half of it.
+ */
+export function suspendLiveUpdates(): () => void {
+  suspended++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    suspended--;
+    if (!suspended && pending.size) timer ??= setTimeout(flush, 16);
+  };
 }
 
 /** Record a change by hand (tests, or writes made on another connection). */
@@ -64,7 +81,8 @@ function sameDeps(a: DependencyList, b: DependencyList) {
  * Synchronous SQLite query that follows the database:
  * `const cards = useLive(() => listApplicants(db, rentalId), [rentalId], ['applicants'])`.
  * Re-runs only when `deps` change or one of `tables` was written — not on every render. While its screen is not
- * focused (another tab, a screen pushed on top) a write only marks it stale; it refreshes when focused again.
+ * focused (another tab, a screen pushed on top) a write only marks it stale, and a re-render keeps the last value;
+ * it refreshes when focused again.
  */
 export function useLive<T>(query: () => T, deps: DependencyList, tables: readonly LiveTable[]): T {
   // Opt out of React Compiler: it would memoise `query()` by its closure, so a DB write re-renders with stale rows
@@ -76,18 +94,25 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
   const stamp = stampOf(tables);
   // Render-time cache keyed by the tables' versions + the caller's deps (a variable-length useMemo).
   const cache = useRef<{ deps: DependencyList; stamp: string; value: T } | null>(null);
+  // perf2: a screen that is not focused re-rendered for another reason (navigation, a context, the clock) keeps its
+  // last rows instead of re-querying — a hidden tab re-ran 200–400 ms of queries after every write on the A13. It
+  // re-reads when focused again (focus listener below).
+  const skipped = useRef(false);
   /* eslint-disable react-hooks/refs */
   let c = cache.current;
-  if (!c || c.stamp !== stamp || !sameDeps(c.deps, deps)) {
+  const fresh = !!c && c.stamp === stamp && sameDeps(c.deps, deps);
+  if (!c || (!fresh && !(navigation && !navigation.isFocused()))) {
     c = { deps, stamp, value: query() };
     cache.current = c;
-  }
+    skipped.current = false;
+  } else if (!fresh) skipped.current = true;
   const value = c.value;
   /* eslint-enable react-hooks/refs */
 
+  // The tables' versions the shown value was read at.
   const rendered = useRef(stamp);
   useEffect(() => {
-    rendered.current = stamp;
+    rendered.current = cache.current?.stamp ?? stamp;
   });
 
   const key = tables.join(',');
@@ -104,7 +129,7 @@ export function useLive<T>(query: () => T, deps: DependencyList, tables: readonl
     };
     const off = subscribe(list, onChange);
     const offFocus = navigation?.addListener('focus', () => {
-      if (stale || rendered.current !== stampOf(list)) {
+      if (stale || skipped.current || rendered.current !== stampOf(list)) {
         stale = false;
         rerender();
       }

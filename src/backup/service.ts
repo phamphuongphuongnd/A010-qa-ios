@@ -3,14 +3,14 @@
  * Native parts (files, picker, share sheet, folder) come in through `AppFileIO` / native.ts so Jest runs all of it.
  * Never logs data or file contents. Pattern: A008 src/backup (ran on a Galaxy A13 + iPhone).
  */
-import { TABLE_NAMES, dumpAll, replaceAllData, type DataDump } from '@/db/repos/data';
+import { TABLE_NAMES, countDataJson, dumpAll, dumpJson, dumpTable, replaceAllDataJson, type DataDump } from '@/db/repos/data';
 import { getSettings, updateSettings } from '@/db/repos/settings';
 import type { AppDb } from '@/db/types';
 import { FILE_ROOTS } from '@/files/paths';
 
-import { DEVICE_KEYS, deviceRows, getDeviceValue, isDeviceRow, setDeviceValue } from './deviceStore';
-import { BackupError, keyForFile, keyFromJson, keyToJson, newBackupKey, open, seal, type BackupKey, type Rng } from './format';
-import { countDump, pack, unpack, type BackupCounts, type Manifest } from './pack';
+import { DEVICE_KEYS, DEVICE_LOCAL_SETTINGS, DEVICE_PREFIX, deviceRows, getDeviceValue, isDeviceRow, setDeviceValue } from './deviceStore';
+import { BackupError, keyForFile, keyFromJson, keyToJson, newBackupKey, openAsync, sealAsync, type BackupKey, type Rng } from './format';
+import { packBackup, unpackBackup, type BackupCounts, type Manifest } from './pack';
 
 /** The app's own files (relative to the document directory). */
 export interface AppFileIO {
@@ -35,6 +35,11 @@ export interface BackupDeps {
    * DELETE without WHERE — SQLite's truncate shortcut sends no change event (A008 B-120).
    */
   tablesChanged?: (tables: readonly string[]) => void;
+  /**
+   * Hold screen refreshes while a restore runs (the phone passes @/db `suspendLiveUpdates`): its statements run off the
+   * JS thread, and a screen re-querying meanwhile would wait for them — and read a half-restored database.
+   */
+  suspendLive?: () => () => void;
 }
 
 export type BackupStep = 'deriving' | 'packing' | 'encrypting' | 'reading' | 'checking' | 'restoring';
@@ -90,10 +95,15 @@ export interface MadeBackup {
   counts: BackupCounts & { files: number };
 }
 
-/** The data part of a backup: every row except this phone's own settings. */
+/** The data part of a backup: every row except this phone's own settings (JS reference of `backupDumpJson`). */
 export function backupDump(db: AppDb): DataDump {
   const dump = dumpAll(db);
   return { ...dump, settings: dump.settings.filter((r) => !isDeviceRow(r.key)) };
+}
+
+/** data.json of a backup (= JSON.stringify(backupDump(db))), built by SQLite off the JS thread, + row counts. */
+export function backupDumpJson(db: AppDb) {
+  return dumpJson(db, { skipSettings: { prefix: DEVICE_PREFIX, keys: DEVICE_LOCAL_SETTINGS } });
 }
 
 async function readAppFiles(io: AppFileIO): Promise<Record<string, Uint8Array>> {
@@ -110,12 +120,13 @@ export async function buildBackup(deps: BackupDeps, onStep?: OnStep): Promise<Ma
   if (!key) throw new BackupError('no_password');
   const at = deps.now?.() ?? new Date();
   onStep?.('packing');
-  const dump = backupDump(deps.db);
+  const { json, counts: rows } = await backupDumpJson(deps.db);
+  const counts = { agencies: rows.agencies, jobs: rows.jobs, invoices: rows.invoices };
   const files = await readAppFiles(deps.io);
-  const zip = pack({ dump, files, createdAt: localIso(at), appVersion: deps.appVersion });
+  const zip = await packBackup({ dataJson: json, counts, files, createdAt: localIso(at), appVersion: deps.appVersion });
   onStep?.('encrypting');
-  const bytes = seal(zip, key, deps.rng);
-  return { bytes, fileName: backupFileName(at), createdAt: localIso(at), counts: { ...countDump(dump), files: Object.keys(files).length } };
+  const bytes = await sealAsync(zip, key, deps.rng);
+  return { bytes, fileName: backupFileName(at), createdAt: localIso(at), counts: { ...counts, files: Object.keys(files).length } };
 }
 
 /** After the file was saved: S-22 "Last backup: Dec 1, 2026 · 0.4 MB", the 30-day reminder restarts. */
@@ -130,7 +141,8 @@ export function recordBackup(db: AppDb, made: Pick<MadeBackup, 'createdAt' | 'by
 
 export interface OpenedBackup {
   manifest: Manifest;
-  dump: DataDump;
+  /** data.json as text — never parsed in JS (SQLite checks, counts and restores it). */
+  data: string;
   files: Record<string, Uint8Array>;
   key: BackupKey;
   /** For the confirm text: "Backup from Dec 1, 2026 · 3 agencies · 25 jobs". */
@@ -141,16 +153,18 @@ export interface OpenedBackup {
 }
 
 /**
- * Decrypts and checks the whole file — nothing on the phone changes yet. BackupError codes: not_backup ·
- * newer_version · wrong_password · corrupt.
+ * Decrypts and checks the whole file — nothing on the phone changes yet (`db` only runs SQLite's JSON check and
+ * counts). BackupError codes: not_backup · newer_version · wrong_password · corrupt.
  */
-export async function openBackup(file: Uint8Array, password: string, onStep?: OnStep): Promise<OpenedBackup> {
+export async function openBackup(db: AppDb, file: Uint8Array, password: string, onStep?: OnStep): Promise<OpenedBackup> {
   onStep?.('deriving');
   const key = await keyForFile(file, password);
   onStep?.('checking');
-  const zip = open(file, key);
-  const { manifest, dump, files } = unpack(zip);
-  return { manifest, dump, files, key, counts: countDump(dump), createdAt: manifest.createdAt, bytes: file.length };
+  const zip = await openAsync(file, key);
+  const { manifest, dataJson, files } = await unpackBackup(zip);
+  const counts = await countDataJson(db, dataJson);
+  if (!counts) throw new BackupError('corrupt', 'dump');
+  return { manifest, data: dataJson, files, key, counts, createdAt: manifest.createdAt, bytes: file.length };
 }
 
 /**
@@ -170,16 +184,20 @@ export async function restoreBackup(deps: BackupDeps, opened: OpenedBackup, onSt
     throw e;
   }
 
-  const current = dumpAll(db).settings.filter((r) => isDeviceRow(r.key));
+  const current = dumpTable(db, 'settings').filter((r) => isDeviceRow(r.key));
   const keep = new Map(current.map((r) => [r.key, r.value]));
   for (const r of deviceRows(db)) keep.set(r.key, r.value);
   keep.set(DEVICE_KEYS.backupKey, keyToJson(opened.key));
-  const fromFile = (opened.dump.settings ?? []).filter((r) => !isDeviceRow(r.key));
-  const merged: DataDump = { ...opened.dump, settings: [...fromFile, ...[...keep].map(([key, value]) => ({ key, value }))] };
+  const settingsOf = (fromFile: { key: string; value: string }[]) => [
+    ...fromFile.filter((r) => typeof r.key === 'string' && !isDeviceRow(r.key)),
+    ...[...keep].map(([key, value]) => ({ key, value })),
+  ];
 
+  const resume = deps.suspendLive?.();
   try {
-    replaceAllData(db, merged);
+    await replaceAllDataJson(db, opened.data, settingsOf);
   } catch (e) {
+    resume?.();
     await io.deleteDir(RESTORE_STAGING);
     throw e;
   }
@@ -195,6 +213,7 @@ export async function restoreBackup(deps: BackupDeps, opened: OpenedBackup, onSt
     await io.deleteDir(RESTORE_STAGING);
   } finally {
     // Every table was replaced: announce all of them (after the files are in place, even if a move failed).
+    resume?.();
     deps.tablesChanged?.(TABLE_NAMES);
   }
 }

@@ -4,6 +4,7 @@
  * iCloud Drive), the > 30-day reminder, "Restore from backup" (file → password → "This replaces all data on this
  * phone." [Cancel] [Replace]).
  */
+import { usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,9 @@ export function BackupScreen() {
   const [shared, setShared] = useState<MadeBackup | null>(null);
   const [restoreFile, setRestoreFile] = useState<Uint8Array | null>(null);
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
+  // perf2: the work runs off the JS thread now, so Back would work mid-backup / mid-restore — held on purpose until
+  // it finishes (the button shows the spinner; a restore must not be left half-way from another screen).
+  usePreventRemove(busy != null, () => {});
 
   const run = async (what: Pending) => {
     if (!status.hasPassword) {

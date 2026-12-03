@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name           = 'TerpbookCrypto'
   s.version        = '0.1.0'
-  s.summary        = 'Terpbook native PBKDF2-HMAC-SHA256 (backup password)'
-  s.description    = 'Terpbook native PBKDF2-HMAC-SHA256 (backup password)'
+  s.summary        = 'Terpbook backup crypto: PBKDF2, raw DEFLATE, AES-GCM, SHA-256'
+  s.description    = 'Terpbook backup crypto: PBKDF2, raw DEFLATE, AES-GCM, SHA-256'
   s.author         = ''
   s.homepage       = 'https://github.com/MA-Global-VN/P_terpbook'
   s.license        = 'UNLICENSED'
@@ -11,6 +11,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
+  s.frameworks = 'Compression', 'CryptoKit'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
