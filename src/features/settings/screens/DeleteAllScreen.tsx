@@ -18,7 +18,7 @@ export function DeleteAllScreen() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Screen header={<NavBar title={t('s24.title')} />}>
+    <Screen header={<NavBar title={t('s24.title')} />} revealToEnd>
       <Callout tone="alert">{t('s24.warning')}</Callout>
       <Txt>{t('s24.body')}</Txt>
       <TextField
