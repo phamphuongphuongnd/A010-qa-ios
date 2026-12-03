@@ -23,6 +23,7 @@ import { useAppStartup } from '@/features/settings/startup';
 import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifications';
 import { RouterBridge } from '@/services/router';
+import { afterFirstScreen, FALLBACK_MS, firstScreenSettled } from '@/services/startupGate';
 import { ThemeProvider, useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
 import { perfMark } from '@/perf/marks';
@@ -37,7 +38,7 @@ installCrashHandler();
 
 /**
  * S3 reminders re-planned after a backup / restore (S1) and after Delete all / sample load / sample removal (S1).
- * perf3: wired right after the first frame, not at module load — '@/backup' brings the native crypto / codec / file
+ * perf3: wired after the first frame, not at module load (perf4: once the first screen settled) — '@/backup' brings the native crypto / codec / file
  * modules and the backup service with it, none of which the first frame needs. Nothing can back up or wipe before
  * then (S-22 / S-01 / S-24 are a tap away; the automatic backup starts 3 s after startup).
  */
@@ -46,6 +47,7 @@ function wireReminderHooks() {
   setAfterDataWipe(() => {
     afterRestore().catch(() => {});
   });
+  perfMark('wired');
 }
 
 // Android has IBM Plex Sans linked into the APK at build time (expo-font plugin in app.json) → nothing to load there.
@@ -90,10 +92,16 @@ export default function RootLayout() {
   // S1: federal holidays, weekly backup task registration, automatic backup when due — only once migrated.
   useAppStartup(dbState === 'ready');
 
-  // After the commit that draws the stack + first screen (passive effect).
+  // perf4: once the first screen has settled (Today: its part below the fold drawn; else FALLBACK_MS after the start).
   const ready = dbState === 'ready';
   useEffect(() => {
-    if (ready) wireReminderHooks();
+    if (!ready) return;
+    const id = setTimeout(firstScreenSettled, FALLBACK_MS);
+    const cancel = afterFirstScreen(wireReminderHooks);
+    return () => {
+      clearTimeout(id);
+      cancel();
+    };
   }, [ready]);
 
   if (!fontsReady || dbState === 'opening') return null;

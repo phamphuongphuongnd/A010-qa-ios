@@ -15,7 +15,9 @@ export function appDeps(): ServiceDeps {
 
 export type { BillingEngine, ServiceDeps } from './ports';
 export { ServiceError, type ServiceErrorCode } from './errors';
-export * from './invoicing';
-export * from './jobs';
-export * from './rates';
+export { afterJobLeft, closeAsShortPaid, deletePayment, draftInvoiceIds, finalizeInvoice, findTarget, inTx, invoiceBalance, invoiceStatus, jobIdsOnDraftInvoices, markInvoiceSent, markReconSubmitted, outstandingSummary, rebuildLines, recordPayment, reopenInvoice, updateInvoiceText } from './invoicing';
+export type { InvoiceDisplayStatus, PaymentResult, Target } from './invoicing';
+export { closeJob, createJob, deleteJob, jobLock, previewJob, recalculateJob, recalculateJobs, reopenJob, toJobInput, updateJob } from './jobs';
+export type { CloseJobInput, CloseResult, JobFields, JobLock } from './jobs';
+export { countJobsToRecalculate, saveRateProfile } from './rates';
 export { centsFor, dateOf, localDateOf, localDateTimeOf, spanMinutes } from './time';
