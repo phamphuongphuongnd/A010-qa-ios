@@ -1,12 +1,19 @@
 appId: com.mandaglobalvn.terpbook
 ---
-# Dismiss the iOS share sheet (iOS 26: round "Close" x; older: "Close"/"Cancel"), else swipe it down.
+# Dismiss the iOS share sheet: iPhone sheet = "Close"/"Cancel"/swipe down; iPad = popover, closed by tapping outside it
+# (the full-screen "dismiss popup" region of the hierarchy).
 - tapOn:
     text: "(Close|Cancel)"
     optional: true
 - runFlow:
     when:
-      visible: "(AirDrop|Copy|Save to Files|Messages|Mail)"
+      visible: "dismiss popup"
+    commands:
+      - tapOn:
+          point: "5%,5%"
+- runFlow:
+    when:
+      visible: "(AirDrop|Copy|Save to Files|Mail)"
     commands:
       - swipe:
           start: "50%,45%"

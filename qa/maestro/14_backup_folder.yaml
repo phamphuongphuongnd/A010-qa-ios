@@ -36,7 +36,7 @@ name: 14_backup_folder
 - tapOn:
     id: "pw-set"
 - extendedWaitUntil:
-    visible: ".*(Save to Files|Copy|AirDrop).*"
+    visible: ".*(Save to Files|Copy|AirDrop|dismiss popup).*"
     timeout: 60000
 - takeScreenshot: ${LANE}_14c_share_sheet
 - runFlow: common/close_share.yaml

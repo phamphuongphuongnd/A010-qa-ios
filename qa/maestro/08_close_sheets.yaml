@@ -8,9 +8,14 @@ name: 08_close_sheets
 - extendedWaitUntil:
     visible: "Needs closing.*"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Cancelled"
+    timeout: 15000
 - tapOn:
     text: "Cancelled"
     index: 0
+    retryTapIfNoChange: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${LANE}_08a0_after_tap

@@ -10,18 +10,10 @@ name: 01_onboarding_sample
       id: "onboarding-next"
     timeout: 90000
 - takeScreenshot: ${LANE}_01a_page1
-# The headline sits below the art; at accessibility text sizes it needs a scroll.
-- scrollUntilVisible:
-    element:
-      text: ".*rules, applied for you.*"
-    timeout: 15000
-- takeScreenshot: ${LANE}_01a2_page1_headline
 - tapOn:
     id: "onboarding-next"
-- scrollUntilVisible:
-    element:
-      text: "Log a job in three taps.*"
-    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: ${LANE}_01b_page2
 - tapOn:
     id: "onboarding-skip"

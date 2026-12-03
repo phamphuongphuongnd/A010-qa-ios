@@ -53,7 +53,9 @@ name: 15_delete_all_restart
     visible: "No jobs yet"
     timeout: 15000
 - takeScreenshot: ${LANE}_15d_today_empty
-- tapOn: "Add a job"
+- tapOn:
+    text: "Add a job"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: "New job"
     timeout: 10000
