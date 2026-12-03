@@ -1,0 +1,40 @@
+# A010 — Bước 4 · máy ảo tablet `emulator-5582` · 2026-12-03
+
+- Máy: AVD `Tablet_API_37`, Android 17, 2560×1600, density 320 (≈ 1280×800 dp), chữ 1.0, múi giờ +07.
+- Bản: **release** `com.mandaglobalvn.terpbook` 1.0.0 dựng từ dev 0b8ae93 (APK `android/app/build/outputs/apk/release/app-release.apk`), gỡ rồi cài mới.
+- Đồng hồ máy ảo = giờ thật **Thu Dec 3, 2026** (mẫu §8 neo Wed Dec 2 10:00) → Today khác §8 ở các số phụ thuộc "hôm nay" (xem TC-183). Không đổi giờ máy.
+- Ảnh chụp: scratchpad phiên (không đưa vào repo).
+- Quy ước: ✅ Đạt · ❌ Lỗi · ⏭ Chưa thử. Lỗi mã B-60…B-79: 🔴 chặn / 🟠 nặng / 🟡 nhẹ.
+- Tổng: **8 ✅ · 2 ❌ (TC-181, TC-186) · 0 ⏭** (10 case).
+
+## Kết quả
+
+| Mã TC | KQ | Ghi chú |
+|---|---|---|
+| TC-181 | ❌ B-60 | Gỡ → cài APK → mở. **Trang 1 onboarding hiện mã khoá i18n thô** (xem B-60). Trang 2–3 đúng chữ §S-01 ("Log a job in three taps.", "Private by design." …). Mặc định đúng: USD (`$`), dặm (`mi`, "Miles (round trip)"), ngày kiểu Mỹ ("Thu, Dec 3, 2026"), More → Appearance = **System** (sáng theo hệ thống). |
+| TC-182 | ✅ | Lần đầu vào Reminders: banner "Allow notifications for these reminders" [Allow] → hộp quyền hệ thống → "Don't allow". Banner **vẫn là "Allow"** sau lần từ chối đầu (Android cho hỏi lại 1 lần); lần hai từ chối → banner "Notifications are off in system settings" + [Open settings] (mở được Cài đặt hệ thống, Back về app). Không crash. |
+| TC-183 | ✅ | Explore with sample data → Today: banner "Sample data is loaded"; số tiền khớp §8: Lakeside draft Nov 16–29 **$978.00** (7 jobs), Metro Nov **$1,076.42**, MLLS-6 **$637.50** Overdue, Outstanding **$1,056.00**, Set-aside "$328.13 of $937.50 received" (Taxes 25% $234.38 · Retirement 10% $93.75), CEU 2.0 of 8.0 · PS 1.6 of 6.0, S-12 LKS-100 $847.50 Partially paid. **Khác §8 chỉ vì đồng hồ Dec 3:** Needs closing **4** (thêm Lakeside #LKS-55821 Dec 2 1–3 PM và Metro Thu Dec 3 9–12 đã qua giờ), "17 days overdue" (§8: 16), mục "Today" trống. Remove (hộp xác nhận "Remove sample data?") → Today rỗng "Add your first agency" + snackbar "Sample data removed"; Jobs/Invoices ("No invoices yet …")/Reports ("No reports yet")/CEU ("No CEUs yet", 0.0 of 8.0)/Set-aside sạch; More đổi thành "Load sample data". |
+| TC-104 | ✅ | `am start -a VIEW -d terpbook:///dev/gallery` (cả `/dev`) → "Page not found" + [Go to Today]; không mở UI kit (LB-05 đã chặn). |
+| TC-116 | ✅ | Sau Delete all data (gõ DELETE) → về S-01 (lần này chữ đúng, không lỗi khoá) → Skip → "Set up my first agency" → tạo agency → Today: "No jobs yet" / "Tap + Job after you accept an assignment." + thẻ "Set your set-aside %"; không khối lỗi. Trạng thái chưa có agency: "Add your first agency", "Terpbook needs each agency's pay rules before it can bill a job.", [Add agency], "Explore with sample data" (xem B-64: nút lệch tâm; hình là 1 bàn tay, spec ghi "cặp tay ký"). |
+| TC-153 | ✅ | Thêm "Old_course" 1.0 PS ngày Dec 3, 2023 (ngoài chu kỳ Jan 1, 2024–Dec 31, 2027) → vẫn 2.0 of 8.0, PS 1.6 of 6.0. Thêm "In_cycle" 0.5 GS hôm nay → 2.5 of 8.0 (31 %), PS vẫn 1.6. Xoá (hộp "Delete … ? This can't be undone.") từng khoá → về 2.0 / 1.6. |
+| TC-154 | ✅ (lưu ý) | Review & send khi **chưa có address** → hộp "Add your name and address for the invoice" [Cancel] [Add details] → S-20. Điền address (không email) → vào S-13 bình thường (**email để trống không chặn** — đúng §S-12: chỉ yêu cầu tên + địa chỉ; chữ TC-154 "xoá email" nên sửa thành "xoá address"). Xoá address lại → chặn lại, đưa về S-20. Lưu ý môi trường: mở S-13 trên AVD này (GPU máy chủ mặc định) **làm treo cả máy ảo 2 lần** (qemu "not responding", adb offline) → phải kill/khởi động lại; chạy lại với `-gpu swiftshader_indirect` thì S-13 mở ngay, PDF xem trước đúng (MLLS-7, $1,076.42). Nhiều khả năng lỗi emulator (WebView/GPU Android 17), **không kết luận lỗi app** — cần xem lại trên máy thật nếu muốn chắc. |
+| TC-175 | ✅ | `cmd uimode night yes`: Today, Jobs, Invoices (S-11), S-12 (LKS-100), Reports (thẻ số, biểu đồ cột), sheet "Complete job", hộp "Discard changes?" — nền gần đen, thẻ xám than, chữ sáng đọc rõ, chip trạng thái đủ tương phản, nút Discard đỏ cam; thanh trạng thái icon trắng. Đã trả `night no`. |
+| TC-186 | ❌ B-61, B-62 | Ngang (2560×1600) + dọc (1600×2560): Today, Invoices, S-12, Reports, More, form "New job", sheet — nội dung chính căn giữa, tối đa ≈ 600 dp. **Ngoại lệ:** màn Jobs (B-61), chân + tiêu đề sheet "Complete job" (B-62), tiêu đề lớn các tab nằm sát mép trái (B-63). **Xoay khi đang nhập: đạt** — sheet Complete (Miles "12", giờ kết thúc "12:15 PM" sau +15 min) và form New job (Agency job # "ROT-1", giờ, agency) giữ nguyên qua ngang→dọc→ngang; "Discard changes?" vẫn hoạt động. |
+| TC-190 | ✅ | Appearance = Dark (hệ thống sáng) trên tablet và ở 320 dp (`wm size 640x1280`): token tối đúng (nền, thẻ, banner cam, chip), thanh trạng thái icon trắng, thanh điều hướng hệ thống icon trắng. 320 dp: Today/S-12/Reports không tràn ngang; chỉ có B-65. Đã trả `wm size reset`, Appearance = System, xoay tự động bật lại. |
+
+## Lỗi
+
+| Mã | Mức | Case | Mô tả + bước tái hiện |
+|---|---|---|---|
+| **B-60** | 🔴 | TC-181 | **Trang 1 onboarding (S-01) hiện mã khoá i18n thô** thay vì chữ: nút "s01.skip", thẻ minh hoạ "s01.art.lakeside / lakeside1 / lakeside2 / metro… / bridge…", tiêu đề "s01.pages.p1.title", nội dung "s01.pages.p1.body", "s01.pageOf", nút "s01.next". Tái hiện (4/4): gỡ app → `adb install` APK release → mở (hoặc `pm clear` / `force-stop` rồi mở lại khi còn ở onboarding). Xoay ngang↔dọc không sửa. Bấm Next / Skip → trang 2–3 hiện đúng chữ ("Skip", "Next", "Page 2 of 3"). Sau **Delete all data** → S-01 lại hiện **đúng** chữ trang 1 ⇒ chỉ lần khởi động nguội đầu (i18n chưa sẵn sàng khi màn S-01 dựng lần đầu?). Người dùng mới thấy ngay → chặn phát hành. Cần kiểm lại trên A13 / máy ảo điện thoại sau gỡ cài mới để biết có riêng tablet hay không. |
+| **B-61** | 🟡 | TC-186 | **Tab Jobs: ô tìm "Search job #", segmented Upcoming/Past/All và hàng chip lọc trải hết bề ngang** (2560 px ≈ 1280 dp, cả ngang lẫn dọc) trong khi danh sách job bên dưới đúng cột ≤ 600 dp ⇒ lệch, "không giãn hết bề ngang" bị vi phạm. Tái hiện: tablet → tab Jobs. |
+| **B-62** | 🟡 | TC-186 | **Sheet "Complete job" (S-04): tiêu đề, nút ✕, thanh xem trước "2 h worked → 2.0 h billed $110.00" và nút "Complete" giãn hết bề ngang** (nội dung giữa đúng 600). Tái hiện: Today → Needs closing → Complete. Cũng thấy ở hộp "Discard changes?" (hộp nhỏ, đúng). |
+| **B-63** | 🟡 | TC-186 | **Tiêu đề lớn của tab (Today + ngày, Jobs, Invoices, Reports, More) nằm sát mép trái màn hình**, lệch hẳn khỏi cột nội dung căn giữa ở tablet (thanh tiêu đề màn con "Invoice", "New job" thì căn giữa đúng). Thẩm mỹ. |
+| **B-64** | 🟡 | TC-116 | **Today rỗng chưa có agency: nút "Add agency" lệch trái** (≈ x 935–1174 px, trong khi hình, tiêu đề, "Explore with sample data" ở tâm 1210) và sát dưới đoạn chữ. Hình minh hoạ là một bàn tay (spec: "cặp tay ký"). Tái hiện: Remove sample (hoặc cài mới + Skip → … ) → tab Today trên tablet. |
+| **B-65** | 🟡 | TC-190 | **Reports ở 320 dp (chữ 1.0): bộ chọn kỳ "This month / Last month / This year / Custom" xếp thành 4 hàng dọc** chiếm ≈ ⅓ màn hình đầu (bộ "By job date / By payment date" vẫn 1 hàng). Có thể là chế độ dự phòng cố ý — xem lại. Tái hiện: `wm size 640x1280` (320 dp) → Reports. (Thêm: đổi `wm size` khi app đang mở, thẻ "Billed (1099)" tràn mép phải cho tới khi khởi động lại app — nhiều khả năng chỉ do đổi cỡ nóng, không tính lỗi.) |
+
+## Ghi chú thêm (không phải lỗi)
+- S-12 / Review & send gán số hoá đơn ngay khi mở S-13 (LKS-101, MLLS-7 hiện số trong Invoices dù chưa "Mark as sent") — phiên chính tự xem có đúng thiết kế không.
+- Phát hiện lúc thử: chỉnh `wm size` / `user_rotation` / `uimode night` đã trả về mặc định; gói sau cùng: Today ở trạng thái "No jobs yet" với agency "Test_Agency" (dữ liệu thử, máy ảo bị tắt cuối lượt).
+- Máy ảo 5582 phải khởi động lại 2 lần (qemu treo khi mở S-13, xem TC-154); lần 2 chạy `-gpu swiftshader_indirect`. Vì vậy `logcat -b crash` chỉ phủ từ lần khởi động cuối (sạch, 0 dòng); hai lần treo là treo cả máy ảo, không có crash của app trong buffer trước đó.
+- `logcat -b crash` cuối lượt: **sạch**.
