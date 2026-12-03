@@ -18,6 +18,7 @@ name: 07_ceu
 - tapOn:
     id: "ceu-title"
 - inputText: "QA ethics workshop"
+- takeScreenshot: ${LANE}_07a2_s18a_keyboard_up_before_scroll
 # The keyboard half-covers the CEUs field: scroll the form up so its centre is clear of the keyboard.
 - swipe:
     start: "50%,45%"
