@@ -9,13 +9,16 @@ import { AppState, Linking } from 'react-native';
 
 import { db, useTablesVersion } from '@/db';
 import { t } from '@/i18n';
+import { perfMark } from '@/perf/marks';
 import { router } from '@/services/router';
+import { afterFirstScreen } from '@/services/startupGate';
 
 import type { PermissionState } from './adapter';
 import { expoNotifications, onNotificationTap, setupNativeNotifications } from './native';
 import { cancelAllScheduled, ensureNotificationPermission, syncNotifications } from './sync';
 
-export * from './adapter';
+export { REMINDER_CHANNEL, makeFakeNotifications } from './adapter';
+export type { LocalNotification, NotificationAdapter, PermissionState } from './adapter';
 export { planNotifications } from './plan';
 export { readSwitches, writeReminders, type RemindersSetting } from './sync';
 
@@ -66,12 +69,19 @@ export function useNotificationSetup(): void {
   'use no memo';
   const version = useTablesVersion(WATCHED);
   useEffect(() => {
-    setupNativeNotifications(t('invoices:notify.channel')).catch(() => {});
+    // The tap that cold-started the app opens its screen right away; the foreground handler + Android channel wait for
+    // the first screen to settle (perf4).
+    const offTap = onNotificationTap((url) => router.push(url as Href));
+    perfMark('notifTap');
+    const cancel = afterFirstScreen(() => {
+      setupNativeNotifications(t('invoices:notify.channel')).catch(() => {});
+      perfMark('notifSetup');
+    });
     const app = AppState.addEventListener('change', (s) => {
       if (s === 'active') void refreshNotifications();
     });
-    const offTap = onNotificationTap((url) => router.push(url as Href));
     return () => {
+      cancel();
       app.remove();
       offTap();
     };

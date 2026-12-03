@@ -16,6 +16,7 @@ import { loadSampleData, removeSampleData } from '@/sample';
 import { appDeps } from '@/services';
 import { perfDump, perfMark } from '@/perf/marks';
 import { useClock } from '@/services/clock';
+import { firstScreenSettled } from '@/services/startupGate';
 import { localDateTimeOf } from '@/services/time';
 import { router } from '@/services/router';
 import { font, useTheme } from '@/theme';
@@ -103,7 +104,10 @@ export function TodayScreen() {
   perfMark(rest ? 'todayRestRender' : 'todayRender');
   useEffect(() => {
     perfMark(rest ? 'todayRestCommit' : 'todayCommit');
-    if (rest) perfDump();
+    if (rest) {
+      firstScreenSettled();
+      perfDump();
+    }
   }, [rest]);
   const model = useLive(() => todayTop(db, now, clock), [now], ['jobs', 'agencies', 'w2_sources', 'settings']);
   // perf3: every invoice is read for "Invoices" — only with the rest, not before the first frame.
