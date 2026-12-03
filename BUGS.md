@@ -47,6 +47,9 @@
 
 ## Quan sát (chưa phải lỗi — Phương / Bước 5 xem)
 - **Nút trên thẻ Today đôi lúc không phản hồi (A13, 1 lần):** sau Complete đầu tiên từ Today (ngay sau 4 lần vuốt lên đầu), 4 lần chạm liên tiếp nút trên thẻ kế (Cancelled ×2, No-show, Complete) không mở sheet ~1 phút; đổi tab đi rồi về thì hoạt động lại; app không treo. Thử lại 2 chuỗi tương tự đều bình thường. Cũng thấy 1 lần "chạm đầu tiên sau khi cuộn bị bỏ" ở nút Record payment (S-12). Có thể do chạm ngay sau khi cuộn; nếu lặp lại → lên B-xx.
+- **Đổi giá agency: hộp "Recalculate jobs on open invoices…" không hiện với VDS (A13):** Valley Deaf Services có hoá đơn VDS-30 "Ready to send" đã được cấp số (do mở S-13) → đổi base $62 → $64 rồi Save không hỏi, VDS-30 giữ $1,168.92. Lakeside (nháp chưa cấp số) thì hỏi đúng. Spec §3.1 chỉ nói hoá đơn Draft / "đang mở" — cần Phương xác nhận: hoá đơn đã cấp số nhưng chưa gửi có tính là "đang mở" không (nếu có thì lỗi 🟠).
+- Sau "Close as short-paid", dòng gợi ý "Ask Lakeside which line they didn't pay, or close as short-paid." vẫn còn hiện (A13, LKS-66; 🟡 nếu coi là lỗi).
+- Thông báo lỗi "This isn't a Terpbook backup file." (file sao lưu sai) chỉ hiện ≈ 1–2 s — ngắn hơn snackbar Undo 5 s; người đọc chậm / TalkBack dễ bỏ lỡ.
 - LB-03 (chân form Job chiếm ~40 % màn ở chữ 200 %) **đã cải thiện còn ≈ 27 %** (A13, TC-172) — chấp nhận. LB-02 (segmented / nhãn tab gãy ở 200 %) **đã hết** ở Today / Jobs / Invoices / Reports (A13, TC-171). LB-05 đã chặn (tablet TC-104 → "Page not found").
 - S-13 trên AVD tablet (Android 17, GPU máy chủ) làm treo cả máy ảo 2 lần; `-gpu swiftshader_indirect` thì chạy → nghi lỗi emulator (WebView/GPU), không tính lỗi app; xem lại trên máy thật nếu muốn chắc (A13 mở S-13 bình thường ở Bước 3).
 - S-12 / Review & send gán số hoá đơn ngay khi mở S-13 (LKS-101 hiện trong Invoices dù chưa "Mark as sent") — kiểm có đúng thiết kế (spec §3.8: số cấp khi Finalize).

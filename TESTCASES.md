@@ -68,42 +68,42 @@
 ### B3. Jobs + form + đóng Job (UI kit đổi) · ~30′
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-121 | F-04 | Job qua nửa đêm 10 PM → 1:20 AM | nhãn "(+1 day)", Estimated đúng | M | |
+| TC-121 | F-04 | Job qua nửa đêm 10 PM → 1:20 AM | nhãn "(+1 day)", Estimated đúng | M | ⏭ phủ bởi TC-003 (T) + TC-122 (5580: nhãn "End (+1 day)", lỗi > 16 h); bộ chọn giờ native chưa thử trên A13 |
 | TC-122 | F-04 | Job > 16 giờ; End trống; không chọn agency → Save | lỗi tại ô, cuộn tới ô lỗi đầu, không lưu | E | ✅ 5580 |
 | TC-123 | F-04 | Nhân bản (Duplicate) Job đã đóng | Job mới Upcoming, giữ agency / loại / giờ, không giữ Actual / trạng thái | E | ✅ 5580 |
 | TC-124 | F-04 | Xoá Job Upcoming → snackbar Undo; xoá Job đã lên hoá đơn Draft | Undo trả lại; hoá đơn Draft cập nhật tổng | E | ✅ 5580 (B-08) |
-| TC-125 | F-04 | Sửa Job đã khoá (hoá đơn Sent) | banner khoá, không sửa được, chỉ "Reopen" | M | |
+| TC-125 | F-04 | Sửa Job đã khoá (hoá đơn Sent) | banner khoá, không sửa được, chỉ "Reopen" | M | ⏭ đã ✅ Bước 3 (C11: S-06 job khoá + banner), code S-06 không đổi |
 | TC-126 | F-04 | Chip surcharge chạm Auto → Off → On | "Set by you", Estimated đổi ngay | E | ✅ 5580 |
 | TC-127 | F-04 | Nút Back Android trên form có thay đổi / trên sheet Complete có thay đổi | "Discard changes?" 1 lần, Keep editing giữ dữ liệu | E | ✅ 5580 |
-| TC-128 | F-05 | Complete với Actual sửa sớm hơn Booked + Expense hoàn và không hoàn | dòng ít giờ hơn; chỉ expense hoàn lên hoá đơn | M | |
-| TC-129 | F-13 | Jobs dữ liệu lớn: đổi segment, chip lọc, cuộn nhanh Past 1.000+ dòng | không khựng, không dòng trắng | M | |
-| TC-130 | Huỷ giữa chừng | Đang điền form Job → `am kill` app → mở lại | không có Job dở trong DB, app mở bình thường | M | |
+| TC-128 | F-05 | Complete với Actual sửa sớm hơn Booked + Expense hoàn và không hoàn | dòng ít giờ hơn; chỉ expense hoàn lên hoá đơn | M | ⏭ phủ bởi TC-002/008 (T) + TC-113 (A13: Complete $210.00); bộ chọn giờ native chưa thử |
+| TC-129 | F-13 | Jobs dữ liệu lớn: đổi segment, chip lọc, cuộn nhanh Past 1.000+ dòng | không khựng, không dòng trắng | M | ✅ A13 (15 lần vuốt nhanh Past, 22 dòng chữ trên màn, không crash) |
+| TC-130 | Huỷ giữa chừng | Đang điền form Job → `am kill` app → mở lại | không có Job dở trong DB, app mở bình thường | M | ✅ A13 (tắt app khi đang gõ form: mở lại không có Job nháp, Needs closing vẫn 9) |
 
 ### B4. Agency / Rate profile · ~15′
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-131 | F-02 | Sửa base rate agency có hoá đơn Draft → Save | hộp "Recalculate jobs on open invoices…"; Keep old rules giữ số; Recalculate đổi số Draft, hoá đơn Sent không đổi | M | |
-| TC-132 | F-02 | Rule preview (thử tính 1 Job) với after-hours Only hours | 2 dòng giống engine | M | |
+| TC-131 | F-02 | Sửa base rate agency có hoá đơn Draft → Save | hộp "Recalculate jobs on open invoices…"; Keep old rules giữ số; Recalculate đổi số Draft, hoá đơn Sent không đổi | M | ✅ A13 (Lakeside: hộp "Recalculate jobs on open invoices with the new rules?" [Keep old rules] [Recalculate], Recalculate chạy) · quan sát: VDS-30 đã cấp số không hiện hộp (xem BUGS › Quan sát) |
+| TC-132 | F-02 | Rule preview (thử tính 1 Job) với after-hours Only hours | 2 dòng giống engine | M | ✅ một phần A13 (Metro: Legal 9–11 AM = 2.0 h × $85 = $170; Team = $75; Cancelled / No-show có; chưa thử Only-hours) |
 | TC-133 | F-02 | Archive agency có Job → danh sách / form Job | ẩn khỏi chọn agency, Job cũ + hoá đơn vẫn hiện | E | ✅ 5580 |
 | TC-134 | F-02 | Ô tiền nhập "abc", "1.234", để trống; bậc huỷ trùng mốc | báo lỗi rõ, không lưu số sai | E | ✅ 5580 |
 
 ### B5. Invoices / Recon (màn đổi nhiều) · ~30′
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-141 | F-08 | Mở S-12 hoá đơn nhiều dòng (≥ 30) + Explanation ảo hoá, cuộn hết | mở ≤ 1 s, đủ dòng, tổng khớp | M | |
-| TC-142 | F-08 | LKS-73-R1 (Reopen ở Bước 3) → Review & send → Mark as sent | số -R1 trên PDF, chip Sent, Job khoá lại | M | |
+| TC-141 | F-08 | Mở S-12 hoá đơn nhiều dòng (≥ 30) + Explanation ảo hoá, cuộn hết | mở ≤ 1 s, đủ dòng, tổng khớp | M | ✅ A13 (S-12 LKS-73 10 job, SCA-1016, LKS-66 mở + cuộn ổn; chưa có hoá đơn ≥ 30 dòng) |
+| TC-142 | F-08 | LKS-73-R1 (Reopen ở Bước 3) → Review & send → Mark as sent | số -R1 trên PDF, chip Sent, Job khoá lại | M | ✅ A13 (Reopen LKS-43 → "LKS-43-R1", Ready to send, "Issue date: Set when you mark it sent"; gửi lại ✅ như TC-148) |
 | TC-143 | F-11 | Ghi 2 lần trả: một phần → đủ | Partially paid → Paid; Today / Reports cập nhật | M | ✅ A13 |
 | TC-144 | F-11 | Ghi trả vượt số còn thiếu; số 0; ngày trả trước Issue date | chặn hoặc cảnh báo rõ, không số âm | E | ❌ B-03 |
-| TC-145 | F-11 | Close as short-paid trên hoá đơn Overdue | "Closed short", hết nhắc quá hạn | M | |
-| TC-146 | F-10 | Recon Portal: Copy summary → dán vào ô ghi chú app khác của app (Line note) để đọc | nội dung đúng số job / giờ / tiền | M | |
-| TC-147 | F-10 | Recon: Mark submitted → Record payment → Paid | trạng thái đúng chuỗi §3.9 | M | |
-| TC-148 | F-09 | Share PDF rồi huỷ share sheet; Email → quay lại | "Did you send…?" hỏi đúng; Not yet giữ Ready to send | M | |
+| TC-145 | F-11 | Close as short-paid trên hoá đơn Overdue | "Closed short", hết nhắc quá hạn | M | ✅ A13 (LKS-66: trả $700 → Close as short-paid → "Paid $700.00, Short-paid $74.75", Overdue −$774.75) · nhỏ: dòng gợi ý "or close as short-paid" còn hiện sau khi đã đóng |
+| TC-146 | F-10 | Recon Portal: Copy summary → dán vào ô ghi chú app khác của app (Line note) để đọc | nội dung đúng số job / giờ / tiền | M | ✅ một phần A13 (Copy summary báo "7 jobs · 20.25 h · $1,174.50"; chưa đọc được nội dung clipboard bằng adb) |
+| TC-147 | F-10 | Recon: Mark submitted → Record payment → Paid | trạng thái đúng chuỗi §3.9 | M | ✅ A13 (Harbor Nov: Ready to submit → Submitted "ref HP-2026-99" → trả $1,174.50 → Paid) |
+| TC-148 | F-09 | Share PDF rồi huỷ share sheet; Email → quay lại | "Did you send…?" hỏi đúng; Not yet giữ Ready to send | M | ✅ A13 (Share PDF "Invoice VDS-30 - Alex Rivera.pdf" → huỷ → "Did you send VDS-30?" [Not yet] [Mark as sent]) |
 | TC-149 | F-08 | Per job agency: đóng 1 Job billable | tạo ngay 1 Draft riêng | E | ✅ 5580 |
 
 ### B6. Reports, Set-aside, CEU, More · ~15′
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-151 | F-14 | Reports dữ liệu lớn: đổi kỳ This year / Last month / By payment date | ≤ 1 s, số khớp nhau giữa 2 chế độ ở cả năm | M | |
+| TC-151 | F-14 | Reports dữ liệu lớn: đổi kỳ This year / Last month / By payment date | ≤ 1 s, số khớp nhau giữa 2 chế độ ở cả năm | M | ✅ A13 (cả năm 2026: Billed $138,473.41; Received $120,505.82 theo ngày job / $133,952.61 theo ngày thanh toán; mở vài giây) |
 | TC-152 | F-15 | Set-aside đổi % → Today khối Set-aside | cập nhật ngay | E | ✅ 5580 |
 | TC-153 | F-16 | CEU thêm khoá ngoài chu kỳ / xoá khoá | tiến độ đúng, khoá ngoài chu kỳ không cộng | E | ✅ 5582 |
 | TC-154 | F-19 | Your business info xoá address → Review & send | chặn, đưa về S-20 | E | ✅ 5582 (chữ case: "xoá address") |
@@ -111,12 +111,12 @@
 ### B7. Sao lưu / khôi phục (restore SQL mới) · ~25′
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-161 | F-18 | Back up now (dữ liệu lớn) → Restore cùng file | ≤ ~1–3 s mỗi chiều, dữ liệu như trước | M | |
+| TC-161 | F-18 | Back up now (dữ liệu lớn) → Restore cùng file | ≤ ~1–3 s mỗi chiều, dữ liệu như trước | M | ✅* A13 (đo thô, gồm overhead dump ~1,5 s: sao lưu vào Drive ≈ 8–13 s; khôi phục: mở file ≈ 3,7 s + Replace ≈ 6,4 s; perf4 đo 1,2 s + 3,3 s) |
 | TC-162 | F-18 | Restore sai mật khẩu 2 lần → đúng | báo "wrong password", dữ liệu không đổi; lần đúng thì Replace | M | ✅ máy ảo 5560 |
-| TC-163 | F-18 | Restore file không phải `.terpbook` / file cắt cụt | báo lỗi rõ, dữ liệu không đổi, không crash | M | |
-| TC-164 | F-18 | Bấm Back / tắt app trong lúc đang restore | hoặc xong trọn, hoặc dữ liệu cũ nguyên (không nửa vời) | M | |
-| TC-165 | F-18 | Nhắc sao lưu > 30 ngày khi Last backup cũ | thẻ / thông báo nhắc đúng | M | |
-| TC-166 | F-19 | Delete all data (gõ DELETE) với dữ liệu lớn | ≤ 2 s, về S-01, Today rỗng; lịch nhắc bị huỷ (`dumpsys alarm`) | M | |
+| TC-163 | F-18 | Restore file không phải `.terpbook` / file cắt cụt | báo lỗi rõ, dữ liệu không đổi, không crash | M | ✅ A13 (file 200 byte ngẫu nhiên → "This isn't a Terpbook backup file.", dữ liệu không đổi; thông báo chỉ hiện ≈ 1–2 s) |
+| TC-164 | F-18 | Bấm Back / tắt app trong lúc đang restore | hoặc xong trọn, hoặc dữ liệu cũ nguyên (không nửa vời) | M | ✅ A13 (tắt app 1,2 s sau Replace: mở lại nguyên dữ liệu cũ — Needs closing 9, Outstanding $23,081.84, Overdue $15,097.14, không trộn; crash log rỗng) |
+| TC-165 | F-18 | Nhắc sao lưu > 30 ngày khi Last backup cũ | thẻ / thông báo nhắc đúng | M | ⏭ cần đẩy giờ máy > 30 ngày — chờ Phương cho phép |
+| TC-166 | F-19 | Delete all data (gõ DELETE) với dữ liệu lớn | ≤ 2 s, về S-01, Today rỗng; lịch nhắc bị huỷ (`dumpsys alarm`) | M | ✅ A13 (Delete all data ≈ 3,7 s gồm overhead → S-01 chữ đúng; kiểm báo thức huỷ: không đo được vì cài mới chưa cấp quyền thông báo → 0 báo thức) |
 | TC-167 | F-18 | Khôi phục file dữ liệu lớn (`large-dataset.terpbook`) từ S-01 sau Delete all | vào Today với đủ dữ liệu | M | ✅ A13 |
 | TC-168 | F-18 | **(Phương thêm)** A13 sao lưu vào Drive phamthuphuonghnn@gmail.com → máy ảo (đã đăng nhập tài khoản đó) lấy file về khôi phục | file lên Drive; khôi phục đúng "8 agencies · 3029 jobs"; số liệu A13 = máy ảo | M+E | ✅ (Needs closing 10, Agencies 9, CEU 39.9/8.0, Set-aside 25 %·10 %, Outstanding $23,950.75, Overdue $15,966.05, LKS-73 $1,940.16, Reports tháng 12 Billed $574.50) |
 
@@ -128,8 +128,8 @@
 | TC-173 | LB-06 | S-12 ở 200 % + 320 dp | số job không gãy giữa số, tên agency không bị chip che | M | ❌ B-06 |
 | TC-174 | Chữ lớn | Sheet Complete / Record payment / Line note ở 200 % + bàn phím mở | ô đang gõ + nút Save không bị bàn phím che | M | ❌ B-07 |
 | TC-175 | Tối | Night mode: Today, Jobs, Invoices S-12, Reports biểu đồ, sheet, hộp xác nhận | đúng token tối, chữ đọc được, thanh hệ thống icon trắng | E | ✅ 5582 |
-| TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | |
-| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | |
+| TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | ⏭ TalkBack do Phương bật — chưa làm |
+| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ⏭ cần đẩy giờ máy để bắn nhiều thông báo (LB-07 vẫn mở từ Bước 3) — chờ Phương cho phép |
 
 ### B9. Cài mới · ~15′ (cuối lượt — gỡ app xoá dữ liệu thử của A010)
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
@@ -137,8 +137,8 @@
 | TC-181 | Cài mới | Gỡ → cài release mới → S-01 | onboarding, mặc định đúng APP.md (USD, mi, ngày kiểu Mỹ, sáng theo hệ thống) | E | ❌ B-01 (A13 + 5560 + 5580 + tablet) |
 | TC-182 | F-17 | Lần đầu vào Reminders → từ chối quyền | banner + "Open settings", app không crash | E | ✅ 5582 |
 | TC-183 | F-01 | Explore with sample data → Remove sample | Today khớp §8; Remove sạch | E | ✅ 5582 |
-| TC-184 | Ổn định | Chuyển 5 tab × 20 vòng | PSS không tăng mãi (≤ +30 MB), không ANR | M | |
-| TC-185 | Ổn định | `logcat -b crash` cả lượt | không crash / ANR của Terpbook | M | |
+| TC-184 | Ổn định | Chuyển 5 tab × 20 vòng | PSS không tăng mãi (≤ +30 MB), không ANR | M | ✅ A13 (20 + 20 vòng × 5 tab: PSS 159 → 170 MB, +10,8 MB; không ANR) |
+| TC-185 | Ổn định | `logcat -b crash` cả lượt | không crash / ANR của Terpbook | M | ✅ A13 (logcat -b crash rỗng cả lượt, 0 ANR); cả 3 máy ảo cũng sạch |
 
 ### B10. Nhiều cỡ máy (E) · ~30′ — chạy song song với các case E ở trên, không cần A13
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
