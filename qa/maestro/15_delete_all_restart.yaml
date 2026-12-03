@@ -86,10 +86,10 @@ name: 15_delete_all_restart
 - takeScreenshot: ${LANE}_15e_s03
 - scrollUntilVisible:
     element:
-      text: "Start.*"
+      text: "Start, .*"
     timeout: 90000
     centerElement: true
-- tapOn: "Start.*"
+- tapOn: "Start, .*"
 - extendedWaitUntil:
     visible: "Done"
     timeout: 5000
@@ -106,7 +106,12 @@ name: 15_delete_all_restart
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn: "Done"
-- tapOn: "End.*"
+- scrollUntilVisible:
+    element:
+      text: "End, .*"
+    timeout: 90000
+    centerElement: true
+- tapOn: "End, .*"
 - extendedWaitUntil:
     visible: "Done"
     timeout: 5000

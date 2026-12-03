@@ -162,6 +162,12 @@ export function useDiscardGuard(dirty: boolean): ReactNode {
 
 // ---------------------------------------------------------------- Sheet parts
 
+/**
+ * iOS QA iOS-05: the sheet header grows with the text size only up to 130 %. At Accessibility XL with the keyboard up
+ * it took 240 dp of the sheet, leaving a 124 dp scroll area: the second password field sat under the footer button.
+ */
+export const SHEET_HEADER_MAX_SCALE = 1.3;
+
 /** Sheet header (tb-sheet-h): title 20/26 + subtitle 14 muted, close ✕ on the right. */
 export function SheetHeader({ title, subtitle, onClose }: { title?: string; subtitle?: string; onClose?: () => void }) {
   const { colors } = useTheme();
@@ -169,11 +175,15 @@ export function SheetHeader({ title, subtitle, onClose }: { title?: string; subt
     <View style={styles.sh}>
       <View style={{ flex: 1, minWidth: 0, paddingTop: 8 }}>
         {title ? (
-          <Txt accessibilityRole="header" variant="title">
+          <Txt accessibilityRole="header" variant="title" maxFontSizeMultiplier={SHEET_HEADER_MAX_SCALE}>
             {title}
           </Txt>
         ) : null}
-        {subtitle ? <Txt style={[font(400, 14, 20), { color: colors.inkMuted, marginTop: 2 }]}>{subtitle}</Txt> : null}
+        {subtitle ? (
+          <Txt maxFontSizeMultiplier={SHEET_HEADER_MAX_SCALE} style={[font(400, 14, 20), { color: colors.inkMuted, marginTop: 2 }]}>
+            {subtitle}
+          </Txt>
+        ) : null}
       </View>
       {onClose ? <IconButton icon="x" accessibilityLabel={t('ui:sheet.close')} onPress={onClose} /> : null}
     </View>

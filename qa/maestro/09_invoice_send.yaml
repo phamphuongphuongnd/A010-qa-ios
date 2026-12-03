@@ -88,6 +88,14 @@ name: 09_invoice_send
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${LANE}_09e_share_sheet
+# Accessibility sizes: the sheet shows Preview / More / View More only; "View More" opens the full list with "Copy".
+- runFlow:
+    when:
+      visible: "View More"
+    commands:
+      - tapOn: "View More"
+      - waitForAnimationToEnd:
+          timeout: 3000
 # iPhone: pick "Copy" so the share completes (a cancelled share does not ask "Did you send?"); iPad: popover content
 # is not in the hierarchy, so it is only closed.
 - runFlow:

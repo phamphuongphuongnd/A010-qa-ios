@@ -8,11 +8,26 @@ name: 10_payment_cuts
     file: common/tab.yaml
     env:
       TAB: Invoices
-- scrollUntilVisible:
-    element:
-      text: ".*LKS-100.*"
-    centerElement: true
-    timeout: 90000
+# Pro Max AX-XL: centring made the list lose the row (run 47067704371), the plain scroll + nudge worked there; the
+# other lanes centre it (a nudge pushed LKS-100 under the header on the SE).
+- runFlow:
+    when:
+      true: ${LANE == 'pm-dark-axl'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*LKS-100.*"
+          timeout: 90000
+      - runFlow: common/nudge.yaml
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*LKS-100.*"
+          centerElement: true
+          timeout: 90000
 - tapOn:
     text: ".*LKS-100.*"
     retryTapIfNoChange: true

@@ -15,7 +15,7 @@ import { ThemeProvider } from '@/theme';
 
 import { amountRowStacked, ButtonBar, ConfirmDialog, InvoiceRow, LiveTotal, NavBar, Segmented, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
 import { NAV_TITLE_MAX_SCALE } from '../Layout';
-import { SNACK_MAX_SCALE } from '../Overlays';
+import { SHEET_HEADER_MAX_SCALE, SheetHeader, SNACK_MAX_SCALE } from '../Overlays';
 
 const mockWin = { width: 430, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -203,5 +203,15 @@ describe('dialog buttons, nav title, button bar at large text (iOS-01, iOS-02, i
     );
     const cells = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).flexBasis === 282);
     expect(cells).toHaveLength(2);
+  });
+});
+
+describe('sheet header at large text (iOS-05)', () => {
+  it('title and subtitle cap their text scale so the sheet body keeps room', async () => {
+    mockWin.fontScale = 2.35;
+    const root = await render(<SheetHeader title="Set a backup password" subtitle="Every backup file is encrypted with it." onClose={() => {}} />);
+    const texts = root.container.queryAll((n) => n.type === 'Text' && (n.props.children === 'Set a backup password' || n.props.children === 'Every backup file is encrypted with it.'));
+    expect(texts).toHaveLength(2);
+    expect(texts.every((x) => x.props.maxFontSizeMultiplier === SHEET_HEADER_MAX_SCALE)).toBe(true);
   });
 });

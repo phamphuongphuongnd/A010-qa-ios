@@ -77,6 +77,17 @@ name: 16_restore
           file: common/tab.yaml
           env:
             TAB: Invoices
+      # The restore reloads the app state and can land on More after the tap: tap the tab again when needed.
+      - runFlow:
+          when:
+            notVisible: ".*Outstanding.*"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - runFlow:
+                file: common/tab.yaml
+                env:
+                  TAB: Invoices
       - extendedWaitUntil:
           visible: ".*Outstanding.*"
           timeout: 15000
