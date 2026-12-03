@@ -102,8 +102,10 @@ export function backupDump(db: AppDb): DataDump {
 }
 
 /** data.json of a backup (= JSON.stringify(backupDump(db))), built by SQLite off the JS thread, + row counts. */
+const BACKUP_DUMP = { skipSettings: { prefix: DEVICE_PREFIX, keys: DEVICE_LOCAL_SETTINGS } };
+
 export function backupDumpJson(db: AppDb) {
-  return dumpJson(db, { skipSettings: { prefix: DEVICE_PREFIX, keys: DEVICE_LOCAL_SETTINGS } });
+  return dumpJson(db, BACKUP_DUMP);
 }
 
 async function readAppFiles(io: AppFileIO): Promise<Record<string, Uint8Array>> {
@@ -120,7 +122,7 @@ export async function buildBackup(deps: BackupDeps, onStep?: OnStep): Promise<Ma
   if (!key) throw new BackupError('no_password');
   const at = deps.now?.() ?? new Date();
   onStep?.('packing');
-  const { json, counts: rows } = await backupDumpJson(deps.db);
+  const { json, counts: rows } = await dumpJson(deps.db, BACKUP_DUMP, 'bytes');
   const counts = { agencies: rows.agencies, jobs: rows.jobs, invoices: rows.invoices };
   const files = await readAppFiles(deps.io);
   const zip = await packBackup({ dataJson: json, counts, files, createdAt: localIso(at), appVersion: deps.appVersion });
@@ -141,8 +143,8 @@ export function recordBackup(db: AppDb, made: Pick<MadeBackup, 'createdAt' | 'by
 
 export interface OpenedBackup {
   manifest: Manifest;
-  /** data.json as text — never parsed in JS (SQLite checks, counts and restores it). */
-  data: string;
+  /** data.json as UTF-8 bytes — never a JS string (SQLite checks, counts and restores it). */
+  data: Uint8Array;
   files: Record<string, Uint8Array>;
   key: BackupKey;
   /** For the confirm text: "Backup from Dec 1, 2026 · 3 agencies · 25 jobs". */

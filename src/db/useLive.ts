@@ -34,13 +34,20 @@ function flush() {
  * long write run off the JS thread (restore): a screen re-querying meanwhile would wait for it and read half of it.
  */
 export function suspendLiveUpdates(): () => void {
-  suspended++;
+  // Also unsubscribe from the database: expo-sqlite then stops sending one event per row written (a restore's
+  // ~15,000 events cost ~2 s of JS thread on the A13). The caller announces what it changed when done.
+  if (suspended++ === 0) {
+    listener?.remove?.();
+    listener = null;
+  }
   let done = false;
   return () => {
     if (done) return;
     done = true;
     suspended--;
-    if (!suspended && pending.size) timer ??= setTimeout(flush, 16);
+    if (suspended) return;
+    if (started) listen();
+    if (pending.size) timer ??= setTimeout(flush, 16);
   };
 }
 
@@ -50,12 +57,18 @@ export function markTablesChanged(tables: readonly string[]) {
   timer ??= setTimeout(flush, 16);
 }
 
+let listener: { remove(): void } | null = null;
+
+function listen() {
+  // One event per row written on the main connection (client.ts opens it with enableChangeListener).
+  // A burst (transaction, sample load, restore) is coalesced into one notification per table.
+  listener ??= addDatabaseChangeListener((e) => markTablesChanged([e.tableName]));
+}
+
 function start() {
   if (started) return;
   started = true;
-  // One event per row written on the main connection (client.ts opens it with enableChangeListener).
-  // A burst (transaction, sample load, restore) is coalesced into one notification per table.
-  addDatabaseChangeListener((e) => markTablesChanged([e.tableName]));
+  if (!suspended) listen();
 }
 
 /** Exported for tests. */

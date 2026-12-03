@@ -10,6 +10,15 @@ import { useClock } from '@/services/clock';
 
 import { markTablesChanged, suspendLiveUpdates, useLive } from '../useLive';
 
+// The database change listener: added once, removed while updates are suspended (no per-row events), added again.
+const mockSubs = { added: 0, removed: 0 };
+jest.mock('expo-sqlite', () => ({
+  addDatabaseChangeListener: () => {
+    mockSubs.added++;
+    return { remove: () => mockSubs.removed++ };
+  },
+}));
+
 function fakeNavigation() {
   let focused = true;
   const listeners: Record<string, Set<() => void>> = { focus: new Set(), blur: new Set() };
@@ -74,13 +83,16 @@ describe('useLive', () => {
     await settle();
     expect(seen).toBe(3);
 
+    expect(mockSubs).toEqual({ added: 1, removed: 0 });
     const resume = suspendLiveUpdates();
+    expect(mockSubs).toEqual({ added: 1, removed: 1 });
     rows = 4;
     markTablesChanged(['jobs']);
     await settle();
     expect(seen).toBe(3);
     resume();
     resume(); // twice is harmless
+    expect(mockSubs).toEqual({ added: 2, removed: 1 });
     await settle();
     expect(seen).toBe(4);
     await act(async () => root.unmount());
