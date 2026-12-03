@@ -101,6 +101,8 @@ export function TitleBar({ title, subtitle, right }: { title: string; subtitle?:
 /**
  * Bar of a pushed screen (tb-navbar): back ‹ (default router.back), centred title 17 semibold, right action (TextButton
  * "Save"). Both sides as wide as the wider one really is (A008 B-74), so the title stays centred without starving it.
+ * The sides only get a minimum width: a fixed one made the right actions measure inside it, so "Save" (60 wide) wrapped
+ * into the 48 of the back button and stayed "Sa / ve" (iOS QA B1). The title gives way (2 lines, then …).
  */
 export function NavBar({
   title,
@@ -114,10 +116,11 @@ export function NavBar({
   right?: ReactNode;
 }) {
   const [rightW, setRightW] = useState(0);
-  const sideW = navBarSideWidth(back, right ? rightW : 0);
+  // styles.side.minWidth (TOUCH_MIN) is overridden below, so keep it in.
+  const sideW = Math.max(TOUCH_MIN, navBarSideWidth(back, right ? rightW : 0));
   return (
     <View style={styles.navbar}>
-      <View style={[styles.side, { width: sideW }]}>
+      <View style={[styles.side, { minWidth: sideW }]} testID="navbar-left">
         {back ? <IconButton icon="chev-l" accessibilityLabel={t('ui:nav.back')} onPress={onBack ?? (() => router.back())} /> : null}
       </View>
       <View style={styles.navTitle}>
@@ -127,7 +130,7 @@ export function NavBar({
           </Txt>
         ) : null}
       </View>
-      <View style={[styles.side, styles.sideRight, { width: sideW }]}>
+      <View style={[styles.side, styles.sideRight, { minWidth: sideW }]} testID="navbar-right">
         {right ? (
           <View style={styles.rightContent} onLayout={(e) => setRightW(Math.ceil(e.nativeEvent.layout.width))}>
             {right}
