@@ -17,7 +17,8 @@ import type { PermissionState } from './adapter';
 import { expoNotifications, onNotificationTap, setupNativeNotifications } from './native';
 import { cancelAllScheduled, ensureNotificationPermission, syncNotifications } from './sync';
 
-export * from './adapter';
+export { REMINDER_CHANNEL, makeFakeNotifications } from './adapter';
+export type { LocalNotification, NotificationAdapter, PermissionState } from './adapter';
 export { planNotifications } from './plan';
 export { readSwitches, writeReminders, type RemindersSetting } from './sync';
 
