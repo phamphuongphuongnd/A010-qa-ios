@@ -44,6 +44,7 @@ export function Screen({
   scrollProps,
   scrollRef,
   overlay,
+  revealToEnd = false,
 }: {
   children: ReactNode;
   header?: ReactNode;
@@ -57,6 +58,11 @@ export function Screen({
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   /** Drawn over the body (a Fab). */
   overlay?: ReactNode;
+  /**
+   * iOS: with the keyboard up, scroll on past the focused field toward the end while the field stays in view — for a
+   * screen whose action button sits under its field in the body (S-24 "Delete all data", iOS QA B8).
+   */
+  revealToEnd?: boolean;
 }) {
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,7 +70,7 @@ export function Screen({
   const body = [styles.body, { maxWidth: size.contentMax, gap: space[6], paddingBottom: space[6] + padBottom + bottomSpace }, contentStyle];
   const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(scrollRef, () => scrollView.current as ComponentRef<typeof ScrollView>, []);
-  useRevealFocused(scrollView);
+  useRevealFocused(scrollView, revealToEnd);
   return (
     <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: topInset ? insets.top : 0 }]}>
       {header}
