@@ -23,7 +23,7 @@ import { font, useTheme } from '@/theme';
 
 import { Button, IconButton } from './Button';
 import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap, useRevealFocused } from './keyboard';
-import { amountRowStacked } from './textLayout';
+import { amountRowStacked, formCellBasis } from './textLayout';
 import { Txt } from './Txt';
 
 // ---------------------------------------------------------------- Confirm dialog
@@ -59,6 +59,9 @@ export function DialogCard({
   confirmDisabled,
 }: DialogCardProps) {
   const { colors, radius, shadows } = useTheme();
+  // iOS QA iOS-01: at Accessibility XL two side-by-side buttons got ~85 dp of text each ("Cance / l"); the width a
+  // button asks for grows with the text size, so they go under each other.
+  const cell = { flexGrow: 1, flexBasis: formCellBasis(useWindowDimensions().fontScale, 110) };
   return (
     <View
       accessibilityViewIsModal
@@ -70,14 +73,14 @@ export function DialogCard({
       {body ? <Txt style={[font(400, 15, 22), { color: colors.inkMuted }]}>{body}</Txt> : null}
       {children}
       <View style={styles.acts}>
-        <Button variant="secondary" label={cancelLabel ?? t('common:actions.cancel')} onPress={onCancel} disabled={busy} style={styles.actCell} block />
+        <Button variant="secondary" label={cancelLabel ?? t('common:actions.cancel')} onPress={onCancel} disabled={busy} style={cell} block />
         <Button
           variant={destructive ? 'danger' : 'primary'}
           label={confirmLabel}
           onPress={onConfirm}
           loading={busy}
           disabled={confirmDisabled}
-          style={styles.actCell}
+          style={cell}
           block
         />
       </View>
@@ -589,7 +592,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
   dialog: { width: '100%', maxWidth: 420, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  actCell: { flexGrow: 1, flexBasis: 110 },
   bottom: { flex: 1, justifyContent: 'flex-end' },
   sheetWrap: { width: '100%', maxWidth: 600, alignSelf: 'center' },
   sheet: { paddingTop: 0, flexShrink: 1 },

@@ -398,6 +398,6 @@ const styles = StyleSheet.create({
   invMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   asideTop: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
   legend: { gap: 6 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  legendItem: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
 });
