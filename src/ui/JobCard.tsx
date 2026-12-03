@@ -58,8 +58,9 @@ export function JobCard({
   const { width, fontScale } = useWindowDimensions();
   const actions = !!(onComplete || onCancelled || onNoShow);
   const stacked = jobActionsStacked(width, fontScale);
+  // perf3: the pressable IS the head column (was Pressable › View) — one view less per card.
   const head = (
-    <View style={styles.job}>
+    <>
       <View style={styles.top}>
         <AgencyName name={agencyName} color={agencyColor} w2={w2} />
         {now ? <NowChip /> : amount ? <Amount value={amount} est={est} /> : null}
@@ -69,7 +70,7 @@ export function JobCard({
         <StatusChip status={status} />
         {jobNumber ? <Txt style={[font(400, 13, 18), { color: colors.inkMuted }]}>{`#${jobNumber}`}</Txt> : null}
       </View>
-    </View>
+    </>
   );
   return (
     <Card>
@@ -80,12 +81,12 @@ export function JobCard({
           accessibilityLabel={[agencyName, when, t(`ui:status.${status}`), jobNumber ? `#${jobNumber}` : null, amount]
             .filter(Boolean)
             .join(', ')}
-          style={({ pressed }) => [{ margin: -8, padding: 8, borderRadius: 12 }, pressed && { backgroundColor: colors.surfaceSunken }]}
+          style={({ pressed }) => [styles.job, styles.jobPress, pressed && { backgroundColor: colors.surfaceSunken }]}
         >
           {head}
         </Pressable>
       ) : (
-        head
+        <View style={styles.job}>{head}</View>
       )}
       {actions ? (
         <View style={[styles.acts, stacked && styles.actsStacked]}>
@@ -145,6 +146,7 @@ export function JobRow({
 
 const styles = StyleSheet.create({
   job: { gap: 6 },
+  jobPress: { margin: -8, padding: 8, borderRadius: 12 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   acts: { flexDirection: 'row', gap: 8, marginTop: 14 },

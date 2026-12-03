@@ -1,10 +1,13 @@
-import { getTableName, sql } from 'drizzle-orm';
+import { getTableColumns, getTableName, sql } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { FILE_ROOTS } from '@/files/paths';
 
-import { BOOL, JSON_, OTHER, columnKinds, mapperOf, rawAll, rawGetAsync, rawInsertRow, rawRowsAsync, rawRun, rawRunAsync } from '../raw';
+import { BOOL, JSON_, OTHER, columnKinds, mapperOf, rawAll, rawGetAsync, rawRows, rawInsertRow, rawRowsAsync, rawRun, rawRunAsync } from '../raw';
 
 import type { FileStore } from '@/files/files';
+
+import { parseRateProfile } from '../rules';
 
 import {
   agencies,
@@ -72,7 +75,25 @@ export function replaceAllData(db: AppDb, dump: DataDump): void {
       // INSERTs took 6.5 s for a 3-year backup on the dev machine (qa/perf).
       for (const row of dump[name] ?? []) rawInsertRow(tx as unknown as AppDb, TABLES[name], row as never);
     }
+    checkRateProfiles(rawRows<RulesRow>(tx as unknown as AppDb, 'select id, rules from rate_profiles'), (id, json) =>
+      rawRun(tx as unknown as AppDb, 'update rate_profiles set rules = ? where id = ?', [json, id]),
+    );
   });
+}
+
+type RulesRow = { id: number; rules: string };
+
+/**
+ * A restore is the one write of `rate_profiles.rules` that does not come through `parseRateProfile`: every restored
+ * profile gets the full zod check here, inside the restore's transaction (invalid → throws → rollback), and is stored
+ * as the parsed shape — reads trust it (../rulesRead.ts, perf3).
+ */
+function checkRateProfiles(rows: RulesRow[], store: (id: number, json: string) => void): void {
+  for (const r of rows) {
+    const text = String(r.rules);
+    const json = JSON.stringify(parseRateProfile(JSON.parse(text)));
+    if (json !== text) store(Number(r.id), json);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -147,18 +168,24 @@ export async function dumpJson(db: AppDb, opts: DumpJsonOptions, as: 'text' | 'b
  * the JS thread on the phone (no JSON.parse of megabytes in JS). null when it isn't such JSON.
  */
 export async function countDataJson(db: AppDb, json: string | Uint8Array): Promise<{ agencies: number; jobs: number; invoices: number } | null> {
-  // cast: UTF-8 bytes are JSON text here (a BLOB would be read as JSONB).
-  const ok = await rawGetAsync<{ ok: number }>(db, 'select json_valid(cast(? as text)) as ok', [json]);
-  if (!ok || Number(ok.ok) !== 1) return null;
-  const r = await rawGetAsync<Record<string, unknown>>(
-    db,
-    `with d(j) as (select cast(? as text))
-     select json_type(j) as top, json_type(j, '$.agencies') as a, json_type(j, '$.jobs') as j,
-       json_array_length(j, '$.agencies') as na, json_array_length(j, '$.jobs') as nj,
-       case when json_type(j, '$.invoices') = 'array' then json_array_length(j, '$.invoices') else 0 end as ni
-     from d`,
-    [json],
-  );
+  // cast: UTF-8 bytes are JSON text here (a BLOB would be read as JSONB). perf3: one statement — SQLite keeps the parsed
+  // JSON for the other functions of the row (two statements parsed the megabytes twice: 73–91 → 45–53 ms in jest).
+  // Not JSON: json_valid = 0, or json_type throws "malformed JSON" first.
+  let r: Record<string, unknown> | undefined;
+  try {
+    r = await rawGetAsync<Record<string, unknown>>(
+      db,
+      `with d(j) as (select cast(? as text))
+       select json_valid(j) as ok, json_type(j) as top, json_type(j, '$.agencies') as a, json_type(j, '$.jobs') as j,
+         json_array_length(j, '$.agencies') as na, json_array_length(j, '$.jobs') as nj,
+         case when json_type(j, '$.invoices') = 'array' then json_array_length(j, '$.invoices') else 0 end as ni
+       from d`,
+      [json],
+    );
+  } catch {
+    return null;
+  }
+  if (!r || Number(r.ok) !== 1) return null;
   if (!r || r.top !== 'object' || r.a !== 'array' || r.j !== 'array') return null;
   return { agencies: Number(r.na ?? 0), jobs: Number(r.nj ?? 0), invoices: Number(r.ni ?? 0) };
 }
@@ -172,30 +199,48 @@ export async function countDataJson(db: AppDb, json: string | Uint8Array): Promi
  * Any failure rolls everything back. The caller keeps screens from querying meanwhile (a sync query on the same
  * connection waits for the running statement).
  */
+/** Temp table of a restore: every row's JSONB by table name and position. */
+const RESTORE_ROWS = 'restore_rows';
+
 export async function replaceAllDataJson(db: AppDb, json: string | Uint8Array, settingsOf: (fromFile: SettingRow[]) => SettingRow[]): Promise<void> {
+  // perf3: foreign keys off for the replace (a pragma outside a transaction): every table is emptied, so the deletes
+  // take SQLite's truncate shortcut instead of row by row with a child lookup each; the restored rows are checked with
+  // foreign_key_check before the commit (a violation throws → rollback, as the enforced keys did). On again after.
+  rawRun(db, 'pragma foreign_keys = off');
+  try {
+    await replaceInTransaction(db, json, settingsOf);
+  } finally {
+    rawRun(db, 'pragma foreign_keys = on');
+  }
+}
+
+async function replaceInTransaction(db: AppDb, json: string | Uint8Array, settingsOf: (fromFile: SettingRow[]) => SettingRow[]): Promise<void> {
   rawRun(db, 'begin immediate');
   try {
-    // Row-by-row deletes (foreign keys on: no truncate shortcut) — off the JS thread too.
     for (const name of [...TABLE_NAMES].reverse()) await rawRunAsync(db, `delete from "${getTableName(TABLES[name])}"`);
     await rawRunAsync(db, 'delete from sqlite_sequence');
-    await rawRunAsync(db, 'create temp table if not exists restore_rows (t text not null, i integer not null, v blob not null)');
-    await rawRunAsync(db, 'delete from temp.restore_rows');
+    await rawRunAsync(db, `create temp table if not exists ${RESTORE_ROWS} (t text not null, i integer not null, v blob not null)`);
+    await rawRunAsync(db, `delete from temp.${RESTORE_ROWS}`);
     // One parse of the whole text: every row's JSON object, by table and position.
     await rawRunAsync(
       db,
-      `insert into temp.restore_rows (t, i, v) select p.key, e.key, jsonb(e.value) from json_each(cast(? as text)) p, json_each(p.value) e where p.type = 'array'`,
+      `insert into temp.${RESTORE_ROWS} (t, i, v) select p.key, e.key, jsonb(e.value) from json_each(cast(? as text)) p, json_each(p.value) e where p.type = 'array'`,
       [json],
     );
     for (const name of TABLE_NAMES) {
       if (name === 'settings') {
         const fromFile = await rawRowsAsync<SettingRow>(
           db,
-          `select json_extract(v, '$.key') as "key", json_extract(v, '$.value') as "value" from temp.restore_rows where t = 'settings' order by i`,
+          `select json_extract(v, '$.key') as "key", json_extract(v, '$.value') as "value" from temp.${RESTORE_ROWS} where t = 'settings' order by i`,
         );
         for (const row of settingsOf(fromFile)) rawInsertRow(db, TABLES.settings, row);
       } else await insertFromRows(db, name);
     }
-    await rawRunAsync(db, 'delete from temp.restore_rows');
+    await rawRunAsync(db, `delete from temp.${RESTORE_ROWS}`);
+    const rows = await rawRowsAsync<RulesRow>(db, 'select id, rules from rate_profiles');
+    checkRateProfiles(rows, (id, json) => rawRun(db, 'update rate_profiles set rules = ? where id = ?', [json, id]));
+    const broken = await rawGetAsync<{ table: string }>(db, 'select "table" from pragma_foreign_key_check limit 1');
+    if (broken) throw new Error(`FOREIGN KEY constraint failed: ${broken.table}`);
     rawRun(db, 'commit');
   } catch (e) {
     try {
@@ -210,25 +255,47 @@ export async function replaceAllDataJson(db: AppDb, json: string | Uint8Array, s
 async function insertFromRows(db: AppDb, name: TableName): Promise<void> {
   const table = TABLES[name];
   const cols = columnKinds(table);
-  const has = await rawGetAsync<Record<string, unknown>>(
-    db,
-    `select count(*) as n${cols.map((c, i) => `, coalesce(sum(json_type(v, ${jsonPath(c.key)}) is not null), 0) as c${i}`).join('')} from temp.restore_rows where t = ?`,
-    [name],
-  );
-  const n = Number(has?.n ?? 0);
+  const meta = getTableColumns(table) as Record<string, SQLiteColumn>;
+  const n = Number((await rawGetAsync<{ n: number }>(db, `select count(*) as n from temp.${RESTORE_ROWS} where t = ?`, [name]))?.n ?? 0);
   if (!n) return;
-  const seen = cols.map((_, i) => Number(has?.[`c${i}`] ?? 0));
-  const present = cols.filter((_, i) => seen[i] === n);
-  if (seen.some((k) => k > 0 && k < n) || cols.some((c) => c.kind === OTHER) || !present.length) {
-    // Rare (rows with different properties): row by row, like replaceAllData.
-    const rows = await rawRowsAsync<{ v: string }>(db, 'select json(v) as v from temp.restore_rows where t = ? order by i', [name]);
-    for (const r of rows) rawInsertRow(db, table, JSON.parse(r.v));
-    return;
-  }
-  const exprs = present.map((c) => (c.kind === JSON_ ? `nullif(v -> ${jsonPath(c.key)}, 'null')` : `json_extract(v, ${jsonPath(c.key)})`));
-  await rawRunAsync(
-    db,
-    `insert into "${getTableName(table)}" (${present.map((c) => `"${c.name}"`).join(', ')}) select ${exprs.join(', ')} from temp.restore_rows where t = ? order by i`,
-    [name],
+  // perf3: the columns come from the FIRST row's properties; a full check (one json_type per column per row, ~70 of the
+  // 350 ms jest restore of 3 years) only where a row without the property would silently differ from replaceAllData:
+  // - a column the first row lacks (no row may have it: else the rows differ);
+  // - a nullable column with a default (bulk would store NULL where replaceAllData stores the default).
+  // A NOT NULL column missing from some row makes the bulk insert fail (constraint) → row-by-row, as before; a
+  // nullable column without default is NULL either way.
+  const firstKeys = new Set(
+    (
+      await rawRowsAsync<{ k: string }>(db, `select e.key as k from json_each((select v from temp.${RESTORE_ROWS} where t = ? order by i limit 1)) e`, [name])
+    ).map((r) => String(r.k)),
   );
+  const present = cols.filter((c) => firstKeys.has(c.key));
+  const check = cols.filter((c) => !firstKeys.has(c.key) || (!meta[c.key]!.notNull && meta[c.key]!.hasDefault));
+  let uniform = !cols.some((c) => c.kind === OTHER) && present.length > 0;
+  if (uniform && check.length) {
+    const has = await rawGetAsync<Record<string, unknown>>(
+      db,
+      `select ${check.map((c, i) => `coalesce(sum(json_type(v, ${jsonPath(c.key)}) is not null), 0) as c${i}`).join(', ')} from temp.${RESTORE_ROWS} where t = ?`,
+      [name],
+    );
+    uniform = check.every((c, i) => Number(has?.[`c${i}`] ?? 0) === (firstKeys.has(c.key) ? n : 0));
+  }
+  if (uniform) {
+    const exprs = present.map((c) => (c.kind === JSON_ ? `nullif(v -> ${jsonPath(c.key)}, 'null')` : `json_extract(v, ${jsonPath(c.key)})`));
+    try {
+      await rawRunAsync(
+        db,
+        `insert into "${getTableName(table)}" (${present.map((c) => `"${c.name}"`).join(', ')}) select ${exprs.join(', ')} from temp.${RESTORE_ROWS} where t = ? order by i`,
+        [name],
+      );
+      return;
+    } catch (e) {
+      // Only a constraint (a row without a NOT NULL property, or a bad row): that statement alone was undone, the
+      // transaction goes on row by row — which throws again for a really bad row. Anything else: give up.
+      if (!/constraint failed/i.test(String((e as Error)?.message ?? e))) throw e;
+    }
+  }
+  // Rare (rows with different properties): row by row, like replaceAllData.
+  const rows = await rawRowsAsync<{ v: string }>(db, `select json(v) as v from temp.${RESTORE_ROWS} where t = ? order by i`, [name]);
+  for (const r of rows) rawInsertRow(db, table, JSON.parse(r.v));
 }

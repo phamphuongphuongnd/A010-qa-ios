@@ -61,13 +61,12 @@ export function ListGroup({ children, style }: { children: ReactNode; style?: St
 }
 
 /**
- * One slice of a long ListGroup inside a virtualised list (S-11 Invoices): the card's top edge and corners only on the
- * `first` slice, its bottom edge only on the `last`; rows keep the 1 px line between them, also above a continuing
- * slice — stacked slices look like one ListGroup.
+ * One slice of a long flush Card inside a virtualised list (S-11 Invoices, S-12 / S-15 lines): the card's top edge and
+ * corners only on the `first` slice, its bottom edge only on the `last`. A slice that is both looks exactly like
+ * `<Card flush>`. Stacked slices look like one card.
  */
-export function ListGroupSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+export function CardSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
   const { colors, radius, shadows } = useTheme();
-  const items = Children.toArray(children).filter(isValidElement);
   const top = first ? radius.lg : 0;
   const bottom = last ? radius.lg : 0;
   return (
@@ -87,12 +86,26 @@ export function ListGroupSlice({ children, first, last }: { children: ReactNode;
         overflow: 'hidden',
       }}
     >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * One slice of a long ListGroup inside a virtualised list (S-11 Invoices): a `CardSlice` whose rows keep the 1 px line
+ * between them, also above a continuing slice — stacked slices look like one ListGroup.
+ */
+export function ListGroupSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+  const { colors } = useTheme();
+  const items = Children.toArray(children).filter(isValidElement);
+  return (
+    <CardSlice first={first} last={last}>
       {items.map((c, i) => (
         <View key={c.key ?? i} style={i > 0 || !first ? { borderTopWidth: 1, borderTopColor: colors.line } : null}>
           {c}
         </View>
       ))}
-    </View>
+    </CardSlice>
   );
 }
 
@@ -221,12 +234,17 @@ export function Overline({ label }: { label: string }) {
 export function Amount({ value, est, tone, size = 'md' }: { value: string; est?: boolean; tone?: 'alert'; size?: 'md' | 'lg' | 'xl' }) {
   const { colors, type } = useTheme();
   const style = size === 'xl' ? type.amountXl : size === 'lg' ? type.amountLg : type.amount;
+  const amount = (
+    <Txt numberOfLines={1} style={[style, { color: tone === 'alert' ? colors.statusAlertFg : colors.ink, textAlign: 'right' }, !est && styles.amtText]}>
+      {value}
+    </Txt>
+  );
+  // perf3: without "est." the text alone (it is read as its value, like the old wrapper's label) — one view less per row.
+  if (!est) return amount;
   return (
-    <View style={styles.amt} accessible accessibilityLabel={est ? t('ui:chip.estA11y', { amount: value }) : value}>
-      <Txt numberOfLines={1} style={[style, { color: tone === 'alert' ? colors.statusAlertFg : colors.ink, textAlign: 'right' }]}>
-        {value}
-      </Txt>
-      {est ? <Txt style={[font(500, 12, 16), { color: colors.inkMuted, textAlign: 'right' }]}>{t('ui:chip.est')}</Txt> : null}
+    <View style={styles.amt} accessible accessibilityLabel={t('ui:chip.estA11y', { amount: value })}>
+      {amount}
+      <Txt style={[font(500, 12, 16), { color: colors.inkMuted, textAlign: 'right' }]}>{t('ui:chip.est')}</Txt>
     </View>
   );
 }
@@ -245,5 +263,6 @@ const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   groupLabel: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, minHeight: 18, gap: 8 },
   amt: { alignItems: 'flex-end', flexShrink: 0 },
+  amtText: { flexShrink: 0 },
 });
 

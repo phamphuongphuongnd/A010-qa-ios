@@ -21,6 +21,39 @@ export function perfDump(): void {
   dumped = true;
   const start = marks[0]![1];
   console.log(`[perf] start ${start} ${marks.map(([n, t]) => `${n}=+${t - start}`).join(' ')}`);
+  if (PROFILE) setTimeout(dumpProfile, 1500);
 }
 
 if (ON) setTimeout(perfDump, 8000);
+
+// perf3: EXPO_PUBLIC_PERF_PROFILE=1 (with PERF_MARKS) also samples the JS thread from the first mark with Hermes'
+// sampling profiler and writes a Chrome .cpuprofile to the app's cache folder 1.5 s after the marks are logged
+// (`adb exec-out run-as <pkg> cat cache/cold-start.cpuprofile > …`). Release Hermes may not have the profiler: then
+// the log says so and nothing else changes.
+const PROFILE = ON && process.env.EXPO_PUBLIC_PERF_PROFILE === '1';
+type HermesProfiler = { enableSamplingProfiler?: () => void; disableSamplingProfiler?: () => void; dumpSampledTraceToFile?: (path: string) => void };
+const hermes = (globalThis as { HermesInternal?: HermesProfiler }).HermesInternal;
+
+/** Called by the first mark's module (startMark.ts). */
+export function perfStartProfile(): void {
+  if (!PROFILE) return;
+  if (!hermes?.enableSamplingProfiler) {
+    console.log('[perf] profile: no Hermes sampling profiler in this build');
+    return;
+  }
+  hermes.enableSamplingProfiler();
+}
+
+function dumpProfile() {
+  if (!hermes?.dumpSampledTraceToFile) return;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- only in a profiling build, after the cold start
+    const { Paths } = require('expo-file-system') as typeof import('expo-file-system');
+    const path = `${Paths.cache.uri.replace(/^file:\/\//, '')}cold-start.cpuprofile`;
+    hermes.disableSamplingProfiler?.();
+    hermes.dumpSampledTraceToFile(path);
+    console.log(`[perf] profile: ${path}`);
+  } catch (e) {
+    console.log(`[perf] profile failed: ${String(e)}`);
+  }
+}

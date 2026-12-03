@@ -4,6 +4,7 @@ import type { RateProfile } from '@/domain/types';
 
 import { mapperOf, rawAll, rawGet, rawValue } from '../raw';
 import { parseRateProfile } from '../rules';
+import { readStoredRateProfile } from '../rulesRead';
 import { agencies, jobs, rateProfiles } from '../schema';
 import type { Agency, AppDb, NewAgency, Patch } from '../types';
 
@@ -24,18 +25,21 @@ export function getAgency(db: AppDb, id: number): Agency | null {
 }
 
 /**
- * Validated profiles by their stored JSON text: the zod check runs once per distinct profile, not on every job close
- * (each Recalculate / close read it several times). Callers get a deep copy, so editing one never touches the cache.
+ * Profiles by their stored JSON text (parsed once per distinct profile, not on every job close — each Recalculate /
+ * close read it several times). Callers get a deep copy, so editing one never touches the cache.
  */
 const parsed = new Map<string, RateProfile>();
 
-/** The agency's current Rate profile (validated). Throws when the agency has none (never true after createAgency). */
+/**
+ * The agency's current Rate profile. Throws when the agency has none (never true after createAgency). perf3: no zod
+ * here — every write path validated it (createAgency / updateRateProfile, restore); see ../rulesRead.ts.
+ */
 export function getRateProfile(db: AppDb, agencyId: number): RateProfile {
   const rules = rawValue<string>(db, 'select rules from rate_profiles where agency_id = ?', [agencyId]);
   if (rules === undefined) throw new Error(`Agency ${agencyId} has no rate profile`);
   let p = parsed.get(rules);
   if (!p) {
-    p = parseRateProfile(JSON.parse(rules));
+    p = readStoredRateProfile(rules);
     if (parsed.size >= 64) parsed.clear();
     parsed.set(rules, p);
   }
