@@ -1,4 +1,4 @@
-import { Children, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +16,7 @@ import { router } from '@/services/router';
 import { useTheme } from '@/theme';
 
 import { ButtonFillContext, IconButton } from './Button';
+import { useRevealFocused } from './keyboard';
 import { navBarSideWidth, TOUCH_MIN } from './touch';
 import { Txt } from './Txt';
 
@@ -28,8 +29,8 @@ export function Content({ children, style }: { children: ReactNode; style?: Styl
 /**
  * Screen frame: `surface` background, top safe area, optional bar (`header` = TitleBar / NavBar), scrolling body
  * (tb-body: side 16, bottom 24, gap 24 between sections, max width 600) and a sticky `footer` (ButtonBar). The keyboard
- * pushes the footer up (Android too). `bottomInset={false}` on tab screens (the tab bar clears the system bar);
- * `bottomSpace` adds room under the content for a FAB.
+ * pushes the footer up (Android too); on iOS the focused field is scrolled above the keyboard (iOS QA B4).
+ * `bottomInset={false}` on tab screens (the tab bar clears the system bar); `bottomSpace` adds room under the content for a FAB.
  */
 export function Screen({
   children,
@@ -61,12 +62,15 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const padBottom = !footer && bottomInset ? insets.bottom : 0;
   const body = [styles.body, { maxWidth: size.contentMax, gap: space[6], paddingBottom: space[6] + padBottom + bottomSpace }, contentStyle];
+  const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
+  useImperativeHandle(scrollRef, () => scrollView.current as ComponentRef<typeof ScrollView>, []);
+  useRevealFocused(scrollView);
   return (
     <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: topInset ? insets.top : 0 }]}>
       {header}
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         {scroll ? (
-          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" {...scrollProps} contentContainerStyle={body}>
+          <ScrollView ref={scrollView} keyboardShouldPersistTaps="handled" {...scrollProps} contentContainerStyle={body}>
             {children}
           </ScrollView>
         ) : (

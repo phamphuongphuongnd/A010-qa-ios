@@ -22,7 +22,7 @@ import { router } from '@/services/router';
 import { font, useTheme } from '@/theme';
 
 import { Button, IconButton } from './Button';
-import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap } from './keyboard';
+import { formSheetMaxHeight, sheetRoom, useKeyboardOverlap, useRevealFocused } from './keyboard';
 import { Txt } from './Txt';
 
 // ---------------------------------------------------------------- Confirm dialog
@@ -275,6 +275,9 @@ export function Sheet({
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
   const room = sheetRoom(height, keyboard.overlap, insets);
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  // B4: compact, the footer scrolls with the fields — show it (S-22 "Set password and back up" on iPhone SE).
+  useRevealFocused(body, room.compact);
 
   useEffect(() => {
     if (visible) {
@@ -337,7 +340,7 @@ export function Sheet({
               }
               footer={room.compact ? undefined : foot}
             >
-              <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
+              <ScrollView ref={body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
                 {children}
                 {room.compact ? foot : null}
               </ScrollView>
@@ -397,6 +400,8 @@ export function SheetFrame({
   const { height } = useWindowDimensions();
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  useRevealFocused(body);
   const guard = useDiscardGuard(dirty);
   const spacer = Math.max(0, keyboard.overlap - insets.bottom);
   return (
@@ -413,6 +418,7 @@ export function SheetFrame({
           overflows is clipped. */}
       <View collapsable={false} style={styles.frameScroll}>
         <ScrollView
+          ref={body}
           style={{ flexGrow: 0, flexShrink: 1 }}
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustKeyboardInsets={false}
