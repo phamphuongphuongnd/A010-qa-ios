@@ -16,8 +16,13 @@ name: 15_delete_all_restart
     timeout: 10000
 - tapOn:
     id: "delete-confirm"
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: "DELETE"
 - takeScreenshot: ${LANE}_15a_s24_typed
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${LANE}_15a2_after_hide_keyboard
 - scrollUntilVisible:
     element:
       id: "delete-all"
@@ -53,6 +58,10 @@ name: 15_delete_all_restart
     visible: "No jobs yet"
     timeout: 15000
 - takeScreenshot: ${LANE}_15d_today_empty
+# The "added" snackbar covers the + Job button for a few seconds.
+- extendedWaitUntil:
+    notVisible: "QA Agency added"
+    timeout: 15000
 - tapOn:
     text: "Add a job"
     retryTapIfNoChange: true

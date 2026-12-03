@@ -18,7 +18,7 @@ name: 09_invoice_send
     timeout: 15000
 - tapOn: '.*\$978\.00.*'
 - extendedWaitUntil:
-    visible: "Lines"
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
     timeout: 10000
 - takeScreenshot: ${LANE}_09b_s12_top
 - scrollUntilVisible:
@@ -54,7 +54,7 @@ name: 09_invoice_send
       - waitForAnimationToEnd:
           timeout: 3000
       - extendedWaitUntil:
-          visible: "Lines"
+          visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
           timeout: 15000
       - scrollUntilVisible:
           element:

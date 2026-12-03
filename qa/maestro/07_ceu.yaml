@@ -10,8 +10,7 @@ name: 07_ceu
     visible: '.*2\.0 of 8\.0.*'
     timeout: 10000
 - takeScreenshot: ${LANE}_07a_s18
-- tapOn:
-    id: "ceu-add"
+- tapOn: "Add CEU"
 - extendedWaitUntil:
     visible:
       id: "ceu-title"

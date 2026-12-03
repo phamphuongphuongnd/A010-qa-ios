@@ -3,6 +3,10 @@ name: 12_appearance_dark
 ---
 # More → Appearance → Dark (app theme over the system one) → screens in dark → back to System.
 - runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      id: "more-appearance"
+    timeout: 10000
 - tapOn:
     id: "more-appearance"
 - extendedWaitUntil:
@@ -32,6 +36,10 @@ name: 12_appearance_dark
     file: common/tab.yaml
     env:
       TAB: More
+- scrollUntilVisible:
+    element:
+      id: "more-appearance"
+    timeout: 10000
 - tapOn:
     id: "more-appearance"
 - tapOn:

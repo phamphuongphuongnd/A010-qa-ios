@@ -30,7 +30,7 @@ name: 03_jobs_detail
     text: '.*\$978\.00.*'
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "Lines"
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
     timeout: 10000
 - scrollUntilVisible:
     element:

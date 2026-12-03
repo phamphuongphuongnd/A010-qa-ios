@@ -19,7 +19,7 @@ on:
         description: 'Comma list of lanes: se-light (small iPhone, light, default text), pm-dark-axl (Pro Max, dark, accessibility XL text), ipad-light'
         default: 'se-light,pm-dark-axl,ipad-light'
       groups:
-        description: 'Flow groups: A (02-07, 12, 13) and/or B (08-11, 14, 15); iPad runs A+B in one job when both are asked. Every job starts with flow 01 (sample data)'
+        description: 'Flow groups: A (02-07, 12, 13) and/or B (08-11, 14-16); iPad runs A+B in one job when both are asked. Every job starts with flow 01 (sample data)'
         default: 'A,B'
       flows:
         description: 'Only these numbered flows, comma list (e.g. 05,07; 01 always runs); overrides groups; empty = use groups'
@@ -65,7 +65,7 @@ jobs:
           groups = [x.strip().upper() for x in os.environ['GROUPS_IN'].split(',') if x.strip()]
           flows = os.environ.get('FLOWS', '').strip()
           A = '02,03,04,05,06,07,12,13'
-          B = '08,09,10,11,14,15'
+          B = '08,09,10,11,14,15,16'
           inc = []
           for lane in lanes:
               if flows:
@@ -264,11 +264,23 @@ jobs:
           esac
           if [ -z "$TYPE" ]; then echo "::error::no device type for $LANE on this runner"; exit 1; fi
           if [ -n "$TARGET_LOCAL" ]; then
-            ZONE=$(python3 qa/ios/pick_tz.py "$TARGET_LOCAL")
-            sudo ln -sf "/usr/share/zoneinfo/$ZONE" /etc/localtime
+            # The sample data is anchored on Wed Dec 2 2026 10:00 (product.md section 8). Once the real date is past that
+            # day no time zone can reach it, so set the runner's own clock (UTC, NTP off) and give it back after the lane.
+            REAL0=$(date +%s)
+            TGT=$(date -u -j -f '%Y-%m-%dT%H:%M' "$TARGET_LOCAL" +%s)
+            sudo systemsetup -setusingnetworktime off >/dev/null 2>&1 || true
+            sudo ln -sf /usr/share/zoneinfo/Etc/GMT /etc/localtime
+            sudo date -u "$(date -u -r "$TGT" '+%m%d%H%M%y')" >/dev/null 2>&1 || true
+            if [ $(( $(date +%s) - TGT )) -lt 120 ] && [ $(( $(date +%s) - TGT )) -gt -120 ]; then
+              echo "CLOCK_REAL0=$REAL0 CLOCK_FAKE0=$(date +%s)" > "$RUNNER_TEMP/clock.env"
+            else
+              echo "::warning::could not set the host clock, falling back to a time zone"
+              ZONE=$(python3 qa/ios/pick_tz.py "$TARGET_LOCAL")
+              sudo ln -sf "/usr/share/zoneinfo/$ZONE" /etc/localtime
+            fi
             killall -9 com.apple.CoreSimulator.CoreSimulatorService >/dev/null 2>&1
             sleep 3
-            echo "zone $ZONE -> host local $(date '+%a %b %d %H:%M %Z')"
+            echo "host local $(date '+%a %b %d %H:%M %Z')"
           fi
           UDID=$(xcrun simctl create "qa-$LANE" "$TYPE" "$RUNTIME_ID")
           xcrun simctl boot "$UDID"
@@ -286,6 +298,16 @@ jobs:
           cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
           xcrun simctl shutdown "$UDID" || true
           if [ $CODE -ne 0 ]; then echo "::error::lane $LANE group ${{ matrix.group }}: failed flow(s) or crash"; exit 1; fi
+
+      - name: Give the runner clock back
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/clock.env" ]; then
+            . "$RUNNER_TEMP/clock.env"
+            REAL=$(( CLOCK_REAL0 + $(date +%s) - CLOCK_FAKE0 ))
+            sudo date -u "$(date -u -r "$REAL" '+%m%d%H%M%y')" || true
+            echo "clock restored: $(date -u)"
+          fi
 
       - name: Minutes used
         if: always()

@@ -22,9 +22,23 @@ name: 13_reminders
     when:
       notVisible: "Allow notifications for these reminders"
     commands:
+      - scrollUntilVisible:
+          element:
+            text: "Invoice period ended"
+          timeout: 10000
       - tapOn:
           text: "Invoice period ended"
           index: 1
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - runFlow:
+          when:
+            notVisible: "Allow"
+          commands:
+            - tapOn:
+                text: "Invoice period ended"
+                index: 0
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${LANE}_13b_permission_alert

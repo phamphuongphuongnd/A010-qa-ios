@@ -31,9 +31,12 @@ name: 05_reports_export
 - scrollUntilVisible:
     element:
       text: "Export CSV"
+    visibilityPercentage: 20
     timeout: 20000
 - takeScreenshot: ${LANE}_05d_s16_bottom
-- tapOn: "Export CSV"
+- tapOn:
+    text: "Export CSV"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: "Export"
     timeout: 10000

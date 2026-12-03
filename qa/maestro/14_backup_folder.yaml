@@ -27,6 +27,7 @@ name: 14_backup_folder
 - tapOn:
     id: "pw-2"
 - inputText: "qa-backup-pass-1"
+- takeScreenshot: ${LANE}_14a2_password_keyboard_up
 # The keyboard half-covers the footer button on a small iPhone: scroll the sheet up, then tap.
 - swipe:
     start: "50%,45%"
