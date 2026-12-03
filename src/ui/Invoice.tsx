@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { font, useTheme } from '@/theme';
@@ -8,6 +8,7 @@ import { AgencyName } from './Agency';
 import { Amount } from './Card';
 import { StatusChip, Tag, type ChipStatus } from './Chips';
 import { Icon, type IconName } from './Icon';
+import { amountRowStacked, formCellBasis } from './textLayout';
 import { Txt } from './Txt';
 
 /**
@@ -32,15 +33,16 @@ export function InvoiceRow({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={[title, amount, t(`ui:status.${status}`), note].filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}
+      style={({ pressed }) => [styles.row, stacked && styles.rowStacked, pressed && { backgroundColor: colors.surfaceSunken }]}
     >
-      <View style={styles.left}>
+      <View style={stacked ? styles.leftStacked : styles.left}>
         <Txt style={font(600, 16, 22)}>{title}</Txt>
         <View style={styles.s}>
           <StatusChip status={status} />
@@ -81,6 +83,8 @@ export interface StripCell {
 /** Two-figure strip on S-11 (tb-strip): "Outstanding $1,056.00 | ! Overdue $637.50". Cells stack at large text. */
 export function SummaryStrip({ cells }: { cells: [StripCell, StripCell] }) {
   const { colors, radius } = useTheme();
+  // A cell asks for more width at large text, so "Outstanding" wraps the cells under each other, not mid-word (B6).
+  const basis = formCellBasis(useWindowDimensions().fontScale);
   return (
     <View style={[styles.strip, { backgroundColor: colors.surfaceRaised, borderColor: colors.line, borderRadius: radius.lg }]}>
       {cells.map((c, i) => {
@@ -90,7 +94,7 @@ export function SummaryStrip({ cells }: { cells: [StripCell, StripCell] }) {
             key={c.label}
             accessible
             accessibilityLabel={`${c.label}, ${c.value}`}
-            style={[styles.cell, i > 0 && { borderLeftWidth: 1, borderLeftColor: colors.line }]}
+            style={[styles.cell, { flexBasis: basis }, i > 0 && { borderLeftWidth: 1, borderLeftColor: colors.line }]}
           >
             <View style={styles.k}>
               {c.icon ? <Icon name={c.icon} size={16} strokeWidth={2} color={c.tone === 'alert' ? colors.statusAlertFg : colors.inkMuted} /> : null}
@@ -205,6 +209,8 @@ export function TotalRow({ left, right, big }: { left: string; right: string; bi
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   left: { flex: 1, minWidth: 0, gap: 4 },
+  rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 6 },
+  leftStacked: { alignSelf: 'stretch', gap: 4 },
   s: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   agencyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, gap: 8 },
   strip: { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, overflow: 'hidden' },

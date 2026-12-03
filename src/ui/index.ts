@@ -87,8 +87,8 @@ export {
   type SnackbarOptions,
 } from './Overlays';
 export { ButtonBar, Content, NavBar, Screen, TitleBar } from './Layout';
-export { TAB_ICONS, TabIcon, useTabBarOptions } from './TabBar';
+export { TAB_ICONS, tabA11yLabel, TabIcon, tabLabelMaxScale, useTabBarOptions } from './TabBar';
 export { AppIcon, LogoMark } from './Logo';
 export { TOUCH_MIN } from './touch';
 export { clearCrash, CrashScreen, installCrashHandler, isCrashed, reportCrash, useCrashed } from './Crash';
-export { atLeastScale, billingStacked, formCellBasis, jobActionsStacked } from './textLayout';
+export { amountRowStacked, atLeastScale, billingStacked, formCellBasis, jobActionsStacked } from './textLayout';
