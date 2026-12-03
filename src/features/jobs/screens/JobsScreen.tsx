@@ -25,6 +25,7 @@ import {
   AgencyDot,
   Card,
   ChoiceChips,
+  Content,
   EmptyState,
   Fab,
   GroupLabel,
@@ -194,7 +195,8 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
       bottomInset={false}
       scroll={false}
       header={
-        <View>
+        // B-10: search, segmented and chips stay in the centred 600 dp column on a tablet, like the list below.
+        <Content>
           <TitleBar title={t('jobs:s07.title')} />
           <View style={styles.controls}>
             <SearchBox value={filter.query} onChange={(query) => set({ query })} placeholder={t('jobs:s07.search')} />
@@ -242,7 +244,7 @@ export function JobsScreen({ segment: segParam, agencyId: agencyParam }: { segme
               onToggle={(v: StatusFilter, on) => set({ statuses: on ? [...filter.statuses, v] : filter.statuses.filter((x) => x !== v) })}
             />
           </ScrollView>
-        </View>
+        </Content>
       }
       overlay={<Fab label={t('jobs:fab')} accessibilityLabel={t('jobs:fabA11y')} onPress={() => router.push(routes.jobNew())} />}
     >

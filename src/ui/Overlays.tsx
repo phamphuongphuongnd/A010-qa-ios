@@ -179,8 +179,13 @@ export function SheetHeader({ title, subtitle, onClose }: { title?: string; subt
 
 /** Sheet footer (tb-sheet-f): top hairline, padding 12/20, gap 8 — a `LiveTotal` then the primary button. */
 export function SheetFooter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  return <View style={[styles.sf, { borderTopColor: colors.line }, style]}>{children}</View>;
+  const { colors, size } = useTheme();
+  // B-11: the hairline spans the sheet, the content (live total + button) stays in the 600 dp column on a tablet.
+  return (
+    <View style={[styles.sf, { borderTopColor: colors.line }, style]}>
+      <View style={{ width: '100%', maxWidth: size.contentMax - 40, alignSelf: 'center', gap: 8 }}>{children}</View>
+    </View>
+  );
 }
 
 /**
@@ -418,7 +423,7 @@ export function SheetFrame({
       onLayout={keyboard.onLayout}
       style={{ maxHeight: formSheetMaxHeight(height, insets, Platform.OS), backgroundColor: colors.surfaceRaised }}
     >
-      <View style={styles.frameHead}>
+      <View style={[styles.frameHead, { width: '100%', maxWidth: size.contentMax, alignSelf: 'center' }]}>
         <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       </View>
       {/* B2 (iPad): the iOS sheet resizes the scroll view it finds to the sheet's frame, origin included, which drew the
@@ -487,6 +492,9 @@ export function hideSnackbar(): void {
  * While this screen is focused, keep the snackbar `px` above the bottom safe area — above a tab bar + FAB so a late Undo
  * tap never lands on the FAB (fact expo-device-bugs-checklist, A006 B-27). Default 16 (screens without a tab bar).
  */
+/** Tab bar height + a gap: the offset for tab screens without a FAB (Invoices, Reports, More — B-08). */
+export const TAB_SNACK_OFFSET = 80;
+
 export function useSnackbarOffset(px: number) {
   useFocusEffect(
     useCallback(() => {

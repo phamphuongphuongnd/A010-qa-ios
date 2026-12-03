@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { t } from '@/i18n';
@@ -57,7 +58,14 @@ export function JobCard({
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const actions = !!(onComplete || onCancelled || onNoShow);
-  const stacked = jobActionsStacked(width, fontScale);
+  // B-04: the size rule is a guess — Android 11 at 393 dp / 100 % still broke "Complet|e". When a label really wraps,
+  // measured, stack for this width / text size (stacked buttons get the full width, so it cannot flip back and forth).
+  const sizeKey = `${width}/${fontScale}`;
+  const [wrappedAt, setWrappedAt] = useState<string | null>(null);
+  const stacked = jobActionsStacked(width, fontScale) || wrappedAt === sizeKey;
+  const onLabelLines = (lines: number) => {
+    if (lines > 1) setWrappedAt(sizeKey);
+  };
   // perf3: the pressable IS the head column (was Pressable › View) — one view less per card.
   const head = (
     <>
@@ -91,13 +99,13 @@ export function JobCard({
       {actions ? (
         <View style={[styles.acts, stacked && styles.actsStacked]}>
           {onComplete ? (
-            <Button variant="tonal" size="sm" icon="check" label={t('ui:job.complete')} onPress={onComplete} block style={!stacked && { flex: 1.2 }} />
+            <Button variant="tonal" size="sm" icon="check" label={t('ui:job.complete')} onPress={onComplete} onLabelLines={onLabelLines} block style={!stacked && { flex: 1.2 }} />
           ) : null}
           {onCancelled ? (
-            <Button variant="secondary" size="sm" label={t('ui:job.cancelled')} onPress={onCancelled} block style={!stacked && { flex: 1 }} />
+            <Button variant="secondary" size="sm" label={t('ui:job.cancelled')} onPress={onCancelled} onLabelLines={onLabelLines} block style={!stacked && { flex: 1 }} />
           ) : null}
           {onNoShow ? (
-            <Button variant="secondary" size="sm" label={t('ui:job.noShow')} onPress={onNoShow} block style={!stacked && { flex: 1 }} />
+            <Button variant="secondary" size="sm" label={t('ui:job.noShow')} onPress={onNoShow} onLabelLines={onLabelLines} block style={!stacked && { flex: 1 }} />
           ) : null}
         </View>
       ) : null}

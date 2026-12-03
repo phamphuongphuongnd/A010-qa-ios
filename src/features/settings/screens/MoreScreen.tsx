@@ -12,7 +12,7 @@ import { routes } from '@/routes';
 import { router } from '@/services/router';
 import { useTheme } from '@/theme';
 import { setThemePreference } from '@/theme/preference';
-import { ConfirmDialog, GroupLabel, Icon, ListGroup, ListRow, Screen, Sheet, showSnackbar, TitleBar, type IconName } from '@/ui';
+import { ConfirmDialog, GroupLabel, Icon, ListGroup, ListRow, Screen, Sheet, showSnackbar, TAB_SNACK_OFFSET, TitleBar, useSnackbarOffset, type IconName } from '@/ui';
 
 import { loadSampleNow, removeSampleNow, useMoreValues } from '../actions';
 
@@ -26,6 +26,7 @@ function RowIcon({ name, danger }: { name: IconName; danger?: boolean }) {
 
 export function MoreScreen() {
   const { t } = useTranslation('system');
+  useSnackbarOffset(TAB_SNACK_OFFSET);
   const v = useMoreValues();
   const ceu = useCeuLog();
   const [appearance, setAppearance] = useState(false);

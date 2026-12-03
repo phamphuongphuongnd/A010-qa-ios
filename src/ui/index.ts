@@ -81,6 +81,7 @@ export {
   hideSnackbar,
   showSnackbar,
   useDiscardGuard,
+  TAB_SNACK_OFFSET,
   useSnackbarOffset,
   type DialogCardProps,
   type SnackbarAction,

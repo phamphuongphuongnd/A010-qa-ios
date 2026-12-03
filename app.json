@@ -97,6 +97,7 @@
       "./plugins/withReleasePermissions",
       "./plugins/withProguardRules",
       "./plugins/withTabletRotation",
+      "./plugins/withConfigChanges",
       "expo-mail-composer"
     ],
     "experiments": {

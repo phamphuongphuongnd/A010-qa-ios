@@ -15,7 +15,7 @@ import { Section } from '@/features/invoices/components/InvoiceParts';
 import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { routes } from '@/routes';
-import { AgencyName, Button, Card, DateField, EmptyState, Footnote, ListGroup, ListRow, Screen, Segmented, StatCard, TitleBar, Txt, haptics } from '@/ui';
+import { AgencyName, Button, Card, DateField, EmptyState, Footnote, ListGroup, ListRow, Screen, Segmented, StatCard, TAB_SNACK_OFFSET, TitleBar, Txt, haptics, useSnackbarOffset } from '@/ui';
 
 import { MonthChart } from '../components/MonthChart';
 import { buildReport, reportPeriod, type Period, type ReportMode, type ReportRange } from '../model';
@@ -36,6 +36,7 @@ export function periodTitle(p: Period): string {
 
 export function ReportsScreen() {
   'use no memo';
+  useSnackbarOffset(TAB_SNACK_OFFSET);
   const today = useToday();
   const [range, setRange] = useState<ReportRange>('this_month');
   const [mode, setMode] = useState<ReportMode>('job');
