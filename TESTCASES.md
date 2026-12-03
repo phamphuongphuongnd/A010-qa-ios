@@ -129,7 +129,7 @@
 | TC-174 | Chữ lớn | Sheet Complete / Record payment / Line note ở 200 % + bàn phím mở | ô đang gõ + nút Save không bị bàn phím che | M | ❌ B-07 |
 | TC-175 | Tối | Night mode: Today, Jobs, Invoices S-12, Reports biểu đồ, sheet, hộp xác nhận | đúng token tối, chữ đọc được, thanh hệ thống icon trắng | E | ✅ 5582 |
 | TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | ⏭ Phương quyết bỏ (2026-12-03) — không thử TalkBack ở bản 1.0.0 |
-| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ⏭ không làm được: đẩy giờ máy bằng `cmd alarm set-time` và bằng Cài đặt › Ngày và giờ đều KHÔNG làm 19 báo thức expo-notifications của bản cài mới bắn (vẫn pending, khay thông báo không có thông báo Terpbook; battery saver tắt, bucket ACTIVE). Ở Bước 3 đẩy giờ trên bản cài đè bắn được 18 thông báo. LB-07 (chạm 1 dòng trong nhóm → mở Today, xoá cả nhóm) vẫn mở, ghi B-14 |
+| TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ❌ B-14 (emulator-5560 Android 17: đẩy giờ tới Jan 5, 2027 → 19 báo thức bắn, gộp "Terpbook · 19"; chạm dòng "Bridge Nov 16–30 is overdue" → mở Today, cả nhóm biến mất khỏi khay). A13 Samsung: đẩy giờ không làm báo thức bắn (xem BUGS › Quan sát) |
 
 ### B9. Cài mới · ~15′ (cuối lượt — gỡ app xoá dữ liệu thử của A010)
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
