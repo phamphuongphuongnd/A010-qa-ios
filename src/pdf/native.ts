@@ -5,9 +5,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as MailComposer from 'expo-mail-composer';
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 
 import { invoiceFiles } from '@/files';
+import { shareFile } from '@/share/native';
 
 import { makeInvoicePdfActions, type PdfPort } from './invoicePdf';
 
@@ -29,8 +29,8 @@ export const expoPdfPort: PdfPort = {
     return target.uri;
   },
   async share(uri, dialogTitle) {
-    if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available');
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
+    const shown = await shareFile(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
+    if (!shown) throw new Error('Sharing is not available');
   },
   mailAvailable: () => MailComposer.isAvailableAsync().catch(() => false),
   async compose(opts) {
