@@ -2,11 +2,50 @@
 
 > Bước 4 chỉ ghi, bước 5 sửa từ nặng tới nhẹ. Sửa xong + test hồi quy → tick `[x]` và ghi commit.
 > Mức: 🔴 chặn/sai dữ liệu · 🟠 sai chức năng · 🟡 giao diện/chữ.
-> Mã `B-xx` = lỗi Android (phiên Bước 4 chính) · mã `iOS-xx` = lỗi iOS (simulator CI, `qa/runs/2026-12-02-ios-r1.md`).
+> Gộp 2026-12-03 từ 3 file kết quả; lỗi trùng giữa các máy đã gộp thành 1 dòng. **Lỗi iOS** (mã `iOS-xx`) do phiên iOS QA thêm ở cuối file.
+> Đối chiếu mã cũ trong file kết quả: A13 `qa/runs/2026-12-03-step4-a13.md` (B-01…B-06) · máy ảo điện thoại `…step4-emu-phone.md` (B-40…B-45) · tablet `…step4-emu-tablet.md` (B-60…B-65).
 
-- [ ] **iOS-01** 🟡 Pro Max AX-XL: nút hộp thoại ConfirmDialog gãy giữa từ ("Cance|l", "Add detail|s") — case TC-194 — tái hiện: iPhone 16 Pro Max, chữ accessibility-XL, Invoice LKS-101 → Review & send khi chưa có tên/địa chỉ → hộp thoại "Add your name and address for the invoice" (dùng chung ConfirmDialog nên mọi hộp thoại 2 nút dính) — commit: —
-- [ ] **iOS-02** 🟡 Pro Max AX-XL: tiêu đề NavBar "Your business" xuống 2 dòng rồi cắt "busine…" (nút Save cạnh bên chiếm chỗ) — case TC-194 — tái hiện: cùng điều kiện, bấm "Add details" → màn S-20 — commit: —
-- [ ] **iOS-03** 🟡 Pro Max AX-XL: Today, thẻ Set-aside — dòng "Retirement 10% $93.75" tràn mép phải, số bị cắt "$93.7" — case TC-192/TC-194 — tái hiện: Today cuộn tới cuối (dữ liệu mẫu) — commit: —
-- [ ] **iOS-04** 🟡 Pro Max AX-XL: S-13 xem hoá đơn LKS-101 — cột trái đầu hoá đơn (tên "Alex Rivera", địa chỉ) bị ép còn 1 chữ/dòng không đọc được; nút "Email to agency" gãy "agenc|y" — case TC-194 — tái hiện: Review & send → Invoice LKS-101 — commit: —
+## 🔴 Chặn phát hành
+- [ ] **B-01** 🔴 **Cài mới: 2 trang đầu Onboarding (S-01) hiện khoá dịch thô** ("s01.skip", "s01.next", "s01.art.lakeside", "s01.pages.p1.title"…); từ trang 3 chữ đúng. Người dùng mới nào cũng thấy. — case TC-181 — tái hiện: gỡ app → cài release → mở (cả A13 thật vi-VN / Android 14, emulator Android 11 và Android 17, tablet; 4/4 lần; `force-stop` rồi mở lại khi chưa xong onboarding vẫn lỗi; Delete all data → S-01 lại hiện **đúng** nên chỉ lần khởi động nguội đầu). Log: `ReactNativeJS: react-i18next:: useTranslation: You will need to pass in an i18next instance by using initReactI18next…` → i18next chưa khởi tạo lúc màn đầu vẽ. Giả thuyết (chưa kiểm): `import { t } from '@/i18n'` ở dòng đầu `app/_layout.tsx` có thể bị Metro nội tuyến nên `src/i18n/index.ts` chỉ chạy khi có ai gọi `t()`; perf4 đổi thứ tự khởi động (`startupGate`, re-export có tên) sau bản A13 481c27c — so với 481c27c khi sửa. Cài đè (đi thẳng Today) không lộ. — commit:
+  (file cũ: A13 B-06 · phone B-40 · tablet B-60)
 
-Ảnh minh hoạ: ghi chú phiên (`iosqa-shots/iOS-01…iOS-04_*.jpg`), không đưa vào repo.
+## 🟠 Sai chức năng
+- [ ] **B-02** 🟠 **Sao lưu tự động bị hoãn im lặng khi "Last backup" ở tương lai** (LB-08). `src/backup/auto.ts:35` `now − lastBackupAt ≥ 7 ngày`: ngày tương lai → hiệu âm → không bao giờ đến hạn tới khi đồng hồ đuổi kịp; nhắc sao lưu `backupReminder` cùng gốc. Không có chặn. — case TC-105 — tái hiện (Bước 3): đẩy giờ máy tới 2/2027, để sao lưu tự động chạy, trả giờ thật → "Last backup: Feb 3, 2027". Sửa: coi `lastBackupAt > now` là không hợp lệ (kẹp về `now` hoặc coi như chưa sao lưu). — commit:
+  (file cũ: A13 B-04)
+- [ ] **B-03** 🟠 **Ghi thanh toán (S-14) có "Date received" trước ngày xuất hoá đơn vẫn lưu, không cảnh báo.** — case TC-144 — tái hiện: Invoices → LKS-100 (Issued Mon Nov 16, Partially paid, còn $120.00) → Record payment → Amount 120 → Date received Tue Nov 10 → Save → "Paid in full", Payments hiện "Tue, Nov 10 · $120.00". Mong đợi chặn hoặc cảnh báo ("before the invoice was issued"). Các nhánh còn lại đạt: số 0 chặn, vượt số còn thiếu hỏi "$15.00 more than the balance" [Edit] [Save anyway]. — commit:
+  (file cũ: phone B-41)
+- [ ] **B-04** 🟠 **Today › Needs closing: nút "Complete" (và Cancelled / No-show) gãy giữa chữ** — "Complet|e" ở 393 dp chữ 100 % (Android 11, density 440); "Comple|te", "Cancell|ed", "No-sho|w" ở 411 dp chữ 1,3 (A13). Ba nút cùng 1 hàng, nút có icon ✓ hẹp hơn chữ. Ở 320 dp và chữ 2,0 nút xếp dọc đúng. Là nút chính của màn chính, kích cỡ máy / chữ phổ biến. Màn Today viết lại ở perf4 (sau bản A13 481c27c). — case TC-171, TC-187 — tái hiện: Explore with sample data → Today, thẻ Needs closing (phone) hoặc `font_scale 1.3` (A13). — commit:
+  (file cũ: A13 B-01 · phone B-42)
+
+## 🟡 Giao diện / chữ
+- [ ] **B-05** 🟡 **Đổi cỡ chữ / density hệ thống khi app đang mở → app quay về Today, mất màn hiện tại** (và dữ liệu đang nhập dở). Bản release không crash, `logcat -b crash` rỗng, nhưng root dựng lại (`Running "main"`). — case TC-103 (LB-04 trên release) — tái hiện: A13 vào More › Backup & restore hoặc Jobs › Past; `settings put system font_scale 1.3` (hoặc `wm density`) → app hiện Today (2/2 lần). — commit:
+  (file cũ: A13 B-02)
+- [ ] **B-06** 🟡 **S-12 ở chữ lớn / 320 dp (LB-06):** tên agency đầu thẻ bị cắt "Lakes.." / "Lakeside Int…" vì chip trạng thái (Overdue / Ready to send) chiếm chỗ; số job gãy giữa số ("#LKS-136 / 85" cho #LKS-13685); nhãn nhóm "SERVICES" gãy thành "SERVICE / S". Số tiền không gãy. — case TC-173, TC-187 — tái hiện: A13 `font_scale 2.0` + `wm density 540` → Invoices → LKS-73; hoặc emulator `wm density 540` → S-12 Lakeside draft. — commit:
+  (file cũ: A13 B-03 · phone B-45)
+- [ ] **B-07** 🟡 **Sheet / form có bàn phím ở chữ 200 % + 320 dp: ô đang gõ bị header sheet che** (họ iOS B11). — case TC-174 — tái hiện: A13 chữ 2,0 + density 540 → Today › Complete → cuộn sheet → chạm ô Miles: header sheet ≈ 27 %, bàn phím ≈ 42 %, ô Miles nằm sát mép dưới header (y≈659 / header kết thúc ≈660), chỉ thấy thẻ tổng tiền + nút Complete. — commit:
+  (file cũ: A13 B-05)
+- [ ] **B-08** 🟡 **Snackbar ("Job deleted" [Undo], "Paid in full") ở tab Invoices nằm đè thanh 5 tab** (≈ 5 s): che nhãn tab và nuốt chạm vào tab. Ở Today / Jobs snackbar nằm trên thanh tab, đúng. — case TC-124 — tái hiện: Invoices → hoá đơn Draft → dòng → Open job → Edit → Delete job → quay về Invoices (Android 11, 1080×2280). — commit:
+  (file cũ: phone B-43)
+- [ ] **B-09** 🟡 **Ở 320 dp, segmented 4 mục (Invoices: Open / Sent / Paid / All; Reports: This month / Last month / This year / Custom) tự xếp DỌC**, chiếm ≈ 26–33 % chiều cao màn trước khi tới nội dung; Jobs (3 mục) vẫn ngang → không đồng nhất. Không cắt chữ; có thể là chế độ dự phòng cố ý (sửa iOS B12) — Phương quyết giữ hay gọn lại (VD cuộn ngang). — case TC-187, TC-190 — tái hiện: `wm density 540` (phone) hoặc `wm size 640x1280` (tablet) → Invoices / Reports. — commit:
+  (file cũ: phone B-44 · tablet B-65)
+- [ ] **B-10** 🟡 **Tablet: tab Jobs — ô tìm "Search job #", segmented Upcoming/Past/All và hàng chip lọc trải hết bề ngang** (≈ 1280 dp, ngang lẫn dọc) trong khi danh sách job đúng cột ≤ 600 dp. — case TC-186 — tái hiện: tablet → tab Jobs. — commit:
+  (file cũ: tablet B-61)
+- [ ] **B-11** 🟡 **Tablet: sheet "Complete job" — tiêu đề, nút ✕, thanh "2 h worked → 2.0 h billed $110.00" và nút Complete giãn hết bề ngang** (nội dung giữa đúng 600 dp). — case TC-186 — tái hiện: tablet → Today → Needs closing → Complete. — commit:
+  (file cũ: tablet B-62)
+- [ ] **B-12** 🟡 **Tablet: tiêu đề lớn của 5 tab (Today + ngày, Jobs, Invoices, Reports, More) nằm sát mép trái** màn hình, lệch khỏi cột nội dung căn giữa; tiêu đề màn con ("Invoice", "New job") căn giữa đúng. — case TC-186 — commit:
+  (file cũ: tablet B-63)
+- [ ] **B-13** 🟡 **Tablet: Today rỗng chưa có agency — nút "Add agency" lệch trái** (x ≈ 935–1174 trong khi hình, tiêu đề, "Explore with sample data" ở tâm 1210) và sát dưới đoạn chữ; hình minh hoạ là một bàn tay, spec ghi "cặp tay ký". — case TC-116 — tái hiện: tablet → Remove sample data → tab Today. — commit:
+  (file cũ: tablet B-64)
+
+## Lỗi iOS (phiên iOS QA thêm)
+<!-- iOS-01 … -->
+
+## Quan sát (chưa phải lỗi — Phương / Bước 5 xem)
+- **Nút trên thẻ Today đôi lúc không phản hồi (A13, 1 lần):** sau Complete đầu tiên từ Today (ngay sau 4 lần vuốt lên đầu), 4 lần chạm liên tiếp nút trên thẻ kế (Cancelled ×2, No-show, Complete) không mở sheet ~1 phút; đổi tab đi rồi về thì hoạt động lại; app không treo. Thử lại 2 chuỗi tương tự đều bình thường. Cũng thấy 1 lần "chạm đầu tiên sau khi cuộn bị bỏ" ở nút Record payment (S-12). Có thể do chạm ngay sau khi cuộn; nếu lặp lại → lên B-xx.
+- LB-03 (chân form Job chiếm ~40 % màn ở chữ 200 %) **đã cải thiện còn ≈ 27 %** (A13, TC-172) — chấp nhận. LB-02 (segmented / nhãn tab gãy ở 200 %) **đã hết** ở Today / Jobs / Invoices / Reports (A13, TC-171). LB-05 đã chặn (tablet TC-104 → "Page not found").
+- S-13 trên AVD tablet (Android 17, GPU máy chủ) làm treo cả máy ảo 2 lần; `-gpu swiftshader_indirect` thì chạy → nghi lỗi emulator (WebView/GPU), không tính lỗi app; xem lại trên máy thật nếu muốn chắc (A13 mở S-13 bình thường ở Bước 3).
+- S-12 / Review & send gán số hoá đơn ngay khi mở S-13 (LKS-101 hiện trong Invoices dù chưa "Mark as sent") — kiểm có đúng thiết kế (spec §3.8: số cấp khi Finalize).
+- "Already done" cho phép giờ ở tương lai (Job 4–6 PM lưu lúc 3:07 PM vẫn Completed, không cảnh báo) — spec không nêu.
+- Chữ TC-154 "xoá email" nên là "xoá address" (S-12 chỉ yêu cầu tên + địa chỉ, email trống không chặn) — sửa TESTCASES.
+- S-22 trên Android vẫn hiện "iPhone: Files → iCloud Drive. Android: any folder, including Google Drive." (nêu cả hai nền tảng).
+- "Rules as of Dec 3, 2026" trên Job mẫu tháng 11 — snapshot lấy ngày nạp dữ liệu; chưa rõ theo thiết kế.
