@@ -13,8 +13,9 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import { ThemeProvider } from '@/theme';
 
-import { amountRowStacked, InvoiceRow, LiveTotal, Segmented, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
-import { SNACK_MAX_SCALE } from '../Overlays';
+import { amountRowStacked, ButtonBar, ConfirmDialog, InvoiceRow, LiveTotal, NavBar, Segmented, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
+import { NAV_TITLE_MAX_SCALE } from '../Layout';
+import { SHEET_HEADER_MAX_SCALE, SheetHeader, SNACK_MAX_SCALE } from '../Overlays';
 
 const mockWin = { width: 430, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -169,5 +170,48 @@ describe('list segmented controls at large text (B12)', () => {
     const root = await render(<Segmented<string> options={SETS[name].map((l) => ({ value: l, label: l }))} value={SETS[name][0]} onChange={() => {}} />);
     const group = root.container.queryAll((n) => n.type === 'View' && n.props.accessibilityRole === 'radiogroup')[0];
     expect(flat(group.props.style).flexDirection).toBe(direction);
+  });
+});
+
+describe('dialog buttons, nav title, button bar at large text (iOS-01, iOS-02, iOS-04)', () => {
+  it('ConfirmDialog buttons ask for more width as the text grows (they wrap under each other at AX-XL)', async () => {
+    const basisAt = async (scale: number) => {
+      mockWin.width = 430;
+      mockWin.fontScale = scale;
+      const root = await render(<ConfirmDialog visible title="Add your name and address" confirmLabel="Add details" onCancel={() => {}} onConfirm={() => {}} />);
+      const acts = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).flexWrap === 'wrap' && flat(n.props.style).gap === 8)[0];
+      return acts.children.map((c) => flat((c as TestInstance).props.style).flexBasis);
+    };
+    expect(await basisAt(1)).toEqual([110, 110]);
+    expect(await basisAt(2.35)).toEqual([259, 259]);
+  });
+
+  it('the nav bar title caps its text scale', async () => {
+    mockWin.fontScale = 2.35;
+    const root = await render(<NavBar title="Your business" back={false} />);
+    const title = root.container.queryAll((n) => n.type === 'Text' && n.props.children === 'Your business')[0];
+    expect(title.props.maxFontSizeMultiplier).toBe(NAV_TITLE_MAX_SCALE);
+  });
+
+  it('ButtonBar row cells ask for more width at large text', async () => {
+    mockWin.fontScale = 2.35;
+    const root = await render(
+      <ButtonBar row>
+        <RN.Text>Email to agency</RN.Text>
+        <RN.Text>Share PDF</RN.Text>
+      </ButtonBar>,
+    );
+    const cells = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).flexBasis === 282);
+    expect(cells).toHaveLength(2);
+  });
+});
+
+describe('sheet header at large text (iOS-05)', () => {
+  it('title and subtitle cap their text scale so the sheet body keeps room', async () => {
+    mockWin.fontScale = 2.35;
+    const root = await render(<SheetHeader title="Set a backup password" subtitle="Every backup file is encrypted with it." onClose={() => {}} />);
+    const texts = root.container.queryAll((n) => n.type === 'Text' && (n.props.children === 'Set a backup password' || n.props.children === 'Every backup file is encrypted with it.'));
+    expect(texts).toHaveLength(2);
+    expect(texts.every((x) => x.props.maxFontSizeMultiplier === SHEET_HEADER_MAX_SCALE)).toBe(true);
   });
 });

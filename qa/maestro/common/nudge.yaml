@@ -1,0 +1,9 @@
+appId: com.mandaglobalvn.terpbook
+---
+# One short scroll so an element found at the very bottom is clear of the tab bar / FAB before it is tapped.
+- swipe:
+    start: "50%,72%"
+    end: "50%,48%"
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 2000

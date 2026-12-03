@@ -4,6 +4,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type ScrollViewProps,
   type StyleProp,
@@ -17,6 +18,7 @@ import { useTheme } from '@/theme';
 
 import { ButtonFillContext, IconButton } from './Button';
 import { useRevealFocused } from './keyboard';
+import { formCellBasis } from './textLayout';
 import { navBarSideWidth, TOUCH_MIN } from './touch';
 import { Txt } from './Txt';
 
@@ -110,6 +112,9 @@ export function TitleBar({ title, subtitle, right }: { title: string; subtitle?:
   );
 }
 
+/** iOS QA iOS-02: a pushed screen's title grows with the text size only up to 140 % (beside "Save" it was cut to "busine…"). */
+export const NAV_TITLE_MAX_SCALE = 1.4;
+
 /**
  * Bar of a pushed screen (tb-navbar): back ‹ (default router.back), centred title 17 semibold, right action (TextButton
  * "Save"). Both sides as wide as the wider one really is (A008 B-74), so the title stays centred without starving it.
@@ -137,7 +142,7 @@ export function NavBar({
       </View>
       <View style={styles.navTitle}>
         {title ? (
-          <Txt accessibilityRole="header" numberOfLines={2} variant="headline" align="center">
+          <Txt accessibilityRole="header" numberOfLines={2} variant="headline" align="center" maxFontSizeMultiplier={NAV_TITLE_MAX_SCALE}>
             {title}
           </Txt>
         ) : null}
@@ -160,13 +165,15 @@ export function NavBar({
 export function ButtonBar({ children, hint, row }: { children: ReactNode; hint?: string; row?: boolean }) {
   const { colors, size } = useTheme();
   const insets = useSafeAreaInsets();
+  // iOS QA iOS-04: the width a cell asks for grows with the text size, so "Email to agency" never breaks mid-word.
+  const cell = { flexGrow: 1, flexBasis: formCellBasis(useWindowDimensions().fontScale, 120) };
   return (
     <View style={[styles.btnbar, { backgroundColor: colors.surface, borderTopColor: colors.line, paddingBottom: 8 + insets.bottom }]}>
       <View style={{ width: '100%', maxWidth: size.contentMax, alignSelf: 'center', gap: 8 }}>
         {row ? (
           <View style={styles.btnrow}>
             <ButtonFillContext value={true}>
-              {Children.map(children, (c) => (c ? <View style={styles.btnCell}>{c}</View> : null))}
+              {Children.map(children, (c) => (c ? <View style={cell}>{c}</View> : null))}
             </ButtonFillContext>
           </View>
         ) : (
@@ -194,5 +201,4 @@ const styles = StyleSheet.create({
   navTitle: { flex: 1, minWidth: 0, paddingHorizontal: 4 },
   btnbar: { paddingTop: 12, paddingHorizontal: 16, borderTopWidth: 1 },
   btnrow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  btnCell: { flexGrow: 1, flexBasis: 120 },
 });

@@ -1,0 +1,324 @@
+name: QA iOS
+
+# A010 Terpbook. Release build for the iOS Simulator (no signing, no secrets, no Apple account) + the Maestro suite
+# qa/maestro on one or more lanes (device x appearance x Dynamic Type). Evidence (screenshots, junit, app log, crash
+# reports, backup-file check, result.json) is uploaded as artifact qa-ios-<run_number>. The job goes RED when a flow
+# fails or the app crashes (a green job means every flow passed). The host clock zone is set per lane so the
+# simulator's local time is about Wed Dec 2, 2026 10:30 AM (the sample data's test clock, product.md §8).
+# Jobs: `build` once (cache + tar artifact), then a `test` matrix in parallel (lane x flow group, up to 5 macOS runners
+# at once on a Free account), fail-fast off, one artifact per job: qa-ios-<lane>-<group>.
+# Manual only: a private repo bills macOS minutes x10 — every run is approved first. Never runs on dev / main pushes.
+# workflow_dispatch needs this file on the default branch (main); until then a run is started by pushing the tested
+# commit to the branch `qa-ios` on purpose (git push origin <commit>:refs/heads/qa-ios), with the default inputs.
+on:
+  push:
+    branches: [qa-ios]
+  workflow_dispatch:
+    inputs:
+      lanes:
+        description: 'Comma list of lanes: se-light (small iPhone, light, default text), pm-dark-axl (Pro Max, dark, accessibility XL text), ipad-light'
+        default: 'se-light,pm-dark-axl,ipad-light'
+      groups:
+        description: 'Flow groups: A (02-07, 12, 13) and/or B (08-11, 14-16); iPad runs A+B in one job when both are asked. Every job starts with flow 01 (sample data)'
+        default: 'A,B'
+      flows:
+        description: 'Only these numbered flows, comma list (e.g. 05,07; 01 always runs); overrides groups; empty = use groups'
+        default: ''
+      runner:
+        description: 'macOS runner label'
+        default: 'macos-26'
+      target_local:
+        description: 'Local time the simulator should show when each lane starts (YYYY-MM-DDTHH:MM); empty = no zone change'
+        default: '2026-12-02T10:30'
+      ios_version:
+        description: 'iOS major version of the simulators; empty = newest on the runner'
+        default: ''
+
+concurrency:
+  group: qa-ios
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: '2.12.1'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: '480000'
+
+jobs:
+  build:
+    name: Build simulator app
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 90
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Test matrix
+        id: matrix
+        env:
+          LANES: ${{ inputs.lanes || 'se-light,pm-dark-axl,ipad-light' }}
+          GROUPS_IN: ${{ inputs.groups || 'A,B' }}
+          FLOWS: ${{ inputs.flows }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          lanes = [x.strip() for x in os.environ['LANES'].split(',') if x.strip()]
+          groups = [x.strip().upper() for x in os.environ['GROUPS_IN'].split(',') if x.strip()]
+          flows = os.environ.get('FLOWS', '').strip()
+          A = '02,03,04,05,06,07,12,13'
+          B = '08,09,10,11,14,15,16'
+          inc = []
+          for lane in lanes:
+              if flows:
+                  inc.append({'lane': lane, 'group': 'custom', 'flows': flows})
+              elif lane == 'ipad-light' and 'A' in groups and 'B' in groups:
+                  inc.append({'lane': lane, 'group': 'AB', 'flows': A + ',' + B})
+              else:
+                  for g in groups:
+                      inc.append({'lane': lane, 'group': g, 'flows': A if g == 'A' else B})
+          print('matrix=' + json.dumps({'include': inc}))
+          PY
+
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        id: tool
+        run: |
+          xcodebuild -version
+          sw_vers
+          echo "xcode=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore built app (skips the build when app sources did not change)
+        id: appcache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/app
+          key: qa-ios-app-${{ steps.tool.outputs.xcode }}-${{ hashFiles('package-lock.json', 'app.json', 'index.ts', 'babel.config.js', 'metro.config.js', 'tsconfig.json', 'app/**', 'src/**', 'assets/**', 'modules/**', 'plugins/**', 'drizzle/**') }}
+
+      - uses: actions/setup-node@v4
+        if: steps.appcache.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: npm ci
+        if: steps.appcache.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: expo prebuild (clean)
+        if: steps.appcache.outputs.cache-hit != 'true'
+        run: npx expo prebuild -p ios --clean --no-install
+
+      - name: CocoaPods cache
+        if: steps.appcache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: qa-ios-pods-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: qa-ios-pods-
+
+      - name: pod install
+        if: steps.appcache.outputs.cache-hit != 'true'
+        working-directory: ios
+        env:
+          RCT_USE_PREBUILT_RNCORE: '1'
+          RCT_USE_RN_DEP: '1'
+        # Prebuilt Hermes / RN core tarballs come from repo.reactnative.dev, which sometimes resets the connection.
+        run: |
+          for i in 1 2 3; do
+            pod install && exit 0
+            echo "pod install failed (attempt $i), retrying in 20 s"
+            sleep 20
+          done
+          exit 1
+
+      - name: Local modules linked (ios-files, terpbook-crypto)
+        if: steps.appcache.outputs.cache-hit != 'true'
+        run: |
+          for m in IosFiles TerpbookCrypto; do
+            grep -q "$m" ios/Podfile.lock && echo "$m pod linked" || { echo "::error::$m not autolinked"; exit 1; }
+          done
+
+      - name: xcodebuild Release (simulator, unsigned)
+        if: steps.appcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p build
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "workspace $WS scheme $SCHEME"
+          set +e
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            build > build/xcodebuild.log 2>&1
+          CODE=$?
+          set -e
+          grep -E "error:|\*\* BUILD" build/xcodebuild.log | head -100 || true
+          if [ $CODE -ne 0 ]; then tail -150 build/xcodebuild.log; exit $CODE; fi
+          APP=$(ls -d build/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          mkdir -p build/app
+          cp -R "$APP" build/app/
+
+      - name: Upload build log
+        if: failure() && steps.appcache.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ios-buildlog-${{ github.run_number }}
+          path: build/xcodebuild.log
+          retention-days: 5
+
+      - name: Save built app
+        if: steps.appcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/app
+          key: ${{ steps.appcache.outputs.cache-primary-key }}
+
+      - name: Pack the simulator app (tar keeps symlinks and modes)
+        run: |
+          mkdir -p out
+          tar -C build/app -cf out/Terpbook-simulator.tar .
+          ls -la out
+
+      - name: Upload the app for the test jobs (also usable on Appetize)
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ios-app
+          path: out/Terpbook-simulator.tar
+          retention-days: 3
+          compression-level: 0
+
+  test:
+    name: ${{ matrix.lane }} · ${{ matrix.group }}
+    needs: build
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        id: tool
+        run: |
+          xcodebuild -version
+          echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-ios-app
+          path: dl
+
+      - name: Unpack the app
+        run: |
+          mkdir -p build/app
+          tar -C build/app -xf dl/Terpbook-simulator.tar
+          ls -d build/app/*.app
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Maestro ${{ env.MAESTRO_VERSION }}
+        run: |
+          curl -fsSL -o /tmp/maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          unzip -q /tmp/maestro.zip -d "$HOME/maestro-cli"
+          BIN=$(dirname "$(find "$HOME/maestro-cli" -path '*/bin/maestro' -type f | head -1)")
+          echo "$BIN" >> "$GITHUB_PATH"
+          "$BIN/maestro" --version
+
+      - name: Pick simulators
+        env:
+          IOS_MAJOR: ${{ inputs.ios_version }}
+        run: |
+          xcrun simctl list runtimes
+          eval "$(python3 qa/ios/pick_devices.py)"
+          echo "runtime $RUNTIME_ID ($RUNTIME_VER) | small: $SE_NAME | max: $PM_NAME | ipad: $IPAD_NAME"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+          {
+            echo "RUNTIME_ID=$RUNTIME_ID"; echo "RUNTIME_VER=$RUNTIME_VER"
+            echo "SE_TYPE=$SE_TYPE"; echo "SE_NAME=$SE_NAME"
+            echo "PM_TYPE=$PM_TYPE"; echo "PM_NAME=$PM_NAME"
+            echo "IPAD_TYPE=$IPAD_TYPE"; echo "IPAD_NAME=$IPAD_NAME"
+          } >> "$GITHUB_ENV"
+
+      - name: Run lane ${{ matrix.lane }} · group ${{ matrix.group }}
+        env:
+          LANE: ${{ matrix.lane }}
+          FLOWS: ${{ matrix.flows }}
+          TARGET_LOCAL: ${{ github.event_name == 'workflow_dispatch' && inputs.target_local || '2026-12-02T10:30' }}
+          LANE_TIMEOUT: '7000'
+        run: |
+          set +e
+          chmod +x qa/ios/run-ios.sh
+          APP=$(ls -d "$PWD"/build/app/*.app | head -1)
+          OUT="$PWD/out"
+          mkdir -p "$OUT"
+          case "$LANE" in
+            se-light)    TYPE=$SE_TYPE;   NAME=$SE_NAME;   APPEAR=light; SIZE=large ;;
+            pm-dark-axl) TYPE=$PM_TYPE;   NAME=$PM_NAME;   APPEAR=dark;  SIZE=accessibility-extra-large ;;
+            ipad-light)  TYPE=$IPAD_TYPE; NAME=$IPAD_NAME; APPEAR=light; SIZE=large ;;
+            *) echo "::error::unknown lane $LANE"; exit 1 ;;
+          esac
+          if [ -z "$TYPE" ]; then echo "::error::no device type for $LANE on this runner"; exit 1; fi
+          if [ -n "$TARGET_LOCAL" ]; then
+            # The sample data is anchored on Wed Dec 2 2026 10:00 (product.md section 8). Once the real date is past that
+            # day no time zone can reach it, so set the runner's own clock (UTC, NTP off) and give it back after the lane.
+            REAL0=$(date +%s)
+            TGT=$(date -u -j -f '%Y-%m-%dT%H:%M' "$TARGET_LOCAL" +%s)
+            sudo systemsetup -setusingnetworktime off >/dev/null 2>&1 || true
+            sudo ln -sf /usr/share/zoneinfo/Etc/GMT /etc/localtime
+            sudo date -u "$(date -u -r "$TGT" '+%m%d%H%M%y')" >/dev/null 2>&1 || true
+            if [ $(( $(date +%s) - TGT )) -lt 120 ] && [ $(( $(date +%s) - TGT )) -gt -120 ]; then
+              echo "CLOCK_REAL0=$REAL0 CLOCK_FAKE0=$(date +%s)" > "$RUNNER_TEMP/clock.env"
+            else
+              echo "::warning::could not set the host clock, falling back to a time zone"
+              ZONE=$(python3 qa/ios/pick_tz.py "$TARGET_LOCAL")
+              sudo ln -sf "/usr/share/zoneinfo/$ZONE" /etc/localtime
+            fi
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService >/dev/null 2>&1
+            sleep 3
+            echo "host local $(date '+%a %b %d %H:%M %Z')"
+          fi
+          UDID=$(xcrun simctl create "qa-$LANE" "$TYPE" "$RUNTIME_ID")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          echo "simulator local time: $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')"
+          # Open Files once so "On My iPhone" (File Provider local storage) exists for the backup-folder flow.
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          sleep 10
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          echo "== lane $LANE on $NAME iOS $RUNTIME_VER"
+          qa/ios/run-ios.sh "$LANE" "$UDID" "$APPEAR" "$SIZE" "$APP" "$OUT" "$FLOWS" > "$OUT/lane-$LANE.md"
+          CODE=$?
+          tee -a "$OUT/summary.md" < "$OUT/lane-$LANE.md"
+          echo "  device: $NAME, iOS $RUNTIME_VER, sim clock $(xcrun simctl spawn "$UDID" date '+%a %b %d %H:%M %Z')" | tee -a "$OUT/summary.md"
+          cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          xcrun simctl shutdown "$UDID" || true
+          if [ $CODE -ne 0 ]; then echo "::error::lane $LANE group ${{ matrix.group }}: failed flow(s) or crash"; exit 1; fi
+
+      - name: Give the runner clock back
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/clock.env" ]; then
+            . "$RUNNER_TEMP/clock.env"
+            REAL=$(( CLOCK_REAL0 + $(date +%s) - CLOCK_FAKE0 ))
+            sudo date -u "$(date -u -r "$REAL" '+%m%d%H%M%y')" || true
+            echo "clock restored: $(date -u)"
+          fi
+
+      - name: Minutes used
+        if: always()
+        run: |
+          echo "mac job minutes: $(( ($(date +%s) - ${{ steps.tool.outputs.t0 }}) / 60 ))" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-ios-${{ matrix.lane }}-${{ matrix.group }}
+          path: out/
+          retention-days: 14
+          if-no-files-found: warn

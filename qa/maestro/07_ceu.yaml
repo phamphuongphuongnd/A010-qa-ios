@@ -1,0 +1,36 @@
+appId: com.mandaglobalvn.terpbook
+name: 07_ceu
+---
+# S-18 CEU log with the sample (2.0 of 8.0 CEUs · PS 1.6 of 6.0) → + CEU (S-18a: title + CEUs on the decimal pad)
+# → Save → 2.5 of 8.0.
+- runFlow: common/more.yaml
+- tapOn:
+    id: "more-ceu"
+- extendedWaitUntil:
+    visible: '.*2\.0 of 8\.0.*'
+    timeout: 10000
+- takeScreenshot: ${LANE}_07a_s18
+- tapOn: "Add CEU"
+- extendedWaitUntil:
+    visible:
+      id: "ceu-title"
+    timeout: 10000
+- tapOn:
+    id: "ceu-title"
+- inputText: "QA ethics workshop"
+- takeScreenshot: ${LANE}_07a2_s18a_keyboard_up_before_scroll
+# The keyboard half-covers the CEUs field: scroll the form up so its centre is clear of the keyboard.
+- swipe:
+    start: "50%,45%"
+    end: "50%,20%"
+    duration: 300
+- tapOn:
+    id: "ceu-ceus"
+- inputText: "0.5"
+- takeScreenshot: ${LANE}_07b_s18a_keypad
+- tapOn:
+    id: "ceu-save"
+- extendedWaitUntil:
+    visible: '.*2\.5 of 8\.0.*'
+    timeout: 10000
+- takeScreenshot: ${LANE}_07c_s18_after

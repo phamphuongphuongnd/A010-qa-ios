@@ -1,0 +1,60 @@
+appId: com.mandaglobalvn.terpbook
+name: 10_payment_cuts
+---
+# LKS-100 (Partially paid, $120.00 outstanding) → "Possible cuts · $120.00 short" + "Matches the shortfall" (Nov 9
+# No-show) → Record payment sheet (Amount = outstanding) → Save → Paid in full.
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Invoices
+# Pro Max AX-XL: centring made the list lose the row (run 47067704371), the plain scroll + nudge worked there; the
+# other lanes centre it (a nudge pushed LKS-100 under the header on the SE).
+- runFlow:
+    when:
+      true: ${LANE == 'pm-dark-axl'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*LKS-100.*"
+          timeout: 90000
+      - runFlow: common/nudge.yaml
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*LKS-100.*"
+          centerElement: true
+          timeout: 90000
+- tapOn:
+    text: ".*LKS-100.*"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges|Invoice|Portal period|Record payment"
+    timeout: 10000
+- takeScreenshot: ${LANE}_10a_s12_lks100
+- scrollUntilVisible:
+    element:
+      text: "Possible cuts.*"
+    timeout: 90000
+- assertVisible: ".*Matches the shortfall.*"
+- takeScreenshot: ${LANE}_10b_possible_cuts
+- scrollUntilVisible:
+    element:
+      text: "Record payment"
+    timeout: 90000
+- tapOn: "Record payment"
+- extendedWaitUntil:
+    visible: ".*Date received.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_10c_s14
+- tapOn:
+    text: "Save"
+    below:
+      text: ".*Date received.*"
+- extendedWaitUntil:
+    visible: ".*Paid in full.*"
+    timeout: 10000
+- takeScreenshot: ${LANE}_10d_paid

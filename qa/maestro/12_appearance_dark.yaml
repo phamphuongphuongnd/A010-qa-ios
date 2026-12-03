@@ -1,0 +1,52 @@
+appId: com.mandaglobalvn.terpbook
+name: 12_appearance_dark
+---
+# More → Appearance → Dark (app theme over the system one) → screens in dark → back to System.
+- runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      id: "more-appearance"
+    timeout: 90000
+- tapOn:
+    id: "more-appearance"
+- extendedWaitUntil:
+    visible:
+      id: "theme-dark"
+    timeout: 10000
+- takeScreenshot: ${LANE}_12a_appearance_sheet
+- tapOn:
+    id: "theme-dark"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "(Done|Close)"
+    optional: true
+- takeScreenshot: ${LANE}_12b_more_dark
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Today
+- takeScreenshot: ${LANE}_12c_today_dark
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Invoices
+- takeScreenshot: ${LANE}_12d_invoices_dark
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: More
+- scrollUntilVisible:
+    element:
+      id: "more-appearance"
+    timeout: 90000
+- tapOn:
+    id: "more-appearance"
+- tapOn:
+    id: "theme-system"
+- tapOn:
+    text: "(Done|Close)"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_12e_back_to_system

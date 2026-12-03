@@ -1,0 +1,71 @@
+appId: com.mandaglobalvn.terpbook
+name: 08_close_sheets
+---
+# S-05 and S-04 sheets from Today › Needs closing (cards sorted by time: Lakeside Tue Dec 1, then Bridge Wed Dec 2).
+# Lakeside: Cancelled (live notice band) → No-show tab → Miles on the number pad → Save. Bridge: Complete → +15 min
+# → Complete. Sheet buttons are picked "below" the sheet title so the card buttons behind the sheet are not hit.
+- runFlow: common/launch.yaml
+- extendedWaitUntil:
+    visible: "Needs closing.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Cancelled"
+    timeout: 90000
+- tapOn:
+    text: "Cancelled"
+    index: 0
+    retryTapIfNoChange: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${LANE}_08a0_after_tap
+- extendedWaitUntil:
+    visible: 'When were you told\?'
+    timeout: 10000
+- takeScreenshot: ${LANE}_08a_s05_cancelled
+- tapOn:
+    text: "No-show"
+    below:
+      text: "Close job"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${LANE}_08b_s05_noshow
+- tapOn: "Miles.*"
+- inputText: "30"
+- takeScreenshot: ${LANE}_08c_s05_keypad
+- tapOn: "Close job"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${LANE}_08d_s05_filled
+- tapOn:
+    text: "Save"
+    below:
+      text: "Close job"
+- extendedWaitUntil:
+    notVisible: "Close job"
+    timeout: 10000
+- takeScreenshot: ${LANE}_08e_after_noshow
+# Bridge (the one card left in Needs closing). The "Added to ... invoice" snackbar covers the card buttons first.
+- extendedWaitUntil:
+    notVisible: "Added to.*"
+    timeout: 20000
+- tapOn:
+    text: "Complete"
+    index: 0
+- extendedWaitUntil:
+    visible: "Complete job"
+    timeout: 10000
+- takeScreenshot: ${LANE}_08f_s04
+- tapOn: '\+15 min'
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${LANE}_08g_s04_plus15
+- tapOn:
+    text: "Complete"
+    below:
+      text: "Complete job"
+- extendedWaitUntil:
+    notVisible: "Complete job"
+    timeout: 10000
+- takeScreenshot: ${LANE}_08h_after_complete
+- assertNotVisible: "Needs closing.*"
