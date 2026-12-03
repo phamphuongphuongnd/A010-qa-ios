@@ -47,11 +47,6 @@ name: 15_delete_all_restart
     id: "agency-name"
 - inputText: "QA Agency"
 - takeScreenshot: ${LANE}_15c_s09_new
-- tapOn: "New agency"
-- scrollUntilVisible:
-    element:
-      id: "agency-save"
-    timeout: 15000
 - tapOn:
     id: "agency-save"
 - extendedWaitUntil:

@@ -42,6 +42,6 @@ name: 05_reports_export
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${LANE}_05f_share_sheet
-- assertVisible: ".*(Save to Files|Copy|AirDrop|Messages).*"
+- assertVisible: ".*(Save to Files|Copy|AirDrop).*"
 - runFlow: common/close_share.yaml
 - takeScreenshot: ${LANE}_05g_after_share

@@ -30,13 +30,13 @@ name: 10_payment_cuts
     timeout: 15000
 - tapOn: "Record payment"
 - extendedWaitUntil:
-    visible: "Date received"
+    visible: ".*Date received.*"
     timeout: 10000
 - takeScreenshot: ${LANE}_10c_s14
 - tapOn:
     text: "Save"
     below:
-      text: "Date received"
+      text: ".*Date received.*"
 - extendedWaitUntil:
     visible: ".*Paid in full.*"
     timeout: 10000

@@ -35,6 +35,36 @@ name: 09_invoice_send
 - tapOn:
     text: "Finalize now"
     optional: true
+# The sample has a name but no address: Review & send asks for it first (S-20), then returns to the invoice.
+- runFlow:
+    when:
+      visible: "Add your name and address for the invoice"
+    commands:
+      - takeScreenshot: ${LANE}_09c2_add_details_prompt
+      - tapOn: "Add details"
+      - extendedWaitUntil:
+          visible:
+            id: "business-address"
+          timeout: 10000
+      - tapOn:
+          id: "business-address"
+      - inputText: "1 Test St, Austin TX 78701"
+      - takeScreenshot: ${LANE}_09c3_s20_address
+      - tapOn:
+          id: "business-save"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - extendedWaitUntil:
+          visible: "Lines"
+          timeout: 15000
+      - scrollUntilVisible:
+          element:
+            text: "Review & send"
+          timeout: 15000
+      - tapOn: "Review & send"
+      - tapOn:
+          text: "Finalize now"
+          optional: true
 - extendedWaitUntil:
     visible: ".*Invoice LKS-101.*"
     timeout: 30000

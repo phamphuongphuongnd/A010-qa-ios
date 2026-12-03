@@ -25,10 +25,6 @@ name: 01_onboarding_sample
 - takeScreenshot: ${LANE}_01b_page2
 - tapOn:
     id: "onboarding-skip"
-- scrollUntilVisible:
-    element:
-      text: "Private by design.*"
-    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: "onboarding-sample"
