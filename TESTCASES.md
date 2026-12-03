@@ -128,7 +128,7 @@
 | TC-173 | LB-06 | S-12 ở 200 % + 320 dp | số job không gãy giữa số, tên agency không bị chip che | M | ❌ B-06 |
 | TC-174 | Chữ lớn | Sheet Complete / Record payment / Line note ở 200 % + bàn phím mở | ô đang gõ + nút Save không bị bàn phím che | M | ❌ B-07 |
 | TC-175 | Tối | Night mode: Today, Jobs, Invoices S-12, Reports biểu đồ, sheet, hộp xác nhận | đúng token tối, chữ đọc được, thanh hệ thống icon trắng | E | ✅ 5582 |
-| TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | ⏭ TalkBack do Phương bật — chưa làm |
+| TC-176 | TalkBack | Today → Complete Job → S-12 bằng TalkBack (Phương bật) | nút có nhãn, chip đọc cả chữ, lỗi form được đọc | M | ⏭ Phương quyết bỏ (2026-12-03) — không thử TalkBack ở bản 1.0.0 |
 | TC-177 | Thông báo | LB-07: nhiều thông báo bị gộp nhóm → chạm 1 dòng | mở đúng màn của dòng đó, không xoá cả nhóm | M | ⏭ cần đẩy giờ máy để bắn nhiều thông báo (LB-07 vẫn mở từ Bước 3) — chờ Phương cho phép |
 
 ### B9. Cài mới · ~15′ (cuối lượt — gỡ app xoá dữ liệu thử của A010)
