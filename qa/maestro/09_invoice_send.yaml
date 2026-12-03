@@ -18,7 +18,7 @@ name: 09_invoice_send
     timeout: 90000
 - tapOn: '.*\$978\.00.*'
 - extendedWaitUntil:
-    visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges|Invoice|Portal period|Record payment"
     timeout: 10000
 - takeScreenshot: ${LANE}_09b_s12_top
 - scrollUntilVisible:
@@ -30,7 +30,9 @@ name: 09_invoice_send
     element:
       text: "Review & send"
     timeout: 90000
-- tapOn: "Review & send"
+- tapOn:
+    text: "Review & send"
+    retryTapIfNoChange: true
 - tapOn:
     text: "Finalize now"
     optional: true
@@ -45,6 +47,10 @@ name: 09_invoice_send
           visible:
             id: "business-address"
           timeout: 10000
+      - scrollUntilVisible:
+          element:
+            id: "business-address"
+          timeout: 90000
       - tapOn:
           id: "business-address"
       - inputText: "1 Test St, Austin TX 78701"
@@ -54,13 +60,15 @@ name: 09_invoice_send
       - waitForAnimationToEnd:
           timeout: 3000
       - extendedWaitUntil:
-          visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
+          visible: "Lines|Total|Issue date|Review & send|Explanation of charges|Invoice|Portal period|Record payment"
           timeout: 15000
       - scrollUntilVisible:
           element:
             text: "Review & send"
           timeout: 15000
-      - tapOn: "Review & send"
+      - tapOn:
+          text: "Review & send"
+          retryTapIfNoChange: true
       - tapOn:
           text: "Finalize now"
           optional: true

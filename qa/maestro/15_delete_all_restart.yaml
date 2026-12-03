@@ -73,7 +73,7 @@ name: 15_delete_all_restart
     element:
       text: "Start.*"
     timeout: 90000
-- runFlow: common/nudge.yaml
+    centerElement: true
 - tapOn: "Start.*"
 - extendedWaitUntil:
     visible: "Done"

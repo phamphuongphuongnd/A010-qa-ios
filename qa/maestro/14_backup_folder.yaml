@@ -66,6 +66,9 @@ name: 14_backup_folder
       true: ${LANE != 'ipad-light'}
     commands:
     - tapOn: "Weekly"
+    - extendedWaitUntil:
+        visible: "Cancel"
+        timeout: 30000
     - waitForAnimationToEnd:
         timeout: 5000
     - takeScreenshot: ${LANE}_14e_folder_picker
@@ -78,6 +81,9 @@ name: 14_backup_folder
     - waitForAnimationToEnd:
         timeout: 3000
     - takeScreenshot: ${LANE}_14f_on_my_device
+    - extendedWaitUntil:
+        visible: "Open"
+        timeout: 30000
     - tapOn:
         text: "Open"
         retryTapIfNoChange: true

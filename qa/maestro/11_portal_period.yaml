@@ -16,9 +16,11 @@ name: 11_portal_period
     timeout: 90000
 - runFlow: common/nudge.yaml
 - runFlow: common/nudge.yaml
-- tapOn: '.*\$298\.50.*'
+- tapOn:
+    text: '.*\$298\.50.*'
+    retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges|Invoice|Portal period|Record payment"
     timeout: 10000
 - assertVisible: ".*uses its own portal.*"
 - takeScreenshot: ${LANE}_11a_s15

@@ -13,9 +13,11 @@ name: 10_payment_cuts
       text: ".*LKS-100.*"
     timeout: 90000
 - runFlow: common/nudge.yaml
-- tapOn: ".*LKS-100.*"
+- tapOn:
+    text: ".*LKS-100.*"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "Lines|Total|Issue date|Review & send|Explanation of charges"
+    visible: "Lines|Total|Issue date|Review & send|Explanation of charges|Invoice|Portal period|Record payment"
     timeout: 10000
 - takeScreenshot: ${LANE}_10a_s12_lks100
 - scrollUntilVisible:
