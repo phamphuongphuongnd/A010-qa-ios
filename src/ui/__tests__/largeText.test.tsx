@@ -2,6 +2,8 @@
  * iOS QA B6 / B7 (Pro Max, Accessibility XL; Android 200 % LB-02).
  * B6: an amount row stacks from 150 % so its note gets the whole width ("$120.00 outstanding" broke mid-word);
  *     SummaryStrip cells ask for more width at large text, so they stack instead of breaking "Outstanding".
+ * B9: Segmented stacks from (width, text size, count); LiveTotal's amount never breaks and goes under the text.
+ * B10: the snackbar message gets the whole width at large text, its text is capped, a tap on it closes it.
  * B7: tab labels grow with the system text only up to 130 % (115 % under 360 wide), with the iOS screen-reader label.
  */
 import { act } from 'react';
@@ -10,7 +12,8 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import { ThemeProvider } from '@/theme';
 
-import { amountRowStacked, InvoiceRow, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
+import { amountRowStacked, InvoiceRow, LiveTotal, Segmented, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
+import { SNACK_MAX_SCALE } from '../Overlays';
 
 const mockWin = { width: 430, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -86,5 +89,62 @@ describe('tab labels (B7)', () => {
     expect(text.props.maxFontSizeMultiplier).toBe(1.3);
     expect(text.props.numberOfLines).toBe(1);
     expect(tabA11yLabel('Jobs', 1, 5)).toBe(RN.Platform.OS === 'ios' ? 'Jobs, tab, 2 of 5' : undefined);
+  });
+});
+
+describe('segmented, live total, snackbar (B9, B10)', () => {
+  it('segmented stacks by width per option and text size', () => {
+    expect(segmentedStacked(390, 1, 2)).toBe(false);
+    expect(segmentedStacked(390, 1, 4)).toBe(false); // mockup: Jobs filter on one row
+    expect(segmentedStacked(320, 2, 4)).toBe(true); // Android 200 %, LB-02
+    expect(segmentedStacked(430, 2.35, 2)).toBe(true); // Pro Max AX-XL, S-05 Cancelled / No-show
+    expect(segmentedStacked(430, 1.3, 2)).toBe(false);
+    expect(segmentedStacked(411, 1.9999, 2)).toBe(true); // Android reports 2.0 as 1.9999
+    expect(segmentedStacked(390, 1.3, 4)).toBe(true); // 4 options at 130 %: 67 dp each
+  });
+
+  it.each([
+    [1, 'row'],
+    [2.35, 'column'],
+  ])('Segmented at %s× text: %s', async (scale, direction) => {
+    mockWin.width = 430;
+    mockWin.fontScale = scale;
+    const root = await render(
+      <Segmented<string>
+        accessibilityLabel="Outcome"
+        options={[
+          { value: 'c', label: 'Cancelled' },
+          { value: 'n', label: 'No-show' },
+        ]}
+        value="c"
+        onChange={() => {}}
+      />,
+    );
+    const group = root.container.queryAll((n) => n.type === 'View' && n.props.accessibilityRole === 'radiogroup')[0];
+    expect(flat(group.props.style).flexDirection).toBe(direction);
+  });
+
+  it('LiveTotal: the amount is one line that shrinks to fit, under the text at large text', async () => {
+    mockWin.fontScale = 2.35;
+    const root = await render(<LiveTotal value="$110.00">Late cancel, 100 %</LiveTotal>);
+    const amount = root.container.queryAll((n) => n.type === 'Text' && n.props.children === '$110.00')[0];
+    expect(amount.props.numberOfLines).toBe(1);
+    expect(amount.props.adjustsFontSizeToFit).toBe(true);
+    const box = root.container.queryAll((n) => n.type === 'View' && n.props.accessibilityLiveRegion === 'polite')[0];
+    expect(flat(box.props.style).flexDirection).toBe('column');
+  });
+
+  it('snackbar at large text: message on its own, capped text, tap closes', async () => {
+    mockWin.fontScale = 2.35;
+    const onDismiss = jest.fn();
+    const msg = 'Added to Lakeside invoice (Nov 16–29)';
+    const root = await render(<SnackbarCard message={msg} actions={[{ label: 'Undo', onPress: () => {} }, { label: 'View', onPress: () => {} }]} onDismiss={onDismiss} />);
+    const card = root.container.queryAll((n) => n.type === 'View' && n.props.accessibilityLiveRegion === 'polite')[0];
+    expect(flat(card.props.style).flexDirection).toBe('column');
+    const texts = root.container.queryAll((n) => n.type === 'Text');
+    expect(texts.every((x) => x.props.maxFontSizeMultiplier === SNACK_MAX_SCALE)).toBe(true);
+    const message = root.container.queryAll((n) => n.type === 'View' && n.props.accessible === false && typeof n.props.onClick === 'function')[0];
+    await act(async () => message.props.onClick());
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

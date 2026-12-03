@@ -64,6 +64,7 @@ function Body(props: Omit<Parameters<typeof TextSheet>[0], 'visible'>) {
       onClose={props.onClose}
       title={props.title}
       subtitle={props.subtitle}
+      revealToEnd={!!props.extra}
       footer={
         props.readOnly ? undefined : <Button label={t('common:actions.save')} block onPress={() => props.onSave(text.trim())} disabled={!dirty} />
       }
