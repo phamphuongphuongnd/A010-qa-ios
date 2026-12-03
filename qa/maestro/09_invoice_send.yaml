@@ -43,9 +43,9 @@ name: 09_invoice_send
     commands:
       - takeScreenshot: ${LANE}_09c2_add_details_prompt
       - tapOn: "Add details"
+      # Accessibility sizes: the address field is below the fold, so wait for the screen, then scroll to it.
       - extendedWaitUntil:
-          visible:
-            id: "business-address"
+          visible: "PDF HEADER PREVIEW|Your name|Printed on every invoice.*"
           timeout: 10000
       - scrollUntilVisible:
           element:
@@ -76,7 +76,15 @@ name: 09_invoice_send
     visible: ".*Invoice LKS-101.*"
     timeout: 30000
 - takeScreenshot: ${LANE}_09d_s13
-- tapOn: "Share PDF"
+# The PDF is still being made right after S-13 opens (spinner, Share PDF disabled): wait until it can be tapped.
+- extendedWaitUntil:
+    visible:
+      text: "Share PDF"
+      enabled: true
+    timeout: 60000
+- tapOn:
+    text: "Share PDF"
+    enabled: true
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${LANE}_09e_share_sheet
@@ -100,6 +108,23 @@ name: 09_invoice_send
       visible: 'Did you send LKS-101\?'
     commands:
       - takeScreenshot: ${LANE}_09f_did_you_send
+      # TC-193: the Issue date DateField inside the ConfirmDialog opens the iOS calendar panel (a modal over the
+      # dialog); pick Dec 1 → Done → the field shows the new date.
+      - tapOn: "Issue date, .*"
+      - extendedWaitUntil:
+          visible: "Done"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${LANE}_09f2_issue_date_calendar
+      - tapOn:
+          text: ".*December 1$"
+          optional: true
+      - tapOn: "Done"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${LANE}_09f3_issue_date_set
+      - assertVisible: "Issue date, Tue, Dec 1, 2026.*"
       - tapOn: "Mark as sent"
       - extendedWaitUntil:
           visible: ".*LKS-101 marked as sent.*"

@@ -33,9 +33,10 @@ name: 14_backup_folder
           start: "50%,45%"
           end: "50%,25%"
           duration: 300
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "pw-2"
-    retryTapIfNoChange: true
 - inputText: "qa-backup-pass-1"
 - takeScreenshot: ${LANE}_14a2_password_keyboard_up
 # The keyboard half-covers the footer button on a small iPhone: scroll the sheet up, then tap.
@@ -46,6 +47,37 @@ name: 14_backup_folder
 - takeScreenshot: ${LANE}_14b_password
 - tapOn:
     id: "pw-set"
+# Pro Max AX-XL (run 47052027844): "Password again" stayed empty (the tap after the swipe hit the moving sheet).
+# Enter both again, one field at a time.
+- runFlow:
+    when:
+      visible: "The passwords don't match"
+    commands:
+      - takeScreenshot: ${LANE}_14b2_mismatch_retry
+      - scrollUntilVisible:
+          element:
+            id: "pw-1"
+          direction: UP
+          timeout: 30000
+      - tapOn:
+          id: "pw-1"
+      - eraseText: 30
+      - inputText: "qa-backup-pass-1"
+      - tapOn: "Set a backup password"
+      - scrollUntilVisible:
+          element:
+            id: "pw-2"
+          timeout: 30000
+      - tapOn:
+          id: "pw-2"
+      - eraseText: 30
+      - inputText: "qa-backup-pass-1"
+      - tapOn: "Set a backup password"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${LANE}_14b3_retyped
+      - tapOn:
+          id: "pw-set"
 - extendedWaitUntil:
     visible: ".*(Save to Files|Copy|AirDrop|dismiss popup).*"
     timeout: 60000

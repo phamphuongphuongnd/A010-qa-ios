@@ -19,8 +19,20 @@ name: 15_delete_all_restart
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: "DELETE"
+# Pro Max AX-XL (run 47052027844): only "D" landed. Type it again when the field does not hold the whole word.
+- runFlow:
+    when:
+      notVisible: "DELETE"
+    commands:
+      - tapOn:
+          id: "delete-confirm"
+      - eraseText: 10
+      - inputText: "DELETE"
 - takeScreenshot: ${LANE}_15a_s24_typed
-- hideKeyboard:
+# Not hideKeyboard: on Pro Max it tapped "Back up first" (landed on Backup & restore). A tap on the label closes the
+# keyboard instead.
+- tapOn:
+    text: "Type DELETE to confirm"
     optional: true
 - takeScreenshot: ${LANE}_15a2_after_hide_keyboard
 - scrollUntilVisible:

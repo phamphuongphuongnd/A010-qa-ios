@@ -45,6 +45,10 @@ xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1
 xcrun simctl install "$UDID" "$APP" || log "install failed"
 xcrun simctl spawn "$UDID" defaults write -g AppleLocale en_US
 xcrun simctl spawn "$UDID" defaults write -g AppleLanguages '("en-US")'
+# The first keyboard of a fresh simulator shows the "slide to type" tip over the keys (seen in flow 03 on Pro Max);
+# typed text can be lost under it. Mark it as already shown.
+xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
 xcrun simctl ui "$UDID" appearance "$APPEARANCE"
 xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE"
 

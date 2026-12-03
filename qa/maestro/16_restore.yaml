@@ -67,6 +67,12 @@ name: 16_restore
           visible: ".*Backup restored.*"
           timeout: 60000
       - takeScreenshot: ${LANE}_16g_restored
+      # Backup & restore is a pushed screen without the tab bar: go back to More first.
+      - tapOn:
+          id: "navbar-left"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
       - runFlow:
           file: common/tab.yaml
           env:
@@ -75,3 +81,9 @@ name: 16_restore
           visible: ".*Outstanding.*"
           timeout: 15000
       - takeScreenshot: ${LANE}_16h_invoices_back
+      # The sample agencies (wiped by flow 15) are back: Lakeside only exists in the backup.
+      - scrollUntilVisible:
+          element:
+            text: "Lakeside.*"
+          timeout: 90000
+      - takeScreenshot: ${LANE}_16i_lakeside_back
