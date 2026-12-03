@@ -29,11 +29,14 @@ name: 15_delete_all_restart
       - eraseText: 10
       - inputText: "DELETE"
 - takeScreenshot: ${LANE}_15a_s24_typed
-# Not hideKeyboard: on Pro Max it tapped "Back up first" (landed on Backup & restore). A tap on the label closes the
-# keyboard instead.
-- tapOn:
-    text: "Type DELETE to confirm"
-    optional: true
+# Pro Max (AX-XL): the Delete button is above the keyboard, and hideKeyboard / a label tap hit other controls
+# (Back up first / the Paste menu), so the keyboard is left up there; the other lanes close it.
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - hideKeyboard:
+          optional: true
 - takeScreenshot: ${LANE}_15a2_after_hide_keyboard
 - scrollUntilVisible:
     element:

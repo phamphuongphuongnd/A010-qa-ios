@@ -13,7 +13,7 @@ appId: com.mandaglobalvn.terpbook
           point: "5%,5%"
 - runFlow:
     when:
-      visible: "(AirDrop|Copy|Save to Files|Mail)"
+      visible: "(AirDrop|Copy|Save to Files|Mail|Preview|View More)"
     commands:
       - swipe:
           start: "50%,45%"

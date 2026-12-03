@@ -11,8 +11,8 @@ name: 10_payment_cuts
 - scrollUntilVisible:
     element:
       text: ".*LKS-100.*"
+    centerElement: true
     timeout: 90000
-- runFlow: common/nudge.yaml
 - tapOn:
     text: ".*LKS-100.*"
     retryTapIfNoChange: true

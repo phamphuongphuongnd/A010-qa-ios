@@ -24,26 +24,30 @@ name: 14_backup_folder
 - tapOn:
     id: "pw-1"
 - inputText: "qa-backup-pass-1"
-# Accessibility sizes: the second field is behind the keyboard, scroll the sheet up first.
+# Pro Max (AX-XL): the second field is behind the keyboard; scroll it to the middle by id (no blind swipes: they
+# moved the sheet under the finger and the second entry was appended to the first field).
 - runFlow:
     when:
       true: ${LANE == 'pm-dark-axl'}
     commands:
-      - swipe:
-          start: "50%,45%"
-          end: "50%,25%"
-          duration: 300
-- waitForAnimationToEnd:
-    timeout: 3000
+      - scrollUntilVisible:
+          element:
+            id: "pw-2"
+          centerElement: true
+          timeout: 60000
 - tapOn:
     id: "pw-2"
 - inputText: "qa-backup-pass-1"
 - takeScreenshot: ${LANE}_14a2_password_keyboard_up
 # The keyboard half-covers the footer button on a small iPhone: scroll the sheet up, then tap.
-- swipe:
-    start: "50%,45%"
-    end: "50%,20%"
-    duration: 300
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - swipe:
+          start: "50%,45%"
+          end: "50%,20%"
+          duration: 300
 - takeScreenshot: ${LANE}_14b_password
 - tapOn:
     id: "pw-set"
@@ -61,25 +65,24 @@ name: 14_backup_folder
           timeout: 30000
       - tapOn:
           id: "pw-1"
-      - eraseText: 30
+      - eraseText: 60
       - inputText: "qa-backup-pass-1"
-      - tapOn: "Set a backup password"
       - scrollUntilVisible:
           element:
             id: "pw-2"
+          centerElement: true
           timeout: 30000
       - tapOn:
           id: "pw-2"
-      - eraseText: 30
+      - eraseText: 60
       - inputText: "qa-backup-pass-1"
-      - tapOn: "Set a backup password"
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: ${LANE}_14b3_retyped
       - tapOn:
           id: "pw-set"
 - extendedWaitUntil:
-    visible: ".*(Save to Files|Copy|AirDrop|dismiss popup).*"
+    visible: ".*(Save to Files|Copy|AirDrop|dismiss popup|Preview|View More).*"
     timeout: 60000
 - takeScreenshot: ${LANE}_14c_share_sheet
 - runFlow: common/close_share.yaml
