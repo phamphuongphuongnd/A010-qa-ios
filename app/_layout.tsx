@@ -25,7 +25,10 @@ import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifica
 import { RouterBridge } from '@/services/router';
 import { useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
+import { perfMark } from '@/perf/marks';
 import { Button, clearCrash, CrashScreen, installCrashHandler, SnackbarHost, Txt, useCrashed } from '@/ui';
+
+perfMark('layoutModule');
 
 SplashScreen.preventAutoHideAsync();
 
@@ -66,8 +69,9 @@ export default function RootLayout() {
   const [mount, setMount] = useState(0);
 
   useEffect(() => {
+    perfMark('migrateStart');
     ensureMigrated().then(
-      () => setDbState('ready'),
+      () => (perfMark('migrated'), setDbState('ready')),
       () => setDbState('failed'),
     );
   }, [attempt]);
@@ -80,6 +84,7 @@ export default function RootLayout() {
   useAppStartup(dbState === 'ready');
 
   if (!fontsReady || dbState === 'opening') return null;
+  perfMark('rootRender');
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

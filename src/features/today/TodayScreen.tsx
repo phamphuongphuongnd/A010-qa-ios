@@ -2,7 +2,7 @@
  * S-02 Today (tab 1, product.md S-02, mockup 02-s-02-today.html): reminder cards (backup, sample data), Needs closing
  * with quick Complete / Cancelled / No-show, Today, Next 7 days, invoices to act on, Set-aside · last 30 days, + Job.
  */
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { dateOf, dayOfWeek, formatPercent, formatShortDate, formatUsd, WEEKDAY_NAMES } from '@/domain';
@@ -14,6 +14,7 @@ import { t } from '@/i18n';
 import { routes } from '@/routes';
 import { loadSampleData, removeSampleData } from '@/sample';
 import { appDeps } from '@/services';
+import { perfDump, perfMark } from '@/perf/marks';
 import { useClock } from '@/services/clock';
 import { localDateTimeOf } from '@/services/time';
 import { router } from '@/services/router';
@@ -92,6 +93,11 @@ export function TodayScreen() {
   // perf2 (cold start): the first frame is the header, reminders, Needs closing and Today; Next 7 days, Invoices and
   // Set aside follow right after (rendered in the background, interruptible by a tap).
   const rest = useDeferredValue(true, false);
+  perfMark(rest ? 'todayRestRender' : 'todayRender');
+  useEffect(() => {
+    perfMark(rest ? 'todayRestCommit' : 'todayCommit');
+    if (rest) perfDump();
+  }, [rest]);
   const model = useLive(
     () => todayModel(db, now, clock),
     [now],
