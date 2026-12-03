@@ -3,9 +3,11 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import { FILE_ROOTS } from '@/files/paths';
 
-import { BOOL, JSON_, OTHER, columnKinds, mapperOf, rawAll, rawGetAsync, rawInsertRow, rawRowsAsync, rawRun, rawRunAsync } from '../raw';
+import { BOOL, JSON_, OTHER, columnKinds, mapperOf, rawAll, rawGetAsync, rawRows, rawInsertRow, rawRowsAsync, rawRun, rawRunAsync } from '../raw';
 
 import type { FileStore } from '@/files/files';
+
+import { parseRateProfile } from '../rules';
 
 import {
   agencies,
@@ -73,7 +75,25 @@ export function replaceAllData(db: AppDb, dump: DataDump): void {
       // INSERTs took 6.5 s for a 3-year backup on the dev machine (qa/perf).
       for (const row of dump[name] ?? []) rawInsertRow(tx as unknown as AppDb, TABLES[name], row as never);
     }
+    checkRateProfiles(rawRows<RulesRow>(tx as unknown as AppDb, 'select id, rules from rate_profiles'), (id, json) =>
+      rawRun(tx as unknown as AppDb, 'update rate_profiles set rules = ? where id = ?', [json, id]),
+    );
   });
+}
+
+type RulesRow = { id: number; rules: string };
+
+/**
+ * A restore is the one write of `rate_profiles.rules` that does not come through `parseRateProfile`: every restored
+ * profile gets the full zod check here, inside the restore's transaction (invalid → throws → rollback), and is stored
+ * as the parsed shape — reads trust it (../rulesRead.ts, perf3).
+ */
+function checkRateProfiles(rows: RulesRow[], store: (id: number, json: string) => void): void {
+  for (const r of rows) {
+    const text = String(r.rules);
+    const json = JSON.stringify(parseRateProfile(JSON.parse(text)));
+    if (json !== text) store(Number(r.id), json);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -217,6 +237,8 @@ async function replaceInTransaction(db: AppDb, json: string | Uint8Array, settin
       } else await insertFromRows(db, name);
     }
     await rawRunAsync(db, `delete from temp.${RESTORE_ROWS}`);
+    const rows = await rawRowsAsync<RulesRow>(db, 'select id, rules from rate_profiles');
+    checkRateProfiles(rows, (id, json) => rawRun(db, 'update rate_profiles set rules = ? where id = ?', [json, id]));
     const broken = await rawGetAsync<{ table: string }>(db, 'select "table" from pragma_foreign_key_check limit 1');
     if (broken) throw new Error(`FOREIGN KEY constraint failed: ${broken.table}`);
     rawRun(db, 'commit');

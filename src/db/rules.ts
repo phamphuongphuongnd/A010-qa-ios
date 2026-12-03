@@ -1,11 +1,14 @@
 /**
  * zod schema of the Rate profile JSON (`rate_profiles.rules`, `jobs.rule_snapshot`). Shape = `RateProfile` in
- * src/domain/types.ts (checked both ways at compile time below). Every write goes through `parseRateProfile`.
- * A future `version: 2` adds an upgrade step in `upgradeRules` — stored v1 JSON must keep loading.
+ * src/domain/types.ts (checked both ways at compile time below). Every write goes through `parseRateProfile` (agency
+ * save; a restore checks every profile before its commit); reads trust it (./rulesRead.ts, perf3).
+ * A future `version: 2` adds an upgrade step in `upgradeRules` (./rulesRead.ts) — stored v1 JSON must keep loading.
  */
 import { z } from 'zod';
 
 import { ASSIGNMENT_TYPES, type RateProfile } from '@/domain/types';
+
+import { upgradeRules } from './rulesRead';
 
 const cents = z.number().int().min(0);
 const percent = z.number().min(0).max(1000);
@@ -96,10 +99,6 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameShape: Same<Parsed, RateProfile> = true;
 void sameShape;
 
-/** Stored JSON of any known version → the current shape. */
-function upgradeRules(raw: unknown): unknown {
-  return raw;
-}
 
 export class InvalidRateProfileError extends Error {
   constructor(readonly issues: { path: string; message: string }[]) {

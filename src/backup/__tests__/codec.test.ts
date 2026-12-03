@@ -9,7 +9,8 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
-import { listAgencies } from '@/db/repos/agencies';
+import { getRateProfile, listAgencies } from '@/db/repos/agencies';
+import { readStoredRateProfile } from '@/db/rulesRead';
 import { countDataJson, dumpAll, replaceAllData, replaceAllDataJson } from '@/db/repos/data';
 import { updateSettings } from '@/db/repos/settings';
 import { makeTestDb } from '@/db/testing/testDb';
@@ -261,6 +262,42 @@ describe('replaceAllDataJson', () => {
     // and a good file still goes in after that
     await replaceAllDataJson(db, JSON.stringify(dump), (s) => s);
     expect(dumpAll(db).jobs).toEqual(dump.jobs);
+  });
+});
+
+describe('rate profiles on restore (perf3: reads skip zod, so a restore checks them)', () => {
+  const sample = () => {
+    const src = makeTestDb();
+    loadSampleData(deps(src));
+    return dumpAll(src);
+  };
+
+  it('an invalid profile in the file: both restore paths throw and roll back', async () => {
+    const dump = sample();
+    const bad = { ...dump, rate_profiles: dump.rate_profiles.map((r, i) => (i === 0 ? { ...r, rules: { ...r.rules, baseRateCents: -5 } } : r)) };
+    const db = makeTestDb();
+    loadSampleData(deps(db));
+    const before = dumpAll(db);
+    await expect(replaceAllDataJson(db, JSON.stringify(bad), (s) => s)).rejects.toThrow(/Invalid rate profile/);
+    expect(dumpAll(db)).toEqual(before);
+    expect(() => replaceAllData(db, JSON.parse(JSON.stringify(bad)))).toThrow(/Invalid rate profile/);
+    expect(dumpAll(db)).toEqual(before);
+  });
+
+  it('a profile with an unknown property is stored as the validated shape', async () => {
+    const dump = sample();
+    const extra = { ...dump, rate_profiles: dump.rate_profiles.map((r) => ({ ...r, rules: { ...r.rules, fromTheFuture: true } })) };
+    const db = makeTestDb();
+    await replaceAllDataJson(db, JSON.stringify(extra), (s) => s);
+    expect(dumpAll(db).rate_profiles).toEqual(dump.rate_profiles);
+    expect(getRateProfile(db, dump.rate_profiles[0]!.agencyId)).toEqual(dump.rate_profiles[0]!.rules);
+  });
+
+  it('reading a stored profile (no zod): something that is not a profile throws', () => {
+    expect(() => readStoredRateProfile('{"version":2}')).toThrow();
+    expect(() => readStoredRateProfile('[]')).toThrow();
+    const p = sample().rate_profiles[0]!.rules;
+    expect(readStoredRateProfile(JSON.stringify(p))).toEqual(p);
   });
 });
 
