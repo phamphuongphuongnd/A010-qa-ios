@@ -8,16 +8,17 @@
 
 ## Phase 0 — Chuẩn bị (phiên grill)
 - [x] Grill + product.md + CONTEXT.md + ADR 0001 + PLAN.md (2026-12-02).
-- [ ] Phương duyệt product.md → Phương làm mockup ở Claude Design → `design/` (link + export HTML + token + logo).
-- [ ] Phương tạo repo trống MA-Global-VN/P_terpbook → push `main` + `dev` → mở phiên điều phối.
+- [x] Phương duyệt product.md + PLAN.md (2026-12-02).
+- [x] Phương tự làm mockup ở Claude Design → `design/` (2026-12-02).
+- [x] Repo Private MA-Global-VN/P_terpbook tạo + push `main` + `dev` (2026-12-02).
 
 ## Phase 1 — Nền móng
 | Phiên | Việc | Sửa được | Xong khi |
 |---|---|---|---|
-| **1A Khung** (chạy một mình, trước) | chép khung A008 (Expo SDK, expo-router, i18n EN, Jest, ESLint, CI lint+test+iOS, eas.json, metro `cacheStores` riêng), app.json bundle `com.mandaglobalvn.terpbook`; **cài sẵn mọi thư viện cả app** (expo-sqlite, drizzle, zod, expo-print, expo-sharing, expo-mail-composer, expo-notifications, expo-file-system, expo-document-picker, mã hoá sao lưu như A008, thư viện biểu đồ); route S-01…S-24 (màn trống) + tab 5 | toàn repo | lint + tsc + jest xanh; dev build mở trên A13 |
+| **1A Khung** (chạy một mình, trước) | chép khung A008 (Expo SDK, expo-router, i18n EN, Jest, ESLint, CI lint+test+iOS, eas.json, metro `cacheStores` riêng), app.json bundle `com.mandaglobalvn.terpbook`; **cài sẵn mọi thư viện cả app** (expo-sqlite, drizzle, zod, expo-print, expo-sharing, expo-mail-composer, expo-notifications, expo-file-system, expo-document-picker, mã hoá sao lưu như A008, thư viện biểu đồ); route S-01…S-24 (màn trống) + tab 5 · bảng `src/navigation/screens.ts` (màn → phiên giữ → route) | toàn repo | lint + tsc + jest xanh (làm trong lúc chờ mockup, Phương đồng ý 2/12). Dev client build lần đầu ở 1D (khi có icon / theme thật) |
 | **1B Engine** (sau 1A, song song 1C/1D) | `src/domain/billing/` TS thuần theo product.md §3: hourly, làm tròn, minimum, surcharge (whole / only-hours, gán phút thêm cuối Job), huỷ theo bậc, no-show, travel, expense, dòng + giải thích bằng lời; `src/domain/periods/` (5 chu kỳ, gắn Job → kỳ, số hoá đơn, due, trạng thái, Short-pay gợi ý dòng); `src/domain/setaside/`; tóm tắt Rate profile bằng lời | `src/domain/**` | mọi Job mẫu §8.2 + hoá đơn §8.3 đúng tới cent; biên §3.11 có test |
 | **1C DB** (sau 1A) | schema Drizzle §7 + migration, zod cho `rules` JSON, repository, `useLive`, service "đóng Job → snapshot → lines → hoá đơn đang mở" (gọi engine qua interface, mock trong test tới khi 1B ghép), nạp / xoá dữ liệu mẫu §8, `src/files` (PDF) | `src/db/**`, `drizzle/**`, `src/services/**`, `src/files/**`, `src/sample/**` | test repository + nạp mẫu → đọc lại đúng số §8.3 (sau khi ghép 1B) |
-| **1D UI** (sau 1A) | theme sáng/tối từ token mockup, UI kit theo trang Components (nút, chip trạng thái, chấm agency, thẻ Job, hàng hoá đơn, sheet, ô tiền / giờ / dặm), gallery `/dev/gallery`, icon / splash từ logo, module `system-bars` của A006 + kiểm `apr=` | `src/ui/**`, `src/theme/**`, `app/dev/**`, `assets/**`, `modules/system-bars/**`, phần theme của `app/_layout.tsx` | gallery khớp mockup sáng/tối (ảnh A13), `apr=` đúng khi đổi theme |
+| **1D UI** (sau 1A) | theme sáng/tối từ token mockup, UI kit theo trang Components (nút, chip trạng thái, chấm agency, thẻ Job, hàng hoá đơn, sheet, ô tiền / giờ / dặm), gallery `/dev/gallery`, icon / splash từ logo, module `system-bars` của A006 + kiểm `apr=` | `src/ui/**`, `src/theme/**`, `app/dev/**`, `assets/**`, `modules/system-bars/**`, phần theme của `app/_layout.tsx` | tsc + lint + jest xanh; gallery + `apr=` thử ở Phase 3 (Phương 2/12: code hết rồi mới thử máy) |
 - Điều phối ghép 1B → 1C → 1D vào `dev`, kiểm lint / tsc / jest.
 
 ## Phase 2 — Màn hình (3 phiên song song, sau khi Phase 1 ghép)
@@ -29,7 +30,7 @@
 - Điều phối giữ: `app/_layout.tsx`, `app/(tabs)/_layout.tsx`, `src/routes.ts`, `src/navigation/**`, `common.json`, `index.ts`.
   Phase 1 giữ `src/domain/**`, `src/db/**`, `src/services/**`, `src/ui/**`, `src/theme/**`. Cần đổi file chung (cột DB, hàm engine,
   component chung) → báo điều phối, để điểm nối `TODO(merge P2)`; component chỉ một nhóm dùng → `src/features/<nhóm>/components`.
-- Mỗi phiên: logic + hook có jest trước, rồi màn đúng mockup. Thử máy theo lượt điều phối cấp (A13 một phiên một lúc, Metro cổng riêng).
+- Mỗi phiên: logic + hook có jest trước, rồi màn đúng mockup. **Không thử máy, không Gradle / Metro / adb** (Phương 2/12: code hết toàn bộ rồi mới thử 1 lần ở Phase 3); kiểm bằng tsc + lint + jest (render test).
 - Mỗi màn trước khi báo xong: rà `memory/facts/mobile-bug-patterns-a008.md` + `expo-device-bugs-checklist.md`.
 
 ## Phase 3 — Ghép + thử máy (1 phiên)
