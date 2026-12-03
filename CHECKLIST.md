@@ -49,7 +49,7 @@
   - [x] iOS QA (repo phamphuongphuongnd/A010-qa-ios): build + native crypto + share iPad OK; đã sửa B1–B12 trên dev; lượt 47052027844 (B9–B11, khôi phục) + lượt Today (dev 205c8ac) còn chạy → ghi `qa/runs/2026-12-02-ios-r1.md`, kết quả vào BUGS.md ở Bước 4 (chưa kiểm trên iOS: khôi phục từ file sao lưu, Today ảo hoá, DateField trong ConfirmDialog)
 
 ## Bước 4 — Test toàn bộ (chỉ ghi lỗi)
-- [ ] Viết TESTCASES.md (150–200 case)
+- [x] Viết TESTCASES.md — chọn theo rủi ro (Phương 3/12): 92 case, T 25 ✅ (jest 632, tsc, lint) · E 23 máy ảo 3 cỡ · M 39 A13 · I 5 — 801b088
 - [ ] Chạy hết case (test tự động + thử máy A13 + iOS CI) → BUGS.md
 
 ## Bước 5 — Sửa lỗi
