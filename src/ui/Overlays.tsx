@@ -408,15 +408,20 @@ export function SheetFrame({
       <View style={styles.frameHead}>
         <SheetHeader title={title} subtitle={subtitle} onClose={onClose ?? (() => router.back())} />
       </View>
-      <ScrollView
-        style={{ flexGrow: 0, flexShrink: 1 }}
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustKeyboardInsets={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.sheetBody, styles.frameBody, { maxWidth: size.contentMax }]}
-      >
-        {children}
-      </ScrollView>
+      {/* B2 (iPad): the iOS sheet resizes the scroll view it finds to the sheet's frame, origin included, which drew the
+          fields over the title. Inside its own unflattened box a reset origin is still under the title, and what
+          overflows is clipped. */}
+      <View collapsable={false} style={styles.frameScroll}>
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustKeyboardInsets={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.sheetBody, styles.frameBody, { maxWidth: size.contentMax }]}
+        >
+          {children}
+        </ScrollView>
+      </View>
       {footer ? <SheetFooter style={{ paddingBottom: 8 + (spacer > 0 ? 0 : insets.bottom) }}>{footer}</SheetFooter> : null}
       <View style={{ height: spacer }} />
       {guard}
@@ -561,6 +566,7 @@ const styles = StyleSheet.create({
   sheet: { paddingTop: 0, flexShrink: 1 },
   sheetBody: { paddingTop: 12, paddingHorizontal: 20, paddingBottom: 16, gap: 16 },
   frameHead: { paddingTop: 8 },
+  frameScroll: { flexGrow: 0, flexShrink: 1, overflow: 'hidden' },
   frameBody: { width: '100%', alignSelf: 'center' },
   grabArea: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 2 },
   grab: { width: 40, height: 5, borderRadius: 3, opacity: 0.7, alignSelf: 'center', marginTop: 8, marginBottom: 4 },
