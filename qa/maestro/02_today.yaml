@@ -28,3 +28,31 @@ name: 02_today
       text: '.*\$328\.13 of \$937\.50 received.*'
     timeout: 90000
 - takeScreenshot: ${LANE}_02c_setaside
+# Virtualized Today list: scroll to the very end, back up to Next 7 days, "See all".
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "50%,70%"
+          end: "50%,30%"
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${LANE}_02d_bottom
+- scrollUntilVisible:
+    element:
+      text: "Next 7 days"
+    direction: UP
+    timeout: 90000
+- takeScreenshot: ${LANE}_02e_next7
+- tapOn:
+    text: "See all"
+    retryTapIfNoChange: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${LANE}_02f_see_all
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Today
+- takeScreenshot: ${LANE}_02g_back_on_today
