@@ -105,6 +105,15 @@ export interface LineSlice {
   last: boolean;
 }
 
+/** A virtualised S-12 / S-15 body row: a slice of the lines card, the title of the notes card, or a slice of it. */
+type BodyItem =
+  | { kind: 'lines'; key: string; slice: LineSlice }
+  | { kind: 'notesTitle'; key: string }
+  | { kind: 'notes'; key: string; nodes: ReactNode[]; first: boolean; last: boolean };
+
+/** Paragraphs per slice of the notes card (S-12 Explanation: ~100 for a busy month). */
+export const NOTES_PER_SLICE = 8;
+
 /** Bands + lines per slice of the virtualised lines card (one slice ≈ a third of an A13 screen). */
 export const LINES_PER_SLICE = 6;
 
@@ -142,16 +151,29 @@ export function LinesScreen({
   bottom,
   m,
   onPressLine,
+  notes,
 }: {
   header: ReactNode;
   top: ReactNode;
   bottom: ReactNode;
   m: InvoiceDetailModel;
   onPressLine?: (line: LineView) => void;
+  /**
+   * A section card right under the lines whose children (one per paragraph: S-12 Explanation, ~100 for a busy month)
+   * are virtualised too, in slices of NOTES_PER_SLICE — same look as `<Section title><Card style={{ gap: 10 }}>`.
+   */
+  notes?: { title: string; nodes: ReactNode[] } | null;
 }) {
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
   const slices = lineSlices(m.groups);
+  const data: BodyItem[] = slices.map((slice) => ({ kind: 'lines', key: slice.key, slice }));
+  if (notes) {
+    data.push({ kind: 'notesTitle', key: 'notes' });
+    for (let i = 0; i < notes.nodes.length; i += NOTES_PER_SLICE) {
+      data.push({ kind: 'notes', key: `n:${i}`, nodes: notes.nodes.slice(i, i + NOTES_PER_SLICE), first: i === 0, last: i + NOTES_PER_SLICE >= notes.nodes.length });
+    }
+  }
   const title = (
     <View style={{ gap: space[6], paddingBottom: slices.length ? 8 : 0 }}>
       {top}
@@ -169,14 +191,32 @@ export function LinesScreen({
   return (
     <Screen header={header} scroll={false} contentStyle={styles.listBody}>
       <FlashList
-        data={slices}
+        data={data}
         keyExtractor={(s) => s.key}
-        getItemType={(s) => `${s.first ? 'f' : ''}${s.last ? 'l' : ''}`}
+        getItemType={(s) => (s.kind === 'lines' ? `${s.slice.first ? 'f' : ''}${s.slice.last ? 'l' : ''}` : s.kind)}
         ListHeaderComponent={title}
         ListFooterComponent={<View style={{ gap: space[6], paddingTop: space[6] }}>{bottom}</View>}
         style={styles.list}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: space[6] + insets.bottom }}
-        renderItem={({ item }) => (
+        renderItem={({ item: row }) => {
+          if (row.kind === 'notesTitle') {
+            return (
+              <View style={{ paddingTop: space[6], paddingBottom: 8 }}>
+                <Section title={notes!.title}>{null}</Section>
+              </View>
+            );
+          }
+          if (row.kind === 'notes') {
+            return (
+              <CardSlice first={row.first} last={row.last}>
+                <View style={{ paddingHorizontal: space[4], paddingTop: row.first ? space[4] : 10, paddingBottom: row.last ? space[4] : 0, gap: 10 }}>
+                  {row.nodes}
+                </View>
+              </CardSlice>
+            );
+          }
+          const item = row.slice;
+          return (
           <CardSlice first={item.first} last={item.last}>
             {item.items.map((it) =>
               it.kind === 'band' ? (
@@ -196,7 +236,8 @@ export function LinesScreen({
               ),
             )}
           </CardSlice>
-        )}
+          );
+        }}
       />
     </Screen>
   );
