@@ -18,7 +18,7 @@ import { parseId, routes } from '@/routes';
 import { closeAsShortPaid, deletePayment, markReconSubmitted, reopenInvoice } from '@/services';
 import { Button, ButtonRow, Callout, ConfirmDialog, DateField, EmptyState, NavBar, Screen, Sheet, TextField, haptics, showSnackbar } from '@/ui';
 
-import { HeaderCard, LinesCard, PaymentsCard, PossibleCuts } from '../components/InvoiceParts';
+import { HeaderCard, LinesScreen, PaymentsCard, PossibleCuts } from '../components/InvoiceParts';
 import { useToday } from '../hooks';
 import { invoiceDetail, portalSummary, type InvoiceDetailModel, type PaymentView } from '../model';
 import { runWrite } from '../run';
@@ -83,52 +83,62 @@ export function ReconScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('invoices:s15.title') }} />
-      <Screen header={<NavBar title={t('invoices:s15.title')} />}>
-        <Callout tone="brand" icon="portal">
-          {t('invoices:s15.explain', { agency: m.agency.name })}
-        </Callout>
-        {m.status === 'overdue' && m.dueOn ? (
-          <Callout tone="alert">
-            {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}
-          </Callout>
-        ) : null}
-        <HeaderCard
-          m={m}
-          title={m.periodLabel}
-          subtitle={t('invoices:s15.kindLine', { jobs: t('invoices:common.jobs', { count: m.jobsCount }) })}
-          meta={reconMeta(m, today)}
-          totalLabel={t('invoices:s15.expected')}
-        />
-        <LinesCard m={m} onPressLine={(l) => (l.jobId ? router.push(routes.job(l.jobId)) : undefined)} />
-        {m.sent || m.payments.length > 0 ? (
-          <PaymentsCard m={m} onPressPayment={m.stored !== 'draft' ? (p) => setDialog({ payment: p }) : undefined} />
-        ) : null}
-        <PossibleCuts cuts={m.cuts} shortfallCents={m.shortfallCents} agency={m.agencyShort} />
+      <LinesScreen
+        header={<NavBar title={t('invoices:s15.title')} />}
+        m={m}
+        onPressLine={(l) => (l.jobId ? router.push(routes.job(l.jobId)) : undefined)}
+        top={
+          <>
+            <Callout tone="brand" icon="portal">
+              {t('invoices:s15.explain', { agency: m.agency.name })}
+            </Callout>
+            {m.status === 'overdue' && m.dueOn ? (
+              <Callout tone="alert">
+                {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}
+              </Callout>
+            ) : null}
+            <HeaderCard
+              m={m}
+              title={m.periodLabel}
+              subtitle={t('invoices:s15.kindLine', { jobs: t('invoices:common.jobs', { count: m.jobsCount }) })}
+              meta={reconMeta(m, today)}
+              totalLabel={t('invoices:s15.expected')}
+            />
+          </>
+        }
+        bottom={
+          <>
+            {m.sent || m.payments.length > 0 ? (
+              <PaymentsCard m={m} onPressPayment={m.stored !== 'draft' ? (p) => setDialog({ payment: p }) : undefined} />
+            ) : null}
+            <PossibleCuts cuts={m.cuts} shortfallCents={m.shortfallCents} agency={m.agencyShort} />
 
-        <View style={{ gap: 12 }}>
-          {open ? (
-            <>
-              <Button label={t('invoices:s15.copy')} icon="copy" block onPress={() => copy(true)} disabled={m.lines.length === 0} />
-              <ButtonRow>
-                <Button variant="secondary" label={t('invoices:s15.markSubmitted')} onPress={() => setSubmitOpen(true)} disabled={m.lines.length === 0} />
-                <Button variant="secondary" label={t('invoices:s12.addJob')} onPress={() => router.push(routes.jobNew({ agencyId: m.agency.id, done: true }))} />
-              </ButtonRow>
-            </>
-          ) : (
-            <>
-              {m.canRecordPayment ? <Button label={t('invoices:s12.recordPayment')} block onPress={() => router.push(routes.payment(id))} /> : null}
-              <ButtonRow>
-                <Button variant="secondary" label={t('invoices:s15.copy')} icon="copy" onPress={() => copy(false)} />
-                {m.canReopen ? <Button variant="secondary" label={t('invoices:s12.reopenConfirm')} onPress={() => setDialog('reopen')} /> : null}
-              </ButtonRow>
-              {m.canCloseShort ? <Button variant="dangerGhost" label={t('invoices:s12.closeShort')} block onPress={() => setDialog('close')} /> : null}
-              {m.stored === 'submitted' ? (
-                <Button variant="ghost" label={t('invoices:s15.editSubmitted')} block onPress={() => setSubmitOpen(true)} />
-              ) : null}
-            </>
-          )}
-        </View>
-      </Screen>
+            <View style={{ gap: 12 }}>
+              {open ? (
+                <>
+                  <Button label={t('invoices:s15.copy')} icon="copy" block onPress={() => copy(true)} disabled={m.lines.length === 0} />
+                  <ButtonRow>
+                    <Button variant="secondary" label={t('invoices:s15.markSubmitted')} onPress={() => setSubmitOpen(true)} disabled={m.lines.length === 0} />
+                    <Button variant="secondary" label={t('invoices:s12.addJob')} onPress={() => router.push(routes.jobNew({ agencyId: m.agency.id, done: true }))} />
+                  </ButtonRow>
+                </>
+              ) : (
+                <>
+                  {m.canRecordPayment ? <Button label={t('invoices:s12.recordPayment')} block onPress={() => router.push(routes.payment(id))} /> : null}
+                  <ButtonRow>
+                    <Button variant="secondary" label={t('invoices:s15.copy')} icon="copy" onPress={() => copy(false)} />
+                    {m.canReopen ? <Button variant="secondary" label={t('invoices:s12.reopenConfirm')} onPress={() => setDialog('reopen')} /> : null}
+                  </ButtonRow>
+                  {m.canCloseShort ? <Button variant="dangerGhost" label={t('invoices:s12.closeShort')} block onPress={() => setDialog('close')} /> : null}
+                  {m.stored === 'submitted' ? (
+                    <Button variant="ghost" label={t('invoices:s15.editSubmitted')} block onPress={() => setSubmitOpen(true)} />
+                  ) : null}
+                </>
+              )}
+            </View>
+          </>
+        }
+      />
 
       {submitOpen ? (
         <SubmitSheet

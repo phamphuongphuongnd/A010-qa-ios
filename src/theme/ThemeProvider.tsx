@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { palettes, radius, shadows, size, space, type, type Palette, type Scheme, type Shadows } from './tokens';
 
@@ -41,11 +41,13 @@ export function ThemeProvider({ preference = 'system', children }: { preference?
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 
-/** Current theme. Outside a provider (tests, the database-error screen) it follows the phone. */
+/**
+ * Current theme. perf3: only the context — no `useColorScheme()` per component (every Txt / Button / chip subscribed
+ * to Appearance on its own; one screen has hundreds). Every app tree sits under a ThemeProvider (app/_layout.tsx wraps
+ * the crash and database-error screens too); outside one (unit tests) it is the phone's scheme at render time.
+ */
 export function useTheme(): Theme {
-  const ctx = useContext(ThemeCtx);
-  const system = useColorScheme();
-  return ctx ?? THEMES[system === 'dark' ? 'dark' : 'light'];
+  return useContext(ThemeCtx) ?? THEMES[Appearance.getColorScheme() === 'dark' ? 'dark' : 'light'];
 }
 
 /** '#1d5c4c' + 0.12 → 'rgba(29,92,76,0.12)'. */

@@ -23,7 +23,7 @@ import { useAppStartup } from '@/features/settings/startup';
 import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifications';
 import { RouterBridge } from '@/services/router';
-import { useTheme } from '@/theme';
+import { ThemeProvider, useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
 import { perfMark } from '@/perf/marks';
 import { Button, clearCrash, CrashScreen, installCrashHandler, SnackbarHost, Txt, useCrashed } from '@/ui';
@@ -90,19 +90,24 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         {crashed ? (
-          <AppCrash
-            onReload={() => {
-              setMount((n) => n + 1);
-              clearCrash();
-            }}
-          />
+          <ThemeProvider>
+            <AppCrash
+              onReload={() => {
+                setMount((n) => n + 1);
+                clearCrash();
+              }}
+            />
+          </ThemeProvider>
         ) : dbState === 'failed' ? (
-          <DatabaseError
-            onRetry={() => {
-              setDbState('opening');
-              setAttempt((n) => n + 1);
-            }}
-          />
+          // No database → no stored theme: follows the phone (useTheme reads only the provider, perf3).
+          <ThemeProvider>
+            <DatabaseError
+              onRetry={() => {
+                setDbState('opening');
+                setAttempt((n) => n + 1);
+              }}
+            />
+          </ThemeProvider>
         ) : (
           // 1D: theme from settings.theme + status / navigation bar colours (also on Sheet / Dialog windows).
           <AppThemeProvider key={mount}>
@@ -154,7 +159,9 @@ function NotificationSetup() {
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <SafeAreaProvider>
-      <AppCrash onReload={() => void retry()} />
+      <ThemeProvider>
+        <AppCrash onReload={() => void retry()} />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

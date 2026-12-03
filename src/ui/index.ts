@@ -32,7 +32,7 @@ export {
   type ChipTone,
 } from './Chips';
 export { AgencyDot, AgencyName } from './Agency';
-export { Amount, Card, Divider, GroupLabel, ListGroup, ListGroupSlice, ListRow, Overline, SectionHeader, type ListRowProps } from './Card';
+export { Amount, Card, CardSlice, Divider, GroupLabel, ListGroup, ListGroupSlice, ListRow, Overline, SectionHeader, type ListRowProps } from './Card';
 export { JobCard, JobRow, type JobCardProps } from './JobCard';
 export { AgencyHeader, InvoiceLine, InvoiceRow, LineGroup, SummaryStrip, TotalRow, type StripCell } from './Invoice';
 export { BillingBreakdown, type BillingStep } from './BillingBreakdown';

@@ -61,13 +61,12 @@ export function ListGroup({ children, style }: { children: ReactNode; style?: St
 }
 
 /**
- * One slice of a long ListGroup inside a virtualised list (S-11 Invoices): the card's top edge and corners only on the
- * `first` slice, its bottom edge only on the `last`; rows keep the 1 px line between them, also above a continuing
- * slice — stacked slices look like one ListGroup.
+ * One slice of a long flush Card inside a virtualised list (S-11 Invoices, S-12 / S-15 lines): the card's top edge and
+ * corners only on the `first` slice, its bottom edge only on the `last`. A slice that is both looks exactly like
+ * `<Card flush>`. Stacked slices look like one card.
  */
-export function ListGroupSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+export function CardSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
   const { colors, radius, shadows } = useTheme();
-  const items = Children.toArray(children).filter(isValidElement);
   const top = first ? radius.lg : 0;
   const bottom = last ? radius.lg : 0;
   return (
@@ -87,12 +86,26 @@ export function ListGroupSlice({ children, first, last }: { children: ReactNode;
         overflow: 'hidden',
       }}
     >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * One slice of a long ListGroup inside a virtualised list (S-11 Invoices): a `CardSlice` whose rows keep the 1 px line
+ * between them, also above a continuing slice — stacked slices look like one ListGroup.
+ */
+export function ListGroupSlice({ children, first, last }: { children: ReactNode; first: boolean; last: boolean }) {
+  const { colors } = useTheme();
+  const items = Children.toArray(children).filter(isValidElement);
+  return (
+    <CardSlice first={first} last={last}>
       {items.map((c, i) => (
         <View key={c.key ?? i} style={i > 0 || !first ? { borderTopWidth: 1, borderTopColor: colors.line } : null}>
           {c}
         </View>
       ))}
-    </View>
+    </CardSlice>
   );
 }
 
