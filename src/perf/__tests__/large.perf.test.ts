@@ -255,6 +255,11 @@ describe('exports', () => {
       await restoreBackup({ db: target2, io: makeFakeIO().io, rng: testRng }, await openBackup(target2, nat.bytes, 'perf password'));
       record('Khôi phục, codec native (giả lập)', performance.now() - t0, 1000, 1, 'SQL json_each + kiểm; trên máy chạy ngoài luồng JS');
       expect(dumpAll(target2).jobs.length).toBe(a.jobs.length);
+      // perf3: Replace over a phone that already has the 3 years (the A13 case: every row deleted first).
+      t0 = performance.now();
+      await restoreBackup({ db: target2, io: makeFakeIO().io, rng: testRng }, await openBackup(target2, nat.bytes, 'perf password'));
+      record('Replace trên DB đã có 3 năm, codec native (giả lập)', performance.now() - t0, 1000, 1, 'perf3: khoá ngoại tắt lúc thay (xoá = cắt bảng), bỏ lượt kiểm từng cột');
+      expect(dumpAll(target2).jobs.length).toBe(a.jobs.length);
     } finally {
       resetCodec();
     }

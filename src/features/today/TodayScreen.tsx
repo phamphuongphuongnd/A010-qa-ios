@@ -57,9 +57,8 @@ export function todayHeading(date: string): string {
   return `${WEEKDAY_NAMES[dayOfWeek(date)]}, ${formatShortDate(date)}`;
 }
 
-function InvoiceRowToday({ inv, onOpen }: { inv: TodayInvoice; onOpen: () => void }) {
+function InvoiceRowToday({ inv, stacked, onOpen }: { inv: TodayInvoice; stacked: boolean; onOpen: () => void }) {
   const { colors } = useTheme();
-  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   const overdue = inv.status === 'overdue';
   const note = overdue
     ? t('jobs:s02.overdueNote', { ref: inv.number ?? shortPeriod(inv.periodStart, inv.periodEnd), count: inv.daysOverdue })
@@ -88,6 +87,8 @@ function InvoiceRowToday({ inv, onOpen }: { inv: TodayInvoice; onOpen: () => voi
 
 export function TodayScreen() {
   const { colors } = useTheme();
+  // perf3: once here, not one window-size subscription per invoice row.
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   const clock = useClock();
   const now = localDateTimeOf(clock);
   const today = dateOf(now);
@@ -323,7 +324,7 @@ export function TodayScreen() {
             <Card flush>
               <ListGroup>
                 {model.invoices.map((inv) => (
-                  <InvoiceRowToday key={inv.id} inv={inv} onOpen={() => openInvoice(inv)} />
+                  <InvoiceRowToday key={inv.id} inv={inv} stacked={stacked} onOpen={() => openInvoice(inv)} />
                 ))}
               </ListGroup>
             </Card>

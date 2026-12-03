@@ -12,7 +12,7 @@ import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { routes, type InvoicesSegment } from '@/routes';
-import { AgencyHeader, EmptyState, InvoiceRow, ListGroupSlice, Screen, Segmented, StatusChip, SummaryStrip, TitleBar, Txt, haptics, type ChipStatus } from '@/ui';
+import { AgencyHeader, CardSlice, EmptyState, InvoiceRow, Screen, Segmented, StatusChip, SummaryStrip, TitleBar, Txt, haptics, type ChipStatus } from '@/ui';
 
 import { useToday } from '../hooks';
 import { invoiceEntries, invoiceList, type InvoiceListEntry as Entry } from '../model';
@@ -82,10 +82,11 @@ export function InvoicesScreen() {
     return (
       <View style={e.first ? { paddingTop: 24, gap: 8 } : undefined}>
         {e.first ? <AgencyHeader name={g.agency.name} color={g.agency.color} right={g.agency.isPortal ? <StatusChip status="portal" /> : undefined} /> : null}
-        <ListGroupSlice first={e.first} last={e.last}>
-          {e.items.map((i) => (
+        <CardSlice first={e.first} last={e.last}>
+          {e.items.map((i, n) => (
             <InvoiceRow
               key={i.id}
+              divider={n > 0 || !e.first}
               title={i.title}
               amount={formatUsd(i.amountCents)}
               status={i.status as ChipStatus}
@@ -94,7 +95,7 @@ export function InvoicesScreen() {
               onPress={() => router.push(i.recon ? routes.recon(i.id) : routes.invoice(i.id))}
             />
           ))}
-        </ListGroupSlice>
+        </CardSlice>
       </View>
     );
   };

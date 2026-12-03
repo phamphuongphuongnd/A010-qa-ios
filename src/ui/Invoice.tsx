@@ -21,9 +21,12 @@ export function InvoiceRow({
   status,
   note,
   noteTone,
+  divider,
   onPress,
 }: {
   title: string;
+  /** 1 px `line` on top (a row under another inside a card slice — instead of a wrapper view per row, perf3). */
+  divider?: boolean;
   /** Formatted ("$637.50"). */
   amount: string;
   status: ChipStatus;
@@ -40,7 +43,12 @@ export function InvoiceRow({
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={[title, amount, t(`ui:status.${status}`), note].filter(Boolean).join(', ')}
-      style={({ pressed }) => [styles.row, stacked && styles.rowStacked, pressed && { backgroundColor: colors.surfaceSunken }]}
+      style={({ pressed }) => [
+        styles.row,
+        stacked && styles.rowStacked,
+        divider && { borderTopWidth: 1, borderTopColor: colors.line },
+        pressed && { backgroundColor: colors.surfaceSunken },
+      ]}
     >
       <View style={stacked ? styles.leftStacked : styles.left}>
         <Txt style={font(600, 16, 22)}>{title}</Txt>

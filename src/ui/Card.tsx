@@ -234,12 +234,17 @@ export function Overline({ label }: { label: string }) {
 export function Amount({ value, est, tone, size = 'md' }: { value: string; est?: boolean; tone?: 'alert'; size?: 'md' | 'lg' | 'xl' }) {
   const { colors, type } = useTheme();
   const style = size === 'xl' ? type.amountXl : size === 'lg' ? type.amountLg : type.amount;
+  const amount = (
+    <Txt numberOfLines={1} style={[style, { color: tone === 'alert' ? colors.statusAlertFg : colors.ink, textAlign: 'right' }, !est && styles.amtText]}>
+      {value}
+    </Txt>
+  );
+  // perf3: without "est." the text alone (it is read as its value, like the old wrapper's label) — one view less per row.
+  if (!est) return amount;
   return (
-    <View style={styles.amt} accessible accessibilityLabel={est ? t('ui:chip.estA11y', { amount: value }) : value}>
-      <Txt numberOfLines={1} style={[style, { color: tone === 'alert' ? colors.statusAlertFg : colors.ink, textAlign: 'right' }]}>
-        {value}
-      </Txt>
-      {est ? <Txt style={[font(500, 12, 16), { color: colors.inkMuted, textAlign: 'right' }]}>{t('ui:chip.est')}</Txt> : null}
+    <View style={styles.amt} accessible accessibilityLabel={t('ui:chip.estA11y', { amount: value })}>
+      {amount}
+      <Txt style={[font(500, 12, 16), { color: colors.inkMuted, textAlign: 'right' }]}>{t('ui:chip.est')}</Txt>
     </View>
   );
 }
@@ -258,5 +263,6 @@ const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   groupLabel: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, minHeight: 18, gap: 8 },
   amt: { alignItems: 'flex-end', flexShrink: 0 },
+  amtText: { flexShrink: 0 },
 });
 
