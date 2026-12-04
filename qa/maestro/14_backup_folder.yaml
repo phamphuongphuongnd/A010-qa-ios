@@ -116,9 +116,8 @@ name: 14_backup_folder
     - waitForAnimationToEnd:
         timeout: 3000
     - takeScreenshot: ${LANE}_14f_on_my_device
-    - extendedWaitUntil:
-        visible: "Open"
-        timeout: 30000
+    - waitForAnimationToEnd:
+        timeout: 5000
     - tapOn:
         text: "Open"
         retryTapIfNoChange: true

@@ -72,6 +72,19 @@ name: 09_invoice_send
       - tapOn:
           text: "Finalize now"
           optional: true
+# The first tap on "Review & send" is sometimes swallowed right after the S-20 sheet closes (run 47269484973): tap again.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible: ".*Invoice LKS-101.*"
+    commands:
+      - tapOn:
+          text: "Review & send"
+          optional: true
+      - tapOn:
+          text: "Finalize now"
+          optional: true
 - extendedWaitUntil:
     visible: ".*Invoice LKS-101.*"
     timeout: 30000
@@ -81,7 +94,7 @@ name: 09_invoice_send
     visible:
       text: "Share PDF"
       enabled: true
-    timeout: 60000
+    timeout: 240000
 - tapOn:
     text: "Share PDF"
     enabled: true

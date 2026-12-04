@@ -89,6 +89,17 @@ name: 15_delete_all_restart
       text: "Start, .*"
     timeout: 90000
     centerElement: true
+# Pro Max AX-XL: the field sits under the sticky footer after the scroll; lift it with one swipe in the form area.
+- runFlow:
+    when:
+      true: ${LANE == 'pm-dark-axl'}
+    commands:
+      - swipe:
+          start: "50%,55%"
+          end: "50%,30%"
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn: "Start, .*"
 - extendedWaitUntil:
     visible: "Done"
@@ -112,6 +123,18 @@ name: 15_delete_all_restart
     timeout: 90000
     centerElement: true
 - tapOn: "End, .*"
+# Pro Max AX-XL: when the field was under the sticky footer the tap opened nothing; lift it and tap again.
+- runFlow:
+    when:
+      notVisible: "Done"
+    commands:
+      - swipe:
+          start: "50%,55%"
+          end: "50%,35%"
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn: "End, .*"
 - extendedWaitUntil:
     visible: "Done"
     timeout: 5000
