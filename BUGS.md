@@ -48,6 +48,7 @@
 - [x] **iOS-03** 🟡 Pro Max AX-XL: Today, thẻ Set-aside — dòng "Retirement 10% $93.75" tràn mép phải, số bị cắt "$93.7" — case TC-192/TC-194 — tái hiện: Today cuộn tới cuối (dữ liệu mẫu) — commit: 2e7d1a8 (sửa 3/12, chờ thử lại ở Bước 5)
 - [x] **iOS-04** 🟡 Pro Max AX-XL: S-13 xem hoá đơn LKS-101 — cột trái đầu hoá đơn (tên "Alex Rivera", địa chỉ) bị ép còn 1 chữ/dòng không đọc được; nút "Email to agency" gãy "agenc|y" — case TC-194 — tái hiện: Review & send → Invoice LKS-101 — commit: 2e7d1a8 (sửa 3/12, chờ thử lại ở Bước 5)
 - [x] **iOS-05** 🟡 Pro Max AX-XL: sheet có bàn phím — tiêu đề + phụ đề sheet chiếm 240 dp, vùng cuộn còn 124 dp, ô mật khẩu thứ hai nằm dưới nút chân sheet — case TC-194 — commit: ade3f7a (tiêu đề sheet tối đa 130 %)
+- [x] **iOS-06** 🔴 **iOS không build được sau perf5:** `pod install` báo `Unable to find a specification for RNWorklets (>= 0.8.0) depended upon by RNGestureHandler` (RNGH 3.3 podspec cần pod RNWorklets; perf5 db018a6 đã bỏ `react-native-worklets` khỏi package.json). Android không bị (worklets tuỳ chọn). — tìm bởi QA iOS #17 (run 47259819158) — sửa: lấy lại `react-native-worklets 0.13.0`, autolinking chỉ chặn worklets trên Android (reanimated vẫn chặn cả hai); test `noReanimated`. commit: 5242266 (chờ iOS dựng lại).
 
 Ảnh minh hoạ: ghi chú phiên iOS (`iosqa-shots/iOS-01…iOS-04_*.jpg`), không đưa vào repo. Chi tiết: `qa/runs/2026-12-02-ios-r1.md`.
 
