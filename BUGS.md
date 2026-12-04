@@ -50,6 +50,8 @@
 - [x] **iOS-05** 🟡 Pro Max AX-XL: sheet có bàn phím — tiêu đề + phụ đề sheet chiếm 240 dp, vùng cuộn còn 124 dp, ô mật khẩu thứ hai nằm dưới nút chân sheet — case TC-194 — commit: ade3f7a (tiêu đề sheet tối đa 130 %)
 - [x] **iOS-06** 🔴 **iOS không build được sau perf5:** `pod install` báo `Unable to find a specification for RNWorklets (>= 0.8.0) depended upon by RNGestureHandler` (RNGH 3.3 podspec cần pod RNWorklets; perf5 db018a6 đã bỏ `react-native-worklets` khỏi package.json). Android không bị (worklets tuỳ chọn). — tìm bởi QA iOS #17 (run 47259819158) — sửa: lấy lại `react-native-worklets 0.13.0`, autolinking chỉ chặn worklets trên Android (reanimated vẫn chặn cả hai); test `noReanimated`. commit: 5242266 (chờ iOS dựng lại).
 
+- [x] **iOS-07** 🟠 **Màn Close job (và mọi sheet/form có ô số) trên iPhone: bàn phím số/thập phân không có phím Return nên không đóng được, ở chữ AX-XL nút Save nằm dưới bàn phím** (bấm Save rơi vào phím "2"). — case TC-194 — tái hiện: Pro Max AX-XL, Today → Cancelled → No-show → ô Miles gõ số → Save bị che — sửa: thanh "Done" phía trên bàn phím số (`DoneBar` trong `src/ui/Fields.tsx`, chỉ iOS) + `keyboardDismissMode` cho thân sheet; xác minh run 47290480520 (Pro Max flow 08 ✅) — commit: `wt/iosqa` 9299c18, ca061c9
+
 Ảnh minh hoạ: ghi chú phiên iOS (`iosqa-shots/iOS-01…iOS-04_*.jpg`), không đưa vào repo. Chi tiết: `qa/runs/2026-12-02-ios-r1.md`.
 
 ## Quan sát (chưa phải lỗi — Phương / Bước 5 xem)
