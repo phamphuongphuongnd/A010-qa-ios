@@ -93,4 +93,4 @@ export { TAB_ICONS, tabA11yLabel, TabIcon, tabLabelMaxScale, useTabBarOptions } 
 export { AppIcon, LogoMark } from './Logo';
 export { TOUCH_MIN } from './touch';
 export { clearCrash, CrashScreen, installCrashHandler, isCrashed, reportCrash, useCrashed } from './Crash';
-export { amountRowStacked, atLeastScale, billingStacked, formCellBasis, jobActionsStacked, segmentedStacked } from './textLayout';
+export { amountRowStacked, atLeastScale, billingStacked, formCellBasis, jobActionsStacked, segmentedLayout, segmentedStacked } from './textLayout';

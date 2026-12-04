@@ -13,7 +13,7 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import { ThemeProvider } from '@/theme';
 
-import { amountRowStacked, ButtonBar, ConfirmDialog, InvoiceRow, LiveTotal, NavBar, Segmented, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
+import { amountRowStacked, ButtonBar, ConfirmDialog, InvoiceRow, LiveTotal, NavBar, Segmented, segmentedLayout, segmentedStacked, SnackbarCard, SummaryStrip, tabA11yLabel, tabLabelMaxScale, useTabBarOptions } from '..';
 import { NAV_TITLE_MAX_SCALE } from '../Layout';
 import { SHEET_HEADER_MAX_SCALE, SheetHeader, SNACK_MAX_SCALE } from '../Overlays';
 
@@ -103,6 +103,15 @@ describe('segmented, live total, snackbar (B9, B10)', () => {
     expect(segmentedStacked(430, 1.3, 2)).toBe(false);
     expect(segmentedStacked(411, 1.9999, 2)).toBe(true); // Android reports 2.0 as 1.9999
     expect(segmentedStacked(390, 1.3, 4)).toBe(true); // 4 options at 130 %: 67 dp each
+  });
+
+  it('B-09: a too-narrow row slides sideways; only 200 % text stacks', () => {
+    expect(segmentedLayout(320, 1, 4)).toBe('scroll'); // Invoices / Reports on a 320 dp phone
+    expect(segmentedLayout(390, 1.3, 4)).toBe('scroll');
+    expect(segmentedLayout(390, 1, 4)).toBe('row');
+    expect(segmentedLayout(320, 1, 3)).toBe('row'); // Jobs filter: 3 options still fit
+    expect(segmentedLayout(320, 2, 4)).toBe('stack');
+    expect(segmentedLayout(430, 2.35, 2)).toBe('stack');
   });
 
   it.each([
