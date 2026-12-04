@@ -1,9 +1,13 @@
 /**
  * S-11 / S-12 / S-14 / S-15 render on the §8 sample (clock Wed Dec 2, 2026 10:00 AM) with the mockup's numbers.
  */
+import 'react-native-gesture-handler/jestSetup';
 import { agencyId, invoicesOf, sampleDeps } from '@/features/testing/sampleDb';
 import { getRateProfile, setRateProfile } from '@/db/repos/agencies';
 import { press, renderScreen, texts } from '@/features/testing/render';
+import { getInvoice } from '@/db/repos/invoices';
+import { reopenInvoice } from '@/services/invoicing';
+import { jobsOnInvoice } from '@/db/repos/jobs';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
 
@@ -186,6 +190,44 @@ it('S-15 Portal period (Bridge Nov 16–30)', async () => {
   ]) {
     expect(all).toContain(s);
   }
+});
+
+it('S-15 shows "N of M jobs entered in the portal", per-line state, and Mark all as entered', async () => {
+  const period = invoicesOf(mockDb.current!, 'Bridge')[1];
+  mockParams.current = { id: String(period.id) };
+  const root = await renderScreen(<ReconScreen />);
+  let all = texts(root.container).join('|');
+  expect(all).toContain('0 of 4 jobs entered in the portal');
+  expect(all).toContain('Mark all as entered');
+  expect(all).toContain('Not entered yet');
+  expect(all).not.toContain('Entered in portal ·');
+
+  await press(root, 'Mark all as entered');
+  expect(jobsOnInvoice(mockDb.current!, period.id).map((j) => j.portalEnteredOn)).toEqual(['2026-12-02', '2026-12-02', '2026-12-02', '2026-12-02']);
+  // The period stays Submitted: bookkeeping never reopens or edits it.
+  expect(getInvoice(mockDb.current!, period.id)!.status).toBe('submitted');
+
+  // Re-render with the entered jobs (the live listener is mocked out here).
+  const again = await renderScreen(<ReconScreen />);
+  all = texts(again.container).join('|');
+  expect(all).toContain('4 of 4 jobs entered in the portal');
+  expect(all).not.toContain('Mark all as entered');
+  expect(all).toContain('Entered in portal · Dec 2');
+  expect(all).not.toContain('Not entered yet');
+});
+
+it('S-15 Mark as submitted warns about jobs not entered yet, without blocking', async () => {
+  const deps = sampleDeps();
+  mockDb.current = deps.db;
+  const open = invoicesOf(deps.db, 'Bridge')[1];
+  reopenInvoice(deps, open.id); // back to an open period
+  mockParams.current = { id: String(open.id) };
+  const root = await renderScreen(<ReconScreen />);
+  const n = jobsOnInvoice(mockDb.current!, open.id).length;
+  await press(root, 'Mark as submitted');
+  const all = texts(root.container).join('|');
+  expect(all).toContain(n === 1 ? '1 job is not marked as entered yet.' : `${n} jobs are not marked as entered yet.`);
+  expect(all).toContain('Submitted on');
 });
 
 it('S-12 with a portal id redirects to S-15', async () => {

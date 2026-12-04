@@ -6,10 +6,13 @@ import {
   addDays,
   dateOf,
   estimateJob,
+  formatClock,
   formatDayDate,
   formatShortDate,
   formatTimeRange,
+  minuteOfDay,
   payW2,
+  spanMinutes,
   type LocalDate,
   type LocalDateTime,
   type RateProfile,
@@ -172,4 +175,32 @@ export function toggleOverride(
   if (next[kind]) delete next[kind];
   else next[kind] = auto ? 'off' : 'on';
   return next;
+}
+
+/** S-06 "ran long" card (realism E2): how far a completed agency job went past its booked time, and when the agency was told. */
+export interface OverrunInfo {
+  /** Actual minus booked minutes (≤ 0 when only the "told" stamp is left to show). */
+  minutes: number;
+  toldAt: LocalDateTime | null;
+}
+
+/**
+ * The card shows for a completed agency (non-W-2) job whose Actual time is longer than the Booked time and the agency was
+ * not told yet, and — to offer Undo — for one already marked as told. Anything else → null.
+ */
+export function overrunInfo(job: Pick<Job, 'w2Id' | 'status' | 'bookedStart' | 'bookedEnd' | 'actualStart' | 'actualEnd' | 'overrunToldAt'>): OverrunInfo | null {
+  if (job.w2Id !== null || job.status !== 'completed' || !job.actualStart || !job.actualEnd) return null;
+  const minutes = spanMinutes(job.actualStart, job.actualEnd) - spanMinutes(job.bookedStart, job.bookedEnd);
+  if (job.overrunToldAt) return { minutes, toldAt: job.overrunToldAt };
+  return minutes > 0 ? { minutes, toldAt: null } : null;
+}
+
+/** S-06 "Entered in the agency portal" row: a closed, billable job of an agency that uses its own portal. */
+export function portalRowVisible(job: Pick<Job, 'w2Id' | 'status' | 'billing'>, agencyIsPortal: boolean): boolean {
+  return agencyIsPortal && job.w2Id === null && job.status !== 'upcoming' && job.billing?.billable === true;
+}
+
+/** "Dec 2 · 3:40 PM" — the moment the agency was told. */
+export function toldAtText(at: LocalDateTime): string {
+  return `${formatShortDate(dateOf(at))} · ${formatClock(minuteOfDay(at))}`;
 }

@@ -140,6 +140,10 @@
 - Đã Sent / Submitted → mọi Job trong đó khoá sửa. "Reopen" (S-12) → trở về Draft, cùng số + Revision kế, giữ Payment.
 - **Short-pay gợi ý dòng:** khi còn thiếu > 0, liệt kê dòng có số tiền **bằng đúng** phần thiếu (nhãn "Matches the shortfall"), sau đó
   các dòng Late cancellation / No-show / Minimum (nhãn "Often disputed").
+- **Agency portal: trạng thái theo từng Job.** Agency có cổng riêng nhận từng Job, còn app gom theo kỳ, nên mỗi Job đã đóng có thêm
+  hai dấu sổ sách (không phải trạng thái hoá đơn, không đổi tiền, không bị khoá khi kỳ đã Submitted): `portalEnteredOn` — ngày người dùng
+  đã nhập Job đó vào cổng (S-06 công tắc, S-15 "Mark all as entered"), và `overrunToldAt` — lúc đã báo agency Job kéo dài hơn giờ đặt
+  (S-06 "Mark as told"). Kỳ vẫn Submitted theo ngày người dùng bấm "Mark as submitted"; số "N of M jobs entered in the portal" chỉ để đối chiếu.
 
 ### 3.10 Set-aside
 - Hai % người dùng tự đặt: "Taxes" và "Retirement" (để trống = không hiện). Áp lên **Payment** từ Agency (1099) trong kỳ chọn.
@@ -243,6 +247,12 @@
   - **Total**.
   - Kèm "Rules as of Nov 17, 2026" (Rule snapshot) + liên kết "View rules".
 - Hàng "On invoice": "LKS-101 · Sent Nov 30" → S-12 (hoặc "Lakeside draft · Nov 16–29").
+- **Portal agency — "Entered in the agency portal"** (Job đã đóng, tính tiền được, của agency có cổng riêng): hàng công tắc, phụ đề
+  "Entered on Dec 2" / "Not entered yet". Bật = lưu ngày hôm nay (`jobs.portalEnteredOn`), tắt = xoá. Chỉ là sổ sách: **không bị khoá**
+  (dùng được cả khi Job nằm trong kỳ đã Submitted), không đổi tiền / dòng hoá đơn.
+- **Thẻ "ran long"** (Job agency, không phải W-2, đã Completed, Actual dài hơn Booked, chưa báo): "This job ran 35 min over the booked
+  time. Some agencies only pay the extra time if you tell them the same day." + nút "Mark as told" (lưu `jobs.overrunToldAt` = giờ hiện tại).
+  Sau khi bấm: "Told the agency on Dec 2 · 3:40 PM" + "Undo". Cũng dùng được trên Job của hoá đơn đã gửi; không có thông báo đẩy.
 - Nút: "Edit" · "Complete" / "Cancelled" / "No-show" (khi Upcoming) · "Change outcome" (khi đã đóng, chưa gửi).
 - Khoá: "On sent invoice LKS-101. Reopen the invoice to edit this job." [Open invoice].
 - W-2 Job: chỉ "Worked 4 h × $32.00 = $128.00 (estimated, before taxes)".
@@ -364,6 +374,11 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 - Lines như S-12 (không PDF). Nút: "Copy summary" (chép văn bản các dòng: ngày, Job #, giờ, số tiền — để dán vào cổng) · "Mark as
   submitted" (ngày + "Agency portal reference" tuỳ chọn) · "Record payment" · "Reopen" · "Close as short-paid".
 - Giải thích trên cùng: "Bridge Access Network uses its own portal. Submit these jobs there, then compare what they pay."
+- **Trạng thái từng Job trong cổng:** dưới thẻ header là thẻ "2 of 4 jobs entered in the portal" (icon check khi đủ, đồng hồ khi chưa) + nút
+  "Mark all as entered" (không hỏi lại; snackbar "Marked 2 jobs as entered." có [Undo] chỉ gỡ đúng các Job vừa đánh dấu). Mỗi dòng dịch vụ của
+  một Job hiện "Entered in portal · Dec 2" (icon check) hoặc "Not entered yet" (icon đồng hồ) — không chỉ dựa vào màu. "Mark as submitted"
+  khi còn Job chưa đánh dấu: cảnh báo nhẹ "2 jobs are not marked as entered yet." trong sheet, **không chặn**. Hàng "Ready to submit"
+  của Today thêm "· 2 not entered".
 
 ### S-16 Reports (tab 4)
 - Bộ chọn kỳ: "This month" · "Last month" · "This year" · "Custom". Công tắc "By job date" / "By payment date" (mặc định job date).

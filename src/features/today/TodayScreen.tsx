@@ -75,7 +75,9 @@ function InvoiceRowToday({ inv, stacked, onOpen }: { inv: TodayInvoice; stacked:
   const overdue = inv.status === 'overdue';
   const note = overdue
     ? t('jobs:s02.overdueNote', { ref: inv.number ?? shortPeriod(inv.periodStart, inv.periodEnd), count: inv.daysOverdue })
-    : shortPeriod(inv.periodStart, inv.periodEnd);
+    : inv.notEntered > 0
+      ? `${shortPeriod(inv.periodStart, inv.periodEnd)} · ${t('jobs:s02.notEntered', { count: inv.notEntered })}`
+      : shortPeriod(inv.periodStart, inv.periodEnd);
   return (
     <Pressable
       onPress={onOpen}
