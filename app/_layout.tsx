@@ -30,6 +30,7 @@ import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifications';
 import { RouterBridge } from '@/services/router';
 import { afterFirstScreen, FALLBACK_MS, firstScreenSettled } from '@/services/startupGate';
+import { noteTouch } from '@/services/tabPreload';
 import { ThemeProvider, useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
 import { perfMark } from '@/perf/marks';
@@ -92,7 +93,10 @@ export default function RootLayout() {
   }, [attempt]);
 
   useEffect(() => {
-    if (fontsReady && dbState !== 'opening') SplashScreen.hideAsync();
+    if (fontsReady && dbState !== 'opening') {
+      perfMark('splashHide');
+      SplashScreen.hideAsync();
+    }
   }, [fontsReady, dbState]);
 
   // S1: federal holidays, weekly backup task registration, automatic backup when due — only once migrated.
@@ -114,7 +118,7 @@ export default function RootLayout() {
   perfMark('rootRender');
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onTouchStartCapture={noteTouch}>
       <SafeAreaProvider>
         {crashed ? (
           <ThemeProvider>
