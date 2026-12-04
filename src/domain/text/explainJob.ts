@@ -35,7 +35,9 @@ function sizeSteps(basis: BillingBasis, profile: RateProfile, job: JobInput): Ex
   const rows: ExplainRow[] = [];
   const o = job.outcome;
   if (o.kind === 'completed') {
-    rows.push({ kind: 'step', text: `Worked ${formatDuration(basis.workedMinutes)} (${formatTimeRange(o.actualStart, o.actualEnd)})` });
+    const brk = job.unpaidBreakMinutes ?? 0;
+    rows.push({ kind: 'step', text: `Worked ${formatDuration(basis.workedMinutes + brk)} (${formatTimeRange(o.actualStart, o.actualEnd)})` });
+    if (brk > 0) rows.push({ kind: 'step', text: `Unpaid break −${formatDuration(brk)} = ${formatDuration(basis.workedMinutes)}` });
     if (basis.rounded) {
       rows.push({ kind: 'step', text: `Rounded up to ${formatDuration(basis.roundedMinutes)} (${profile.roundingMinutes}-min increment)` });
     }
@@ -52,6 +54,7 @@ function sizeSteps(basis: BillingBasis, profile: RateProfile, job: JobInput): Ex
 }
 
 function rateLabel(job: JobInput, profile: RateProfile): string {
+  if (job.rateOverrideCents != null && job.rateOverrideCents > 0) return `Rate agreed for this job ${formatRate(job.rateOverrideCents)}/h`;
   const team = job.team && profile.teamRateCents !== null;
   return `${team ? 'Team' : ASSIGNMENT_TYPE_LABEL[job.type]} rate ${formatRate(jobRateCents(job, profile))}/h`;
 }
@@ -112,19 +115,25 @@ export function explainJob(job: JobInput, profile: RateProfile, billing: JobBill
     rows.push({ kind: 'step', text: `No-show: billed at ${formatPercent(basis.percent)} of booked hours` });
   }
 
-  rows.push(...sizeSteps(basis, profile, job));
-  if (basis.percent !== 100) {
-    rows.push({
-      kind: 'step',
-      text: `${formatPercent(basis.percent)} of ${formatHours(basis.spanMinutes)} = ${formatHours(billing.billableMinutes)}`,
-    });
-  }
-
-  rows.push({ kind: 'step', text: rateLabel(job, profile) });
-  for (const s of billing.surcharges) rows.push({ kind: 'step', text: surchargeRow(s.kind, s.source, profile) });
-
+  const flat = job.flatFeeCents != null && job.flatFeeCents > 0;
   const service = billing.lines.filter((l) => l.group === 'service');
-  for (const l of service) rows.push({ kind: 'line', text: serviceLineText(l, service.length > 1), amountCents: l.amountCents });
+  if (flat) {
+    rows.push({ kind: 'step', text: `Flat fee agreed with the agency ${formatUsd(job.flatFeeCents ?? 0)}` });
+    if (basis.percent !== 100) rows.push({ kind: 'step', text: `${formatPercent(basis.percent)} of the flat fee` });
+    for (const l of service) rows.push({ kind: 'line', text: `Flat fee = ${formatUsd(l.amountCents)}`, amountCents: l.amountCents });
+  } else {
+    rows.push(...sizeSteps(basis, profile, job));
+    if (basis.percent !== 100) {
+      rows.push({
+        kind: 'step',
+        text: `${formatPercent(basis.percent)} of ${formatHours(basis.spanMinutes)} = ${formatHours(billing.billableMinutes)}`,
+      });
+    }
+
+    rows.push({ kind: 'step', text: rateLabel(job, profile) });
+    for (const s of billing.surcharges) rows.push({ kind: 'step', text: surchargeRow(s.kind, s.source, profile) });
+    for (const l of service) rows.push({ kind: 'line', text: serviceLineText(l, service.length > 1), amountCents: l.amountCents });
+  }
 
   if (travelApplies(job, profile, basis)) {
     const mi = mileageRow(job, profile, billing.lines.find((l) => l.tags.includes('mileage')));
@@ -153,6 +162,10 @@ function chargeSentence(job: JobInput, profile: RateProfile, billing: JobBilling
   if (!billing.billable) return null;
   const o = job.outcome;
   const parts: string[] = [];
+  if (job.flatFeeCents != null && job.flatFeeCents > 0) {
+    parts.push(`flat fee agreed with ${agency}`);
+    return `${formatShortDate(dateOf(job.bookedStart))} — ${parts.join('; ')}.`;
+  }
   if (o.kind === 'completed') {
     const worked = `worked ${formatDuration(basis.workedMinutes)}`;
     if (basis.bookedApplied) parts.push(`${worked}; ${agency} bills the booked ${formatHours(basis.spanMinutes)}`);
@@ -206,7 +219,9 @@ export function outcomePreview(job: JobInput, profile: RateProfile, billing: Job
     const notice = `Notice: ${formatDuration(Math.max(0, basis.notice.minutes))} · ${band} → ${formatPercent(basis.percent)} of booked hours`;
     if (!billing.billable) return [notice, `Not billable (${band} notice)`];
     const calc =
-      service.length === 1
+      service.length === 1 && service[0].tags.includes('flat_rate')
+        ? `flat fee ${formatUsd(serviceTotal)}`
+        : service.length === 1
         ? `${formatHours(service[0].minutes ?? 0)} × ${formatRate(service[0].rateCents ?? 0)} = ${formatUsd(serviceTotal)}`
         : `${formatHours(billing.billableMinutes)} = ${formatUsd(serviceTotal)}`;
     return [notice, `Billable: ${calc}`];

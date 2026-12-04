@@ -94,6 +94,8 @@ export function billJob(job: JobInput, profile: RateProfile, ctx: BillingContext
     return { billable: false, billableMinutes: 0, lines: [], totalCents: 0, surcharges };
   }
 
+  if (job.flatFeeCents != null && job.flatFeeCents > 0) return billFlat(job, profile, basis);
+
   const rate = jobRateCents(job, profile);
   const active = states.filter((s) => s.on);
   const afterHours = active.find((s) => s.kind === 'after_hours');
@@ -116,6 +118,7 @@ export function billJob(job: JobInput, profile: RateProfile, ctx: BillingContext
       ...outcomeTag,
       ...(holdsEnd ? sizeTag : []),
       ...(job.team ? (['team'] as LineTag[]) : []),
+      ...(job.rateOverrideCents != null && job.rateOverrideCents > 0 ? (['rate_override'] as LineTag[]) : []),
       ...kinds,
     ];
     return { group: 'service', minutes: p.minutes, rateCents: hourly / SCALE, amountCents: amountForMinutes(p.minutes, hourly), tags };
@@ -140,6 +143,34 @@ export function billJob(job: JobInput, profile: RateProfile, ctx: BillingContext
     lines,
     totalCents: lines.reduce((s, l) => s + l.amountCents, 0),
     surcharges,
+  };
+}
+
+/**
+ * A job with a negotiated flat fee (a performance, a conference): one service line = the fee (× the cancellation / no-show
+ * percent, half-up to the cent). No hours, rounding, Minimum or Surcharges; travel and reimbursable expenses are billed as usual.
+ */
+function billFlat(job: JobInput, profile: RateProfile, basis: BillingBasis): JobBilling {
+  const fee = divHalfUp((job.flatFeeCents ?? 0) * Math.round(basis.percent * 100), 10000);
+  const outcomeTag: LineTag[] =
+    job.outcome.kind === 'cancelled' ? ['late_cancel'] : job.outcome.kind === 'no_show' ? ['no_show'] : [];
+  const lines: BilledLine[] = [{ group: 'service', amountCents: fee, tags: [...outcomeTag, 'flat_rate'] }];
+  if (travelApplies(job, profile, basis)) {
+    const mi = mileageLine(job, profile);
+    if (mi) lines.push(mi);
+    const tt = travelTimeLine(job, profile);
+    if (tt) lines.push(tt);
+  }
+  for (const e of job.expenses) {
+    if (!e.reimbursable || e.amountCents <= 0) continue;
+    lines.push({ group: 'expense', expenseKind: e.kind, amountCents: e.amountCents, tags: [] });
+  }
+  return {
+    billable: true,
+    billableMinutes: basis.workedMinutes,
+    lines,
+    totalCents: lines.reduce((s, l) => s + l.amountCents, 0),
+    surcharges: [],
   };
 }
 

@@ -91,6 +91,12 @@ export const rateProfileSchema = z.object({
   billing: z.object({
     cycle: billingCycle,
     netDays: z.number().int().min(0).max(365),
+    paySchedule: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('net') }),
+      z.object({ kind: z.literal('twice_monthly') }),
+      z.object({ kind: z.literal('weekly'), weekday: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]) }),
+    ]),
+    submitWithinDays: z.number().int().min(1).max(365).nullable(),
     prefix: z.string().max(12),
     nextNumber: z.number().int().min(1),
     defaultNote: z.string().max(500),

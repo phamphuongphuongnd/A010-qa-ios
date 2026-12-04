@@ -330,6 +330,8 @@ function serviceRemark(l: InvoiceLine, ctx: JobCtx, date: LocalDate, holidayName
     if (l.tags.includes('late_cancel')) {
       parts.unshift(t('invoices:pdf.lateCancel', { notice: formatDuration(ctx.noticeMinutes ?? 0), percent: ctx.percent }));
     }
+    if (l.tags.includes('flat_rate')) parts.push(parts.length ? t('invoices:pdf.flatFeeShort') : t('invoices:pdf.flatFee'));
+    if (l.tags.includes('rate_override')) parts.push(t('invoices:pdf.rateOverride'));
     if (l.tags.includes('booked_time')) parts.push(parts.length ? t('invoices:pdf.bookedTimeShort') : t('invoices:pdf.bookedTime'));
     if (l.tags.includes('minimum')) {
       parts.push(
@@ -355,6 +357,8 @@ function lineTags(l: InvoiceLine, ctx: JobCtx | undefined, date: LocalDate, holi
   }
   if (has('minimum')) out.push({ label: t('invoices:lines.minimum') });
   if (has('booked_time')) out.push({ label: t('invoices:lines.bookedTime') });
+  if (has('flat_rate')) out.push({ label: t('invoices:lines.flatFee') });
+  if (has('rate_override')) out.push({ label: t('invoices:lines.rateOverride') });
   if (has('earlier_period')) out.push({ label: t('invoices:lines.earlierPeriod') });
   return out;
 }
@@ -382,11 +386,12 @@ export function buildLineViews(db: AppDb, invoiceId: number, jobs: readonly Job[
     if (l.group === 'service') {
       const type = job ? ASSIGNMENT_TYPE_LABEL[job.type] : '';
       kind = job?.team ? `${type} · ${t('invoices:lines.team')}` : type;
-      detail = `${hash}${formatHours(minutes)} × ${formatRate(l.rateCents ?? 0)}`;
+      const flat = l.tags.includes('flat_rate');
+      detail = flat ? `${hash}${t('invoices:lines.flatFee')}` : `${hash}${formatHours(minutes)} × ${formatRate(l.rateCents ?? 0)}`;
       pdfType = kind;
       pdfTime = job ? serviceTime(job) : '';
-      pdfQty = hoursDecimal(minutes);
-      pdfRate = formatRate(l.rateCents ?? 0);
+      pdfQty = flat ? t('invoices:pdf.flatQty') : hoursDecimal(minutes);
+      pdfRate = flat ? '' : formatRate(l.rateCents ?? 0);
       pdfRemark = ctx ? serviceRemark(l, ctx, date, holidayNames) : l.note;
     } else if (l.group === 'travel') {
       const rules = ctx?.rules;

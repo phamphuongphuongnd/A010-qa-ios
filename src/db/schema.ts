@@ -99,6 +99,16 @@ export const jobs = sqliteTable(
     milesTenths: integer('miles_tenths').notNull().default(0),
     travelMin: integer('travel_min').notNull().default(0),
     surchargeOverrides: json<Partial<Record<SurchargeKind, 'on' | 'off'>>>('surcharge_overrides').notNull().default({}),
+    /** Negotiated hourly for this job only (replaces the type / team / base rate); null = the agency's rates. */
+    rateOverrideCents: integer('rate_override_cents'),
+    /** Negotiated flat fee for the service (performance jobs); null = bill by the hour. */
+    flatFeeCents: integer('flat_fee_cents'),
+    /** Unpaid break taken off the Actual time before rounding. */
+    unpaidBreakMin: integer('unpaid_break_min').notNull().default(0),
+    /** When the user marked "told the agency the job ran long" (ISO local date-time); null = not told. */
+    overrunToldAt: text('overrun_told_at').$type<LocalDateTime>(),
+    /** Agency-portal agencies: the date the user entered / closed this job in the agency's own portal. */
+    portalEnteredOn: text('portal_entered_on').$type<LocalDate>(),
     /** Copy of the agency's Rate profile taken when the job was closed (null while upcoming and for W-2 jobs). */
     ruleSnapshot: json<RateProfile>('rule_snapshot'),
     /** Engine result stored on close (null while upcoming and for W-2 jobs) — `lines` of product.md §7. */

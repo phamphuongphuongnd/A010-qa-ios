@@ -67,6 +67,7 @@ export function completedParts(job: JobInput, profile: RateProfile, billing: Job
   if (basis.bookedApplied) reasons.push(t('jobs:live.bookedTime'));
   else if (basis.minimumApplied) reasons.push(minimumPhrase(basis.minimumMinutes));
   else if (basis.rounded) reasons.push(t('jobs:live.increment', { minutes: profile.roundingMinutes }));
+  if (job.flatFeeCents != null && job.flatFeeCents > 0) reasons.push(t('jobs:live.flatFee'));
   for (const s of billing.surcharges) reasons.push(t(`jobs:surcharges.${s.kind}`));
   reasons.push(...extras(job, billing));
   return {

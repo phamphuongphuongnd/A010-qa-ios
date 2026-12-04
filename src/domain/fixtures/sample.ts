@@ -47,6 +47,8 @@ const LAKESIDE: RateProfile = {
   billing: {
     cycle: { kind: 'biweekly', anchorDate: '2026-11-02' },
     netDays: 30,
+    paySchedule: { kind: 'net' },
+    submitWithinDays: null,
     prefix: 'LKS-',
     nextNumber: 101,
     defaultNote: 'Please reference job numbers when paying.',
@@ -77,7 +79,7 @@ const METRO: RateProfile = {
   travelCountsTowardMinimum: false,
   travelTime: { enabled: true, freeMinutes: 60, roundingMinutes: 0, pay: { unit: 'percent_of_rate', percent: 50 } },
   reimburseParkingTollsByDefault: false,
-  billing: { cycle: { kind: 'monthly' }, netDays: 15, prefix: 'MLLS-', nextNumber: 7, defaultNote: '', remindAtPeriodEnd: true },
+  billing: { cycle: { kind: 'monthly' }, netDays: 15, paySchedule: { kind: 'net' }, submitWithinDays: null, prefix: 'MLLS-', nextNumber: 7, defaultNote: '', remindAtPeriodEnd: true },
 };
 
 const BRIDGE: RateProfile = {
@@ -103,7 +105,7 @@ const BRIDGE: RateProfile = {
   travelCountsTowardMinimum: false,
   travelTime: { enabled: false, freeMinutes: 0, roundingMinutes: 0, pay: { unit: 'percent_of_rate', percent: 50 } },
   reimburseParkingTollsByDefault: false,
-  billing: { cycle: { kind: 'semi_monthly' }, netDays: 30, prefix: 'BAN-', nextNumber: 1, defaultNote: '', remindAtPeriodEnd: true },
+  billing: { cycle: { kind: 'semi_monthly' }, netDays: 30, paySchedule: { kind: 'net' }, submitWithinDays: null, prefix: 'BAN-', nextNumber: 1, defaultNote: '', remindAtPeriodEnd: true },
 };
 
 export const SAMPLE_PROFILES: Record<SampleAgencyKey, RateProfile> = { lakeside: LAKESIDE, metro: METRO, bridge: BRIDGE };

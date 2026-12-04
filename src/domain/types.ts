@@ -62,6 +62,13 @@ export type BillingCycle =
   | { kind: 'semi_monthly' }
   | { kind: 'monthly' };
 
+/**
+ * When the agency pays an invoice (sets the Due date): 'net' = issue date + `netDays` (default); 'twice_monthly' = the agency pays on
+ * the 15th and the last day of the month by the date it received the invoice (1st–15th → last day of the month, 16th–end → the 15th
+ * of the next); 'weekly' = on `weekday` (0 = Sunday … 6) of the week after it received the invoice. Used from 2026-12-04.
+ */
+export type PaySchedule = { kind: 'net' } | { kind: 'twice_monthly' } | { kind: 'weekly'; weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 };
+
 /** An Agency's full pay rules (CONTEXT.md "Rate profile"). Stored as versioned JSON; copied into a Job as its Rule snapshot. */
 export type RateProfile = {
   version: 1;
@@ -109,6 +116,10 @@ export type RateProfile = {
   billing: {
     cycle: BillingCycle;
     netDays: number;
+    /** How the Due date is worked out; 'net' uses `netDays`. */
+    paySchedule: PaySchedule;
+    /** The agency's deadline to submit a job after it ends, in days (jobs not sent by then are paid late or never); null = none. */
+    submitWithinDays: number | null;
     /** Invoice number prefix, e.g. "LKS-"; unused for a portal agency. */
     prefix: string;
     /** Number the next finalized invoice gets. */
@@ -142,6 +153,12 @@ export type JobInput = {
   /** Per-job override of an automatic surcharge (§3.4 chips). Missing = Auto. */
   surchargeOverrides: Partial<Record<SurchargeKind, 'on' | 'off'>>;
   expenses: ExpenseInput[];
+  /** Negotiated hourly for this job only: replaces the type / team / base rate (Surcharges still add to it). Missing / null = the agency's rates. */
+  rateOverrideCents?: Cents | null;
+  /** Negotiated flat fee for the service (performance jobs): replaces hours × rate and Surcharges; a cancellation / no-show pays its percent of it. */
+  flatFeeCents?: Cents | null;
+  /** Unpaid break taken off the Actual time before rounding (completed jobs). Missing = 0. */
+  unpaidBreakMinutes?: Minutes;
 };
 
 export type LineGroup = 'service' | 'travel' | 'expense';
@@ -149,6 +166,8 @@ export type LineGroup = 'service' | 'travel' | 'expense';
 export type LineTag =
   | 'minimum'
   | 'booked_time'
+  | 'flat_rate'
+  | 'rate_override'
   | 'rounded'
   | 'team'
   | 'after_hours'

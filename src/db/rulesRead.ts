@@ -12,7 +12,9 @@ export function upgradeRules(raw: unknown): unknown {
   const v = raw as Record<string, unknown>;
   // Fields added after the first stored profiles (2026-12-04): a profile or Rule snapshot without them keeps today's behaviour.
   const travel = v.travelTime as Record<string, unknown> | undefined;
+  const billing = v.billing as Record<string, unknown> | undefined;
   const missing =
+    (billing && (billing.paySchedule === undefined || billing.submitWithinDays === undefined)) ||
     v.vriMinimumMinutes === undefined ||
     v.earlyFinish === undefined ||
     v.cancellationClock === undefined ||
@@ -26,6 +28,7 @@ export function upgradeRules(raw: unknown): unknown {
     cancellationClock: v.cancellationClock ?? 'calendar',
     travelCountsTowardMinimum: v.travelCountsTowardMinimum ?? false,
     ...(travel ? { travelTime: { ...travel, roundingMinutes: travel.roundingMinutes ?? 0 } } : {}),
+    ...(billing ? { billing: { ...billing, paySchedule: billing.paySchedule ?? { kind: 'net' }, submitWithinDays: billing.submitWithinDays ?? null } } : {}),
   };
 }
 

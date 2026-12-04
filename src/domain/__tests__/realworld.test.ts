@@ -127,3 +127,48 @@ describe('travel counts toward the Minimum / travel rounding', () => {
     expect(billJob(j, p, ctx).lines.find((l) => l.tags.includes('travel_time'))?.minutes).toBe(30);
   });
 });
+
+describe('negotiated terms of one job: rate override, flat fee, unpaid break', () => {
+  const base = () => done('2026-11-18', '09:00', '12:00', ['09:00', '12:00']); // 3 h medical, $60/h → $180
+
+  it('rate override replaces the type rate for this job only: 3 h × $80 = $240', () => {
+    const b = billJob({ ...base(), rateOverrideCents: 8000 }, LAKE, ctx);
+    expect(b.totalCents).toBe(24000);
+    expect(b.lines[0].tags).toContain('rate_override');
+  });
+  it('rate override still takes the weekend surcharge on top: Sat 2 h × ($80 + $10) = $180', () => {
+    const sat = { ...done('2026-11-21', '10:00', '12:00', ['10:00', '12:00']), rateOverrideCents: 8000 };
+    expect(billJob(sat, LAKE, ctx).totalCents).toBe(18000);
+  });
+  it('flat fee replaces hours, minimum and surcharges; travel and expenses are still billed', () => {
+    const job = {
+      ...done('2026-11-21', '10:00', '11:00', ['10:00', '11:00'], { milesTenths: 300 }),
+      flatFeeCents: 25000,
+      expenses: [{ kind: 'parking' as const, amountCents: 1200, reimbursable: true }],
+    };
+    const b = billJob(job, LAKE, ctx);
+    expect(b.lines[0]).toMatchObject({ group: 'service', amountCents: 25000, tags: ['flat_rate'] });
+    expect(b.surcharges).toEqual([]);
+    expect(b.totalCents).toBe(25000 + 700 + 1200); // 30 mi round trip − 20 free = 10 mi × $0.70
+  });
+  it('a cancelled job pays its percent of the flat fee; a 0% cancellation is not billable', () => {
+    const cancel = (at: string) => ({
+      ...sampleJobInput({ date: '2026-11-25', from: '09:00', to: '11:00', type: 'medical', outcome: { cancelledAt: at } }),
+      flatFeeCents: 25000,
+    });
+    expect(billJob(cancel('2026-11-24T15:00'), LAKE, ctx).totalCents).toBe(25000); // 18 h → 100%
+    expect(billJob(cancel('2026-11-20T09:00'), LAKE, ctx).billable).toBe(false);
+    const half = billJob(cancel('2026-11-24T00:00'), LAKE, ctx); // 33 h → 50%
+    expect(half.totalCents).toBe(12500);
+  });
+  it('unpaid break comes off the worked time before rounding: 3 h − 30 min = 2.5 h → $150', () => {
+    const b = billJob({ ...base(), unpaidBreakMinutes: 30 }, LAKE, ctx);
+    expect(b.billableMinutes).toBe(150);
+    expect(b.totalCents).toBe(15000);
+    const e = explainJob({ ...base(), unpaidBreakMinutes: 30 }, LAKE, b, { agencyName: 'Lakeside' });
+    expect(e.rows.some((r) => r.text.startsWith('Unpaid break −30 min = 2 h 30 min'))).toBe(true);
+  });
+  it('a break longer than the job leaves 0 worked minutes → the Minimum', () => {
+    expect(billJob({ ...base(), unpaidBreakMinutes: 400 }, LAKE, ctx).billableMinutes).toBe(120);
+  });
+});

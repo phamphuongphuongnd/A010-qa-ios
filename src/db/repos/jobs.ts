@@ -38,6 +38,9 @@ export type JobListItem = Pick<
   | 'milesTenths'
   | 'travelMin'
   | 'surchargeOverrides'
+  | 'rateOverrideCents'
+  | 'flatFeeCents'
+  | 'unpaidBreakMin'
   | 'totalCents'
   | 'invoiceId'
 >;
@@ -60,7 +63,8 @@ const mapExpense = mapperOf(expenses);
 /** Every column except `billing` and `rule_snapshot`. */
 const SUMMARY_COLS =
   'id, agency_id, w2_id, job_no, type, booked_start, booked_end, offered_at, location, note, team, status, actual_start, actual_end, ' +
-  'cancel_notice_at, miles_tenths, travel_min, surcharge_overrides, wage_cents, total_cents, invoice_id, closed_at, created_at, updated_at, is_sample';
+  'cancel_notice_at, miles_tenths, travel_min, surcharge_overrides, rate_override_cents, flat_fee_cents, unpaid_break_min, overrun_told_at, portal_entered_on, ' +
+  'wage_cents, total_cents, invoice_id, closed_at, created_at, updated_at, is_sample';
 
 function where(f: JobFilter): [string, unknown[]] {
   const c: string[] = [];
@@ -87,7 +91,7 @@ export function listJobs(db: AppDb, filter: JobFilter = {}, order: 'asc' | 'desc
 
 const LIST_COLS =
   'id, agency_id, w2_id, job_no, type, booked_start, booked_end, offered_at, team, status, actual_start, actual_end, cancel_notice_at, ' +
-  'miles_tenths, travel_min, surcharge_overrides, total_cents, invoice_id';
+  'miles_tenths, travel_min, surcharge_overrides, rate_override_cents, flat_fee_cents, unpaid_break_min, total_cents, invoice_id';
 
 /** S-07 rows (newest first), same filter as `listJobs`. */
 export function listJobItems(db: AppDb, filter: JobFilter = {}): JobListItem[] {

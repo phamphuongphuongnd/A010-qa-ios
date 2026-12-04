@@ -100,7 +100,7 @@ export function billingBasis(job: JobInput, profile: RateProfile): BillingBasis 
   const o = job.outcome;
   if (o.kind === 'completed') {
     const min = effectiveMinimum(job, profile, 100);
-    const worked = spanMinutes(o.actualStart, o.actualEnd);
+    const worked = Math.max(0, spanMinutes(o.actualStart, o.actualEnd) - (job.unpaidBreakMinutes ?? 0));
     const rounded = roundUpMinutes(worked, profile.roundingMinutes);
     // earlyFinish 'booked': ending before the Booked end still bills the Booked time (ADR 0001 amended 2026-12-04).
     const bookedFloor = profile.earlyFinish === 'booked' ? spanMinutes(job.bookedStart, job.bookedEnd) : 0;

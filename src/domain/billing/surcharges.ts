@@ -58,7 +58,8 @@ export function surchargeStates(job: JobInput, profile: RateProfile, ctx: Billin
 }
 
 /** Hourly before Surcharges (§3.2 steps 1–2): the type rate or base rate, replaced by the Team rate on a Team job. */
-export function jobRateCents(job: Pick<JobInput, 'type' | 'team'>, profile: RateProfile): Cents {
+export function jobRateCents(job: Pick<JobInput, 'type' | 'team' | 'rateOverrideCents'>, profile: RateProfile): Cents {
+  if (job.rateOverrideCents != null && job.rateOverrideCents > 0) return job.rateOverrideCents;
   if (job.team && profile.teamRateCents !== null) return profile.teamRateCents;
   return typeRateCents(job.type, profile);
 }

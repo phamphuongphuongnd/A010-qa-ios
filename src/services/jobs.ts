@@ -32,6 +32,11 @@ export interface JobFields {
   milesTenths?: number;
   travelMin?: number;
   surchargeOverrides?: Partial<Record<SurchargeKind, 'on' | 'off'>>;
+  /** Terms agreed for this job only (S-03 "Special terms"): hourly replacing the agency's rate, or a flat fee for the service. */
+  rateOverrideCents?: number | null;
+  flatFeeCents?: number | null;
+  /** Unpaid break off the Actual time. */
+  unpaidBreakMin?: number;
 }
 
 /** S-04 / S-05 sheet: the outcome plus what the sheet lets the user change on the way. */
@@ -41,6 +46,7 @@ export interface CloseJobInput {
   milesTenths?: number;
   travelMin?: number;
   surchargeOverrides?: Partial<Record<SurchargeKind, 'on' | 'off'>>;
+  unpaidBreakMin?: number;
   /** Replaces the job's expenses when given. */
   expenses?: ExpenseInput[];
   note?: string | null;
@@ -95,6 +101,9 @@ export function toJobInput(job: JobListItem, expenses: Expense[]): JobInput {
     travelMinutes: job.travelMin,
     surchargeOverrides: job.surchargeOverrides ?? {},
     expenses: expenses.map(toExpenseInput),
+    rateOverrideCents: job.rateOverrideCents,
+    flatFeeCents: job.flatFeeCents,
+    unpaidBreakMinutes: job.unpaidBreakMin,
   };
 }
 
@@ -198,6 +207,9 @@ export function createJob(
         milesTenths: input.milesTenths ?? 0,
         travelMin: input.travelMin ?? 0,
         surchargeOverrides: input.surchargeOverrides ?? {},
+        rateOverrideCents: input.rateOverrideCents ?? null,
+        flatFeeCents: input.flatFeeCents ?? null,
+        unpaidBreakMin: input.unpaidBreakMin ?? 0,
         status: 'upcoming',
         isSample: input.isSample ?? false,
       },
@@ -221,6 +233,7 @@ export function closeJob(deps: ServiceDeps, jobId: number, input: CloseJobInput)
       ...(input.milesTenths !== undefined ? { milesTenths: input.milesTenths } : {}),
       ...(input.travelMin !== undefined ? { travelMin: input.travelMin } : {}),
       ...(input.surchargeOverrides !== undefined ? { surchargeOverrides: input.surchargeOverrides } : {}),
+      ...(input.unpaidBreakMin !== undefined ? { unpaidBreakMin: input.unpaidBreakMin } : {}),
       ...(input.note !== undefined ? { note: input.note } : {}),
       closedAt: job.closedAt ?? (d.nowIso ?? (() => new Date().toISOString()))(),
     });
@@ -341,6 +354,9 @@ export function previewJob(
     travelMinutes: fields.travelMin ?? 0,
     surchargeOverrides: fields.surchargeOverrides ?? {},
     expenses: fields.expenses ?? [],
+    rateOverrideCents: fields.rateOverrideCents ?? null,
+    flatFeeCents: fields.flatFeeCents ?? null,
+    unpaidBreakMinutes: fields.unpaidBreakMin ?? 0,
   };
   return deps.engine.billJob(input, profile, { holidays: enabledHolidaySet(deps.db) });
 }

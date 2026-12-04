@@ -36,6 +36,8 @@ export function defaultRateProfile(agencyName: string, today: LocalDate): RatePr
     billing: {
       cycle: { kind: 'biweekly', anchorDate: mondayOf(today) },
       netDays: 30,
+      paySchedule: { kind: 'net' },
+      submitWithinDays: null,
       prefix: defaultPrefix(agencyName),
       nextNumber: 1,
       defaultNote: '',

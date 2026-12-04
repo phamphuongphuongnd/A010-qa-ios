@@ -233,6 +233,7 @@
     "billed": "{{billed}} billed",
     "increment": "{{minutes}}-min increment",
     "bookedTime": "booked time",
+    "flatFee": "flat fee",
     "plusMileage": "+ mileage {{amount}}",
     "plusTravel": "+ travel time {{amount}}",
     "plusExpense": "+ {{kind}} {{amount}}",

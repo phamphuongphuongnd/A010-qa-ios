@@ -42,9 +42,13 @@ export interface JobDraft {
   travelMin: number | null;
   expenses: ExpenseInput[];
   surchargeOverrides: Partial<Record<SurchargeKind, 'on' | 'off'>>;
+  /** "Special terms" (agency jobs): hourly agreed for this job / flat fee for the service / unpaid break in minutes. */
+  rateOverrideCents: number | null;
+  flatFeeCents: number | null;
+  unpaidBreakMin: number | null;
 }
 
-export type FieldKey = 'payer' | 'date' | 'times' | 'actual';
+export type FieldKey = 'payer' | 'date' | 'times' | 'actual' | 'break';
 export type FormErrors = Partial<Record<FieldKey, string>>;
 
 export const LOCATION_MAX = 40;
@@ -103,6 +107,9 @@ export function newDraft(opts: { now: LocalDateTime; mode: FormMode; lastPayer: 
     travelMin: null,
     expenses: [],
     surchargeOverrides: {},
+    rateOverrideCents: null,
+    flatFeeCents: null,
+    unpaidBreakMin: null,
   };
 }
 
@@ -127,6 +134,9 @@ export function draftFromJob(job: Job, expenses: Expense[]): JobDraft {
     travelMin: job.travelMin > 0 ? job.travelMin : null,
     expenses: expenses.map(toExpenseInput),
     surchargeOverrides: job.surchargeOverrides ?? {},
+    rateOverrideCents: job.rateOverrideCents,
+    flatFeeCents: job.flatFeeCents,
+    unpaidBreakMin: job.unpaidBreakMin > 0 ? job.unpaidBreakMin : null,
   };
 }
 
@@ -149,6 +159,7 @@ export function duplicateDraft(job: Job, opts: { now: LocalDateTime }): JobDraft
     travelMin: null,
     expenses: [],
     surchargeOverrides: {},
+    unpaidBreakMin: null,
   };
 }
 
@@ -187,6 +198,9 @@ export function validateDraft(d: JobDraft, opts: { today: LocalDate; showActual:
   if (opts.showActual) {
     const actual = times(d.actualStart, d.actualEnd);
     if (actual) e.actual = actual;
+    else if ((d.unpaidBreakMin ?? 0) > 0 && d.actualStart !== null && d.actualEnd !== null && (d.unpaidBreakMin ?? 0) >= spanOf(d.actualStart, d.actualEnd)) {
+      e.break = 'breakTooLong';
+    }
   }
   return e;
 }
@@ -220,6 +234,7 @@ export function toFields(d: JobDraft, opts: { showTravel: boolean }): JobFields 
     team: w2 ? false : d.team,
     ...(opts.showTravel ? { milesTenths: d.milesTenths ?? 0, travelMin: d.travelMin ?? 0 } : {}),
     surchargeOverrides: w2 ? {} : d.surchargeOverrides,
+    ...(w2 ? {} : { rateOverrideCents: d.rateOverrideCents, flatFeeCents: d.flatFeeCents, unpaidBreakMin: d.unpaidBreakMin ?? 0 }),
   };
 }
 
@@ -228,5 +243,5 @@ export function isDirty(d: JobDraft, initial: JobDraft): boolean {
 }
 
 /** Order of the fields on screen — Save scrolls to the first one with an error. */
-export const FIELD_ORDER: FieldKey[] = ['payer', 'date', 'times', 'actual'];
+export const FIELD_ORDER: FieldKey[] = ['payer', 'date', 'times', 'actual', 'break'];
 export const firstError = (e: FormErrors): FieldKey | null => FIELD_ORDER.find((k) => e[k]) ?? null;
