@@ -18,6 +18,7 @@ import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { parseId, routes } from '@/routes';
 import { clearJobsPortalEntered, closeAsShortPaid, deletePayment, markJobsPortalEntered, markReconSubmitted, reopenInvoice } from '@/services';
+import { deadlineText } from '../deadline';
 import { Button, ButtonRow, Callout, Card, ConfirmDialog, DateField, EmptyState, Icon, NavBar, Screen, Sheet, TextField, Txt, haptics, showSnackbar } from '@/ui';
 
 import { HeaderCard, LinesScreen, PaymentsCard, PossibleCuts } from '../components/InvoiceParts';
@@ -39,7 +40,7 @@ export function reconMeta(m: InvoiceDetailModel, today: string): [string, string
   return [
     [t('invoices:s15.submitted'), t('invoices:s15.notSubmitted')],
     [t('invoices:s15.periodEnds'), formatDayDate(m.periodEnd)],
-    [t('invoices:s12.terms'), t('invoices:common.net', { days: m.netDays })],
+    [t('invoices:s12.terms'), m.termsText],
   ];
 }
 
@@ -107,6 +108,11 @@ export function ReconScreen() {
             <Callout tone="brand" icon="portal">
               {t('invoices:s15.explain', { agency: m.agency.name })}
             </Callout>
+            {m.deadline ? (
+              <Callout tone={m.deadline.warn ? 'warn' : 'neutral'} icon="clock">
+                {deadlineText(m.deadline)}
+              </Callout>
+            ) : null}
             {m.status === 'overdue' && m.dueOn ? (
               <Callout tone="alert">
                 {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}

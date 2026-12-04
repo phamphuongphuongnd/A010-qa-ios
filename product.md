@@ -153,6 +153,11 @@
 - Mỗi Job mẫu §8 có tổng mong đợi; test tính lại đúng tới cent. Thêm biên: qua nửa đêm, Notice đúng 24 h / 48 h, increment 0,
   Only-hours khi Job bắt đầu ngoài khung, weekend + holiday trùng, Short notice khi Offered at trống, tier 0%, round half-up .5.
 
+- **Luật bổ sung sau khảo sát 4/12 (số kiểm nằm trong `src/domain/__tests__/realworld.test.ts`, dùng profile Lakeside §8.1):** đặt 3 h / dịch 2 h → "Pay time worked" $120.00,
+  "Pay booked time" $180.00 · Job Thứ Hai 9:00 báo huỷ Thứ Sáu 15:00 = 66 h lịch (bậc 48 h → không tính tiền) nhưng 18 h theo giờ ngày thường (bậc dưới 24 h → 100% = $120.00) ·
+  VRI 30 phút: tối thiểu 2 h $110.00, tối thiểu VRI 1 h $55.00 · 1 h + 30 phút đi lại ($30/h): tối thiểu 2 h → $135.00; tính đi lại vào tối thiểu → $105.00 · đi lại 40 phút làm tròn ¼ giờ = 45 phút ·
+  giá riêng $80/h × 3 h = $240.00 · giá trọn gói $250.00 (+ dặm + chi phí hoàn) · nghỉ không lương 30 phút trên ca 3 h = 2.5 h = $150.00 · lịch trả 15 / cuối tháng theo ngày nhận (test `dueDate`) · ca lặp (test `series`).
+
 ## 4. Điều hướng
 - **5 tab dưới:** "Today" (S-02) · "Jobs" (S-07) · "Invoices" (S-11) · "Reports" (S-16) · "More" (S-19).
 - Nút nổi "+ Job" ở Today và Jobs → S-03. Today → thẻ Job → S-04 / S-05 / S-06. Invoices → S-12 / S-15. More → S-08, S-10, S-17,
