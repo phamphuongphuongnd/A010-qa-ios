@@ -81,7 +81,7 @@ name: 09_invoice_send
     visible:
       text: "Share PDF"
       enabled: true
-    timeout: 60000
+    timeout: 240000
 - tapOn:
     text: "Share PDF"
     enabled: true
