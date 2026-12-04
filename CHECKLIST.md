@@ -53,7 +53,7 @@
 - [x] Chạy hết case (test tự động + thử máy A13 + máy ảo + iOS CI) → BUGS.md: 92 case, 13 lỗi Android B-01…B-14 + iOS-01…05; ⏭ có lý do: TC-121/125/128 (phủ chỗ khác), TC-176 (Phương bỏ), TC-177 (đẩy giờ không bắn báo thức), iOS Pro Max khôi phục / DateField (script rớt)
 
 ## Bước 5 — Sửa lỗi
-- [ ] Sửa hết BUGS.md (tick trong BUGS.md)
+- [x] Sửa hết BUGS.md (tick trong BUGS.md) — 4/12: B-01…B-14 + iOS-01…05 đã code + jest; B-09 giữ nguyên (Phương); thêm perf5 (nạp sẵn tab, bỏ reanimated)
 - [ ] Chạy lại toàn bộ test + chỉ case lỗi trên máy → gộp `dev` → `main`
 
 ## Bước 6 — Kiểm cuối & lên store

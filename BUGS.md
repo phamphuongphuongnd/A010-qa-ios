@@ -5,6 +5,8 @@
 > Gộp 2026-12-03 từ 3 file kết quả; lỗi trùng giữa các máy đã gộp thành 1 dòng. **Lỗi iOS** (mã `iOS-xx`, simulator CI) do phiên iOS QA thêm ở mục dưới.
 > Đối chiếu mã cũ trong file kết quả: A13 `qa/runs/2026-12-03-step4-a13.md` (B-01…B-06) · máy ảo điện thoại `…step4-emu-phone.md` (B-40…B-45) · tablet `…step4-emu-tablet.md` (B-60…B-65).
 
+> **Thử lại sau sửa (4/12):** B-01 ✅ emulator (cài mới → Onboarding đủ chữ Anh) · B-04 ✅ A13 (chữ 1,3: 3 nút xếp dọc, không gãy) · B-05 ✅ A13 (đổi cỡ chữ 0,8↔1,3 ở tab Invoices: ở lại Invoices) · mở Complete + vuốt đóng sheet ✅ A13 (sau khi bỏ reanimated). Còn chờ thử máy: B-02/03/06/07/08/10–14 (jest xanh; B-14 cần 1 thông báo thật).
+
 ## 🔴 Chặn phát hành
 - [x] **B-01** 🔴 **Cài mới: 2 trang đầu Onboarding (S-01) hiện khoá dịch thô** ("s01.skip", "s01.next", "s01.art.lakeside", "s01.pages.p1.title"…); từ trang 3 chữ đúng. Người dùng mới nào cũng thấy. — case TC-181 — tái hiện: gỡ app → cài release → mở (cả A13 thật vi-VN / Android 14, emulator Android 11 và Android 17, tablet; 4/4 lần; `force-stop` rồi mở lại khi chưa xong onboarding vẫn lỗi; Delete all data → S-01 lại hiện **đúng** nên chỉ lần khởi động nguội đầu). Log: `ReactNativeJS: react-i18next:: useTranslation: You will need to pass in an i18next instance by using initReactI18next…` → i18next chưa khởi tạo lúc màn đầu vẽ. Giả thuyết (chưa kiểm): `import { t } from '@/i18n'` ở dòng đầu `app/_layout.tsx` có thể bị Metro nội tuyến nên `src/i18n/index.ts` chỉ chạy khi có ai gọi `t()`; perf4 đổi thứ tự khởi động (`startupGate`, re-export có tên) sau bản A13 481c27c — so với 481c27c khi sửa. Cài đè (đi thẳng Today) không lộ. — commit: ff1728d (sửa 3/12, chờ thử lại ở Bước 5)
   (file cũ: A13 B-06 · phone B-40 · tablet B-60)
