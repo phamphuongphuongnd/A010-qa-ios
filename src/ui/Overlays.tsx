@@ -376,7 +376,7 @@ export function Sheet({
               }
               footer={room.compact ? undefined : foot}
             >
-              <ScrollView ref={body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
+              <ScrollView ref={body} bounces={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} contentContainerStyle={styles.sheetBody} style={{ flexGrow: 0 }}>
                 {children}
                 {room.compact ? foot : null}
               </ScrollView>
@@ -459,6 +459,7 @@ export function SheetFrame({
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustKeyboardInsets={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           contentContainerStyle={[styles.sheetBody, styles.frameBody, { maxWidth: size.contentMax }]}
         >
           {children}
