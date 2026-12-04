@@ -33,7 +33,14 @@ name: 08_close_sheets
 - tapOn: "Miles.*"
 - inputText: "30"
 - takeScreenshot: ${LANE}_08c_s05_keypad
-- tapOn: "Close job"
+# Close the number pad with a tap on the (non-interactive) live-total text, then on the title; at Accessibility XL
+# the pad otherwise hides Save (run 47085259756, iOS-06).
+- tapOn:
+    text: "No-show: 100% of.*"
+    optional: true
+- tapOn:
+    text: "Close job"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: ${LANE}_08d_s05_filled

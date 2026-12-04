@@ -45,6 +45,16 @@ name: 16_restore
           retryTapIfNoChange: true
       - waitForAnimationToEnd:
           timeout: 3000
+      # Pro Max: two backups in the folder and the first tap only highlighted one; tap the first file icon again.
+      - runFlow:
+          when:
+            notVisible:
+              id: "restore-pw"
+          commands:
+            - tapOn:
+                point: "26%,38%"
+            - waitForAnimationToEnd:
+                timeout: 3000
       - extendedWaitUntil:
           visible:
             id: "restore-pw"

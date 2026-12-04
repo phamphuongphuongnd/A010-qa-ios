@@ -14,11 +14,18 @@ name: 10_payment_cuts
     when:
       true: ${LANE == 'pm-dark-axl'}
     commands:
+      # LKS-100 sits at the very bottom of the first screen (under the tab bar): one explicit swipe lifts it
+      # (run 47085259756: the nudge did nothing and the tap hit the tab bar).
+      - swipe:
+          start: "50%,80%"
+          end: "50%,38%"
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 3000
       - scrollUntilVisible:
           element:
             text: ".*LKS-100.*"
           timeout: 90000
-      - runFlow: common/nudge.yaml
 - runFlow:
     when:
       true: ${LANE != 'pm-dark-axl'}
