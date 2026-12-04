@@ -64,7 +64,7 @@ export function HeaderCard({
     <Card style={{ gap: 10 }}>
       <View style={[styles.headTop, chipBelow && { flexDirection: 'column', alignItems: 'flex-start', gap: 6 }]}>
         <View style={chipBelow ? { alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }}>
-          <AgencyName name={m.agency.name} color={m.agency.color} />
+          <AgencyName name={m.agency.name} color={m.agency.color} numberOfLines={chipBelow ? 3 : 1} />
         </View>
         <StatusChip status={m.status as ChipStatus} />
       </View>
