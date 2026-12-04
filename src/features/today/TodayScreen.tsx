@@ -50,6 +50,7 @@ import {
 } from '@/ui';
 
 import { jobChipStatus, jobWhen, isNow, makeAmountReader, payerOf, shortPeriod } from '../jobs/model';
+import { deadlineText } from '../invoices/deadline';
 import { todayRest, todayTop, type TodayInvoice } from './today';
 
 const FAB_CLEARANCE = 80;
@@ -79,7 +80,7 @@ function InvoiceRowToday({ inv, stacked, onOpen }: { inv: TodayInvoice; stacked:
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={[inv.agencyName, t(`ui:status.${inv.status}`), note, formatUsd(inv.amountCents)].join(', ')}
+      accessibilityLabel={[inv.agencyName, t(`ui:status.${inv.status}`), note, inv.sendBy ? deadlineText(inv.sendBy, 'short') : null, formatUsd(inv.amountCents)].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.inv, stacked && styles.invStacked, pressed && { backgroundColor: colors.surfaceSunken }]}
     >
       <View style={stacked ? { alignSelf: 'stretch', gap: 6 } : { flex: 1, minWidth: 0, gap: 6 }}>
@@ -88,6 +89,9 @@ function InvoiceRowToday({ inv, stacked, onOpen }: { inv: TodayInvoice; stacked:
           <StatusChip status={inv.status} />
           <Txt style={[font(overdue ? 600 : 400, 14, 20), { color: overdue ? colors.statusAlertFg : colors.inkMuted, flexShrink: 1 }]}>{note}</Txt>
         </View>
+        {inv.sendBy ? (
+          <Txt style={[font(inv.sendBy.warn ? 600 : 400, 14, 20), { color: inv.sendBy.warn ? colors.statusWarnFg : colors.inkMuted }]}>{deadlineText(inv.sendBy, 'short')}</Txt>
+        ) : null}
       </View>
       <View style={{ alignItems: stacked ? 'flex-start' : 'flex-end', gap: 6 }}>
         <Amount value={formatUsd(inv.amountCents)} tone={overdue ? 'alert' : undefined} />
@@ -119,7 +123,7 @@ export function TodayScreen() {
   }, [rest]);
   const model = useLive(() => todayTop(db, now, clock), [now], ['jobs', 'agencies', 'w2_sources', 'settings']);
   // perf3: every invoice is read for "Invoices" — only with the rest, not before the first frame.
-  const below = useLive(() => (rest ? todayRest(db, now) : null), [now, rest], ['agencies', 'invoices', 'payments', 'settings', 'invoice_lines']);
+  const below = useLive(() => (rest ? todayRest(db, now) : null), [now, rest], ['agencies', 'invoices', 'payments', 'settings', 'invoice_lines', 'jobs', 'rate_profiles']);
   const amountOf = useLive(() => makeAmountReader(db), [], ['jobs', 'expenses', 'rate_profiles', 'w2_sources', 'holidays']);
   perfMark('tQueries');
 

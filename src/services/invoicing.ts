@@ -221,7 +221,7 @@ export function finalizeInvoice(deps: ServiceDeps, id: number): string {
   });
 }
 
-/** S-13 "Mark as sent": Issue date (default today) → Due date = Issue + Net X. A Draft is finalized first. Also edits the date of a sent one. */
+/** S-13 "Mark as sent": Issue date (default today) → Due date = Issue + Net X (or the agency's pay schedule). A Draft is finalized first. Also edits the date of a sent one. */
 export function markInvoiceSent(deps: ServiceDeps, id: number, issuedOn: LocalDate = deps.today()): void {
   inTx(deps, (d) => {
     let inv = mustGet(d.db, id);
@@ -232,11 +232,11 @@ export function markInvoiceSent(deps: ServiceDeps, id: number, issuedOn: LocalDa
     }
     if (inv.status !== 'finalized' && inv.status !== 'sent') throw new ServiceError('invoice_not_draft');
     const rules = getRateProfile(d.db, inv.agencyId);
-    updateInvoiceRow(d.db, id, { status: 'sent', issuedOn, dueOn: d.engine.dueDate(issuedOn, rules.billing.netDays) });
+    updateInvoiceRow(d.db, id, { status: 'sent', issuedOn, dueOn: d.engine.dueDate(issuedOn, rules.billing.netDays, rules.billing.paySchedule) });
   });
 }
 
-/** S-15 "Mark as submitted" (Portal): date + optional portal reference; Due date = submitted + Net X. */
+/** S-15 "Mark as submitted" (Portal): date + optional portal reference; Due date = submitted + Net X (or the pay schedule). */
 export function markReconSubmitted(deps: ServiceDeps, id: number, opts: { submittedOn?: LocalDate; portalRef?: string | null } = {}): void {
   inTx(deps, ({ db, engine, today }) => {
     const inv = mustGet(db, id);
@@ -249,7 +249,7 @@ export function markReconSubmitted(deps: ServiceDeps, id: number, opts: { submit
     updateInvoiceRow(db, id, {
       status: 'submitted',
       submittedOn,
-      dueOn: engine.dueDate(submittedOn, rules.billing.netDays),
+      dueOn: engine.dueDate(submittedOn, rules.billing.netDays, rules.billing.paySchedule),
       portalRef: opts.portalRef === undefined ? inv.portalRef : opts.portalRef?.trim() || null,
     });
   });

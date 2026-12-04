@@ -1,7 +1,8 @@
 /**
  * S-11 / S-12 / S-14 / S-15 render on the §8 sample (clock Wed Dec 2, 2026 10:00 AM) with the mockup's numbers.
  */
-import { invoicesOf, sampleDeps } from '@/features/testing/sampleDb';
+import { agencyId, invoicesOf, sampleDeps } from '@/features/testing/sampleDb';
+import { getRateProfile, setRateProfile } from '@/db/repos/agencies';
 import { press, renderScreen, texts } from '@/features/testing/render';
 import { makeTestDb } from '@/db/testing/testDb';
 import type { AppDb } from '@/db/types';
@@ -57,7 +58,7 @@ it('S-11 Invoices: strip, groups, rows', async () => {
   expect(all).toContain('MLLS-6 · Oct 2026');
   expect(all).toContain('16 days overdue');
   expect(all).toContain('Bridge Access Network');
-  expect(all).toContain('Portal');
+  expect(all).toContain('Agency portal');
   await press(root, 'Nov 16–30');
   expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/recon\/\d+$/));
 });
@@ -98,6 +99,24 @@ it('S-12 Draft (Lakeside Nov 16–29): header, lines, explanation, buttons', asy
   }
   await press(root, 'Add a job');
   expect(mockPush).toHaveBeenCalledWith(`/jobs/new?agencyId=${draft.agencyId}&done=1`);
+});
+
+it('S-12 Draft with a pay schedule and a submit deadline: Terms and "Send by" follow the profile', async () => {
+  const db = mockDb.current!;
+  const id = agencyId(db, 'Lakeside');
+  const rules = getRateProfile(db, id);
+  setRateProfile(db, id, { ...rules, billing: { ...rules.billing, paySchedule: { kind: 'twice_monthly' }, submitWithinDays: 16 } });
+  const draft = invoicesOf(db, 'Lakeside')[1];
+  mockParams.current = { id: String(draft.id) };
+  const root = await renderScreen(<InvoiceDetailScreen />);
+  const all = texts(root.container).join('|');
+  expect(all).toContain('15th & last day');
+  expect(all).not.toContain('Net 30');
+  expect(all).toContain('Send by Thu, Dec 3 · 1 day left');
+  setRateProfile(db, id, { ...rules, billing: { ...rules.billing, submitWithinDays: 10 } });
+  const past = await renderScreen(<InvoiceDetailScreen />);
+  expect(texts(past.container).join('|')).toContain('Past the agency’s 10-day window — ask the agency before sending');
+  setRateProfile(db, id, rules);
 });
 
 it('S-12 Partially paid LKS-100: payments, possible cuts, close as short-paid', async () => {

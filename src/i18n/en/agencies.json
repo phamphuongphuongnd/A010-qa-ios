@@ -171,7 +171,17 @@
     "portal": "This agency uses its own portal",
     "portalHelp": "Terpbook won’t make a PDF. It tracks what you submit and what you’re paid.",
     "cycle": "Billing cycle",
+    "pay": "How does this agency pay?",
+    "pay_net": "Net days",
+    "pay_twice_monthly": "Twice a month (15th and last day)",
+    "pay_weekly": "Weekly",
+    "payTwiceHelp": "Invoices received on the 1st–15th are paid on the last day of that month; those received on the 16th–end are paid on the 15th of the next month.",
+    "payWeekday": "Pays on",
+    "payWeeklyHelp": "Paid on this weekday of the week after the agency receives the invoice.",
     "terms": "Payment terms",
+    "deadline": "Agency has a deadline to submit jobs",
+    "deadlineHelp": "Terpbook shows when to send by and warns you near the date",
+    "deadlineDays": "Agency’s deadline to submit (days after the job)",
     "custom": "Custom",
     "customDays": "Days to pay",
     "prefix": "Invoice number prefix",
@@ -215,7 +225,7 @@
     "parkingTolls": "parking & tolls",
     "noTravel": "No travel pay",
     "net": "Net {{days}}",
-    "portal": "Portal",
+    "portal": "Agency portal",
     "nextNumber": "{{number}} next"
   },
   "preview": {
@@ -270,6 +280,7 @@
     "tierCount": "Use 1 to {{max}} tiers",
     "perMile": "Enter a rate above $0",
     "netDays": "Enter 0 to 365 days",
+    "submitWithinDays": "Enter 1 to 365 days",
     "prefix": "Enter a prefix like LKS-",
     "nextNumber": "Enter 1 or more"
   }

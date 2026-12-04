@@ -12,7 +12,7 @@ terms: `CONTEXT.md`; contract with the DB: `types.ts` (shared with 1C — change
 ## API
 - `billJob(job, profile, { holidays })` → `JobBilling` (§3.1–§3.7) · `estimateJob` (Upcoming = completed at booked times) ·
   `payW2(start, end, wageCents)` · `surchargeStates(job, profile, ctx)` (S-03 / S-06 chips) · `spanMinutes` (+1 day / > 16 h).
-- `periodFor(date, cycle)` · `nextPeriod` · `dueDate(issued, netDays)` · `invoiceNumber(prefix, n, revision)` ·
+- `periodFor(date, cycle)` · `nextPeriod` · `dueDate(issued, netDays, paySchedule?)` · `submitDeadline(bookedEnd, days)` · `invoiceNumber(prefix, n, revision)` ·
   `invoiceStatus` / `reconStatus(state, today)` · `outstandingCents` · `daysOverdue` · `suggestCuts(lines, shortfall)`.
 - `setAside(received, percents)` · `receivedInPeriod` · `setAsidePeriod` · `describeSetAside`.
 - `describeProfile(profile, { portal })` (S-09) · `profileSummaryLine` (S-08) · `explainJob(job, profile, billing, { agencyName })`

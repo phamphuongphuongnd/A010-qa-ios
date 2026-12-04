@@ -7,6 +7,8 @@
  */
 import type { BillingCycle, JobBilling, JobInput, LocalDate, RateProfile } from '@/domain/types';
 
+import { dueDate } from '@/domain/periods';
+
 import type { BillingEngine } from '../ports';
 import { centsFor, spanMinutes } from '../time';
 
@@ -50,7 +52,7 @@ export function makeFakeEngine(opts: { totalFor?: (job: JobInput) => number | 'n
   const eng: FakeEngine = {
     calls: 0,
     periodFor: fakePeriodFor,
-    dueDate: (issued, netDays) => fromDay(toDay(issued) + netDays),
+    dueDate: (issued, netDays, schedule) => (schedule && schedule.kind !== 'net' ? dueDate(issued, netDays, schedule) : fromDay(toDay(issued) + netDays)),
     billJob(job: JobInput, p: RateProfile): JobBilling {
       eng.calls++;
       const override = opts.totalFor?.(job);

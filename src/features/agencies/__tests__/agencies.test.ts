@@ -44,7 +44,21 @@ describe('S-09 section summaries (mockup 07, Lakeside)', () => {
     expect(sectionSummary('cancellations', LKS, false)).toBe('48 h+ free · 24–48 h 50% · under 24 h 100%');
     expect(sectionSummary('travel', LKS, false)).toBe('$0.70/mi over 20 mi · parking & tolls');
     expect(sectionSummary('invoicing', LKS, false)).toBe('Every 2 weeks · Net 30 · LKS-101 next');
-    expect(invoicingSummary(SAMPLE_PROFILES.bridge, true)).toBe('Portal · Twice a month · Net 30');
+    expect(invoicingSummary(SAMPLE_PROFILES.bridge, true)).toBe('Agency portal · Twice a month · Net 30');
+  });
+
+  it('pay schedule replaces "Net 30" in the Invoicing summary', () => {
+    const billing = (b: object) => ({ ...LKS, billing: { ...LKS.billing, ...b } });
+    expect(sectionSummary('invoicing', billing({ paySchedule: { kind: 'twice_monthly' } }), false)).toBe('Every 2 weeks · 15th & last day · LKS-101 next');
+    expect(sectionSummary('invoicing', billing({ paySchedule: { kind: 'weekly', weekday: 5 } }), false)).toBe('Every 2 weeks · Weekly, Fri · LKS-101 next');
+  });
+
+  it('submit deadline must be 1–365 days when on', () => {
+    const billing = (d: number | null) => ({ ...LKS, billing: { ...LKS.billing, submitWithinDays: d } });
+    expect(validateSection('invoicing', billing(null), false).submitWithinDays).toBeUndefined();
+    expect(validateSection('invoicing', billing(30), false).submitWithinDays).toBeUndefined();
+    expect(validateSection('invoicing', billing(365), false).submitWithinDays).toBeUndefined();
+    for (const bad of [0, 366, 1.5]) expect(validateSection('invoicing', billing(bad), false).submitWithinDays).toBe('Enter 1 to 365 days');
   });
 
   it('defaults (§5.1) say "None" / "No travel pay"', () => {

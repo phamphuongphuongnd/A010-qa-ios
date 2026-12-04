@@ -85,6 +85,9 @@ export function validateSection(section: AgencySection, p: RateProfile, portal: 
       break;
     case 'invoicing':
       if (!(Number.isInteger(p.billing.netDays) && p.billing.netDays >= 0 && p.billing.netDays <= 365)) e.netDays = t('agencies:errors.netDays');
+      if (p.billing.submitWithinDays !== null && !(Number.isInteger(p.billing.submitWithinDays) && p.billing.submitWithinDays >= 1 && p.billing.submitWithinDays <= 365)) {
+        e.submitWithinDays = t('agencies:errors.submitWithinDays');
+      }
       if (!portal) {
         if (!p.billing.prefix.trim()) e.prefix = t('agencies:errors.prefix');
         if (!(Number.isInteger(p.billing.nextNumber) && p.billing.nextNumber >= 1)) e.nextNumber = t('agencies:errors.nextNumber');

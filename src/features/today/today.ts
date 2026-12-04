@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 
 import { addDays, dateOf, daysOverdue, setAside, setAsidePeriod, type LocalDateTime, type SetAsideResult } from '@/domain';
 
-import { listAgencies } from '@/db/repos/agencies';
+import { getRateProfile, listAgencies } from '@/db/repos/agencies';
 import { displayNumber, listInvoices } from '@/db/repos/invoices';
 import { listJobs, listNeedsClosing } from '@/db/repos/jobs';
 import { paymentsReceivedBetween } from '@/db/repos/payments';
@@ -18,6 +18,7 @@ import type { AppDb } from '@/db/types';
 import { usableLastBackup } from '@/backup/lastBackup';
 import { invoiceStatus } from '@/services/invoicing';
 
+import { invoiceDeadline, type SubmitDeadline } from '../invoices/deadline';
 import { isNow, needsClosing } from '../jobs/model';
 
 /** product.md S-22: remind after 30 days without a backup. */
@@ -38,6 +39,8 @@ export interface TodayInvoice {
   /** "MLLS-6" (null for a draft / portal period). */
   number: string | null;
   daysOverdue: number;
+  /** E1: earliest agency deadline to submit this unsent invoice's jobs (Ready to send / submit rows); null = no window. */
+  sendBy: SubmitDeadline | null;
 }
 
 export interface TodayModel {
@@ -124,10 +127,16 @@ export function todayRest(db: AppDb, now: LocalDateTime): TodayRest {
   // Invoices that need the user: period over (Ready to send / submit) or overdue.
   const names = new Map(agencies.map((a) => [a.id, a]));
   const invoices: TodayInvoice[] = [];
+  const windows = new Map<number, number | null>();
   for (const inv of listInvoices(db)) {
     const status = invoiceStatus(inv, inv.paidCents, today);
     if (status !== 'ready_to_send' && status !== 'ready_to_submit' && status !== 'overdue') continue;
     const a = names.get(inv.agencyId);
+    let sendBy: SubmitDeadline | null = null;
+    if (status !== 'overdue') {
+      if (!windows.has(inv.agencyId)) windows.set(inv.agencyId, a ? getRateProfile(db, a.id).billing.submitWithinDays : null);
+      sendBy = invoiceDeadline(db, inv.id, windows.get(inv.agencyId) ?? null, today);
+    }
     invoices.push({
       id: inv.id,
       kind: inv.kind,
@@ -139,6 +148,7 @@ export function todayRest(db: AppDb, now: LocalDateTime): TodayRest {
       periodEnd: inv.periodEnd,
       number: displayNumber(inv),
       daysOverdue: status === 'overdue' && inv.dueOn ? daysOverdue(inv.dueOn, today) : 0,
+      sendBy,
     });
   }
   // Ready first (the period that ended earliest on top, as in the mockup), then overdue.

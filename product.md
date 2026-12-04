@@ -109,12 +109,24 @@
 
 ### 3.8 Billing period & gắn Job vào hoá đơn
 - Chu kỳ: "Per job" · "Weekly" (ngày bắt đầu tuần, mặc định Monday) · "Every 2 weeks" (ngày neo) · "Twice a month" (1–15, 16–cuối) · "Monthly".
-- Job thuộc kỳ theo **ngày Booked start**. Mỗi agency mỗi kỳ tối đa 1 Invoice (hoặc 1 Reconciliation period nếu Portal agency).
+- Job thuộc kỳ theo **ngày Booked start**. Mỗi agency mỗi kỳ tối đa 1 Invoice (hoặc 1 Reconciliation period nếu agency dùng cổng riêng — "Agency portal").
 - Job đóng mà kỳ của nó đã Sent → vào hoá đơn đang mở của agency, dòng gắn nhãn "From an earlier period".
 - "Per job": mỗi Job billable đóng xong tạo ngay 1 Invoice Draft riêng.
 - **Số hoá đơn** cấp khi **Finalize** (không cấp cho Draft): tiền tố + số tăng dần theo agency (khai số bắt đầu), VD "LKS-101".
   Revision: "LKS-101-R1", "-R2".
-- Issue date = ngày Mark as sent (sửa được); Due date = Issue date + Net X ngày.
+- Issue date = ngày Mark as sent (sửa được). **Due date theo "lịch trả" của agency** (S-09f "How does this agency pay?", từ 2026-12-04):
+  - **"Net days"** (mặc định): Due date = Issue date + Net X ngày.
+  - **"Twice a month (15th and last day)"** (ASLIS): hoá đơn agency nhận ngày 1–15 → trả **ngày cuối cùng của tháng đó**; nhận ngày 16–cuối
+    → trả **ngày 15 tháng sau** (qua Dec 31 → Jan 15; tháng 2 lấy 28/29).
+  - **"Weekly on [weekday]"** (SLNKY): Due date = thứ đã chọn của **tuần sau** tuần chứa Issue date (tuần Thứ Hai–Chủ Nhật); Issue đúng
+    ngày thứ đó → tuần sau (+7). VD Issue Wed Dec 2, trả Friday → Fri Dec 11.
+  - Áp cho mọi nơi tính Due date: "Mark as sent" (S-13 hỏi "Did you send…?" nêu đúng ngày), "Mark as submitted" (S-15), sửa ngày Issue, quá hạn
+    (Overdue = hôm nay > Due date đã lưu). Đổi lịch trả không sửa Due date của hoá đơn đã Sent; Reopen rồi Mark as sent lại thì tính lại.
+- **Hạn nộp của agency (E1):** S-09f "Agency has a deadline to submit jobs" + "Agency's deadline to submit (days after the job)" (1–365,
+  `billing.submitWithinDays`; tắt = không có hạn). Hạn của mỗi Job = **ngày của Booked end + N ngày**. Hoá đơn / kỳ chưa gửi lấy hạn **sớm
+  nhất** trong các Job của nó. Hiển thị: S-12 (Draft / Ready to send) có dòng "Send by Thu, Dec 17" (neutral); còn ≤ 2 ngày → kiểu cảnh báo
+  "Send by Fri, Dec 4 · 2 days left" / "Send by today"; quá hạn → "Past the agency's 10-day window — ask the agency before sending". Today
+  → "Invoices" (hàng Ready to send / Ready to submit) có cùng dòng ngắn ("Send by Dec 17", "Past the agency's 10-day window"). Thông báo: xem §6.
 
 ### 3.9 Trạng thái Invoice / Reconciliation period
 - Invoice: **Draft** (đang gom) → **Ready to send** (kỳ đã hết, Draft) → **Sent** → **Partially paid** → **Paid**; **Overdue** = Sent hoặc
@@ -148,7 +160,7 @@
 - Snackbar Undo 5 giây cho xoá / đóng Job. Rung nhẹ khi Complete / Mark as sent / ghi Payment.
 - **Chấm màu agency** (8 màu chọn sẵn) đứng trước tên agency ở mọi nơi; W-2 source có chip "W-2".
 - **Chip trạng thái** (luôn icon + chữ): Upcoming ◷ · Needs closing ! · Completed ✓ · Cancelled — billable ✕$ · Cancelled — not billable ✕ ·
-  No-show ⌀ · Draft ✎ · Ready to send ➜ · Sent ✉ · Partially paid ◐ · Paid ✓ · Overdue ! · Closed short ≠ · Portal ⧉.
+  No-show ⌀ · Draft ✎ · Ready to send ➜ · Sent ✉ · Partially paid ◐ · Paid ✓ · Overdue ! · Closed short ≠ · Agency portal ⧉.
 - Số tiền: chữ số tabular; âm không có. Giờ hiện "2.0 h" và "1 h 10 min" (thực tế). Ngày kiểu Mỹ "Tue, Nov 17".
 - Cỡ máy 320–430, tablet nội dung tối đa 600; chữ tới 200% (bảng tính trên S-06 / S-12 chuyển thành thẻ dọc từ 130%).
 - Chân màn Set-aside / Reports / CSV: "Terpbook does math, not tax advice."
@@ -169,7 +181,7 @@
 - **"Today"**: Job hôm nay theo giờ; Job đang diễn ra có nhãn "Now". Chạm → S-06.
 - **"Next 7 days"**: tối đa 5 Job + "See all" (→ S-07 Upcoming).
 - **"Invoices"**: hàng "Ready to send" (VD "Lakeside Interpreting · LKS draft · Nov 16–29 · $978.00" [Review]) · hàng "Overdue"
-  (đỏ, "MLLS-6 · $637.50 · 16 days overdue") · "Ready to submit" cho Portal agency.
+  (đỏ, "MLLS-6 · $637.50 · 16 days overdue") · "Ready to submit" cho agency dùng cổng riêng. Hàng Ready to send / Ready to submit của agency có hạn nộp thêm 1 dòng "Send by Dec 17" (cảnh báo khi ≤ 2 ngày / quá hạn; xem §3.9).
 - **"Set-aside · last 30 days"**: "$328.13 of $937.50 received" + thanh nhỏ; chưa đặt % → "Set your set-aside %" (→ S-17).
 - **Rỗng (chưa có agency):** minh hoạ cặp tay ký + "Add your first agency" + "Terpbook needs each agency's pay rules before it can
   bill a job." [Add agency] · liên kết "Explore with sample data".
@@ -229,7 +241,7 @@
 - **Rỗng:** "No jobs match these filters." [Clear filters].
 
 ### S-08 Agencies (từ More)
-- Danh sách: chấm màu + tên, dòng tóm tắt "$55/h · 2 h min · Biweekly, Net 30", chip "Portal" nếu có; nhóm "W-2 employers" bên dưới.
+- Danh sách: chấm màu + tên, dòng tóm tắt "$55/h · 2 h min · Biweekly, Net 30" (agency trả theo lịch thì thay "Net 30" bằng "15th & last day" / "Weekly, Fri"), chip "Agency portal" nếu có; nhóm "W-2 employers" bên dưới.
 - Nút "+ Agency" · "+ W-2 employer". Mục lưu trữ: "Archived (1)" thu gọn.
 - **Rỗng:** "No agencies yet" + [Add agency].
 
@@ -278,8 +290,9 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 
 #### S-09f Invoicing
 - Công tắc **"This agency uses its own portal"** (giải thích "Terpbook won't make a PDF. It tracks what you submit and what you're paid.").
-- "Billing cycle" (Per job / Weekly + ngày bắt đầu / Every 2 weeks + ngày neo / Twice a month / Monthly) · "Payment terms" (Net 7 / 15 /
-  30 / 45 / 60 / tuỳ) · "Invoice number prefix" + "Next number" (ẩn khi Portal) · "Default invoice note" (VD "Please reference
+- "Billing cycle" (Per job / Weekly + ngày bắt đầu / Every 2 weeks + ngày neo / Twice a month / Monthly) · **"How does this agency pay?"** (3 lựa chọn:
+  "Net days" → hiện "Payment terms" Net 7 / 15 / 30 / 45 / 60 / tuỳ · "Twice a month (15th and last day)" · "Weekly" + chọn thứ "Pays on"; xem §3.8) ·
+  **"Agency has a deadline to submit jobs"** (công tắc) → "Agency's deadline to submit (days after the job)" 1–365 (xem §3.8) · "Invoice number prefix" + "Next number" (ẩn khi Agency portal) · "Default invoice note" (VD "Please reference
   job numbers when paying.") · "Remind me when a period ends" (công tắc).
 
 ### S-10 W-2 employer (VRS / trường)
@@ -288,13 +301,15 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 
 ### S-11 Invoices (tab 3)
 - Header "Invoices". Segmented "Open" · "Sent" · "Paid" · "All".
-- Nhóm theo agency: tiêu đề chấm + tên (+ chip Portal), rồi các hàng: "LKS-101 · Nov 16–29" (Draft: "Draft · Nov 30–Dec 13"),
+- Nhóm theo agency: tiêu đề chấm + tên (+ chip Agency portal), rồi các hàng: "LKS-101 · Nov 16–29" (Draft: "Draft · Nov 30–Dec 13"),
   tổng, chip trạng thái, dòng phụ ("Due Dec 16" / "16 days overdue" / "$120.00 outstanding").
 - Trên cùng khi có: dải tóm tắt "Outstanding $1,056.00 · Overdue $637.50" (chỉ tính hoá đơn đã Sent / Submitted).
 - **Rỗng:** "No invoices yet. Complete a job and Terpbook starts the agency's invoice for you."
 
 ### S-12 Invoice detail
-- Header: agency, số ("Draft" khi chưa chốt), kỳ "Nov 16–29, 2026", chip trạng thái, Issue / Due date, tổng lớn.
+- Header: agency, số ("Draft" khi chưa chốt), kỳ "Nov 16–29, 2026", chip trạng thái, Issue / Due date, tổng lớn. Draft: dòng "Terms" ghi "Net 30" /
+  "15th & last day" / "Weekly, Fri" theo lịch trả; đã Sent: "Due Wed, Dec 16 · Net 30" (hoặc theo lịch). Agency có hạn nộp: ngay trên header 1 dải
+  "Send by …" (§3.8), cảnh báo khi ≤ 2 ngày / quá hạn.
 - **Lines** (nhóm "Services" · "Travel" · "Expenses"): mỗi dòng ngày, Job #, loại việc, "2.0 h × $60.00", số tiền, nhãn phụ
   ("Minimum applied", "Late cancel 100%", "No-show", "After-hours", "From an earlier period"), biểu tượng ghi chú.
   Chạm dòng → sheet "Line note" (≤ 200 ký tự, in dưới dòng trên PDF) + "Open job".
@@ -330,10 +345,10 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 - Sau Save: đủ → "Paid in full" + rung; thiếu → "Partially paid — $120.00 outstanding"; thừa → cảnh báo "This is $15.00 more than the
   balance" [Edit] [Save anyway].
 
-### S-15 Reconciliation period (Portal agency)
-- Header: agency + chip "Portal", kỳ, chip trạng thái, "Expected $298.50".
+### S-15 Reconciliation period (Agency portal)
+- Header: agency + chip "Agency portal", tiêu đề "Agency portal period", kỳ, chip trạng thái, "Expected $298.50".
 - Lines như S-12 (không PDF). Nút: "Copy summary" (chép văn bản các dòng: ngày, Job #, giờ, số tiền — để dán vào cổng) · "Mark as
-  submitted" (ngày + "Portal reference" tuỳ chọn) · "Record payment" · "Reopen" · "Close as short-paid".
+  submitted" (ngày + "Agency portal reference" tuỳ chọn) · "Record payment" · "Reopen" · "Close as short-paid".
 - Giải thích trên cùng: "Bridge Access Network uses its own portal. Submit these jobs there, then compare what they pay."
 
 ### S-16 Reports (tab 4)
@@ -393,6 +408,8 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 ## 6. Thông báo (local, không mạng)
 - "Lakeside's period ended — invoice Nov 16–29 is ready ($978.00)." → S-12.
 - "Bridge Access: Nov 16–30 is ready to submit in their portal ($298.50)." → S-15.
+- "2 jobs for Lakeside must be sent by Dec 7." → S-12 (S-15 với kỳ cổng riêng): 9:00 AM **ngày trước hạn nộp sớm nhất** của hoá đơn / kỳ chưa gửi,
+  chỉ khi agency có "deadline to submit" và công tắc "Invoice period ended" bật; hạn là hôm nay / ngày mai thì không còn slot "ngày trước" nên không báo.
 - "MLLS-6 is overdue — $637.50 was due Nov 16." → S-12.
 - "2 jobs from today still need closing." → S-02.
 - "Time to back up — last backup 31 days ago." → S-22.
@@ -427,7 +444,7 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 - **Metro Legal Language Services** (tím) — Base $75 · Legal $85 · Team $75 · Min 2 h · Increment 30 · After-hours 6 PM–8 AM +25%
   Only hours in window · Weekend +25% · Cancel ≥ 72 h 0%, < 72 h 100% · No-show 100% · Mileage $0.70/mi, 0 free · Travel time 50%
   of job rate after 60 free min · không hoàn chi phí · Monthly · Net 15 · prefix "MLLS-", next 7.
-- **Bridge Access Network** (cam) — **Portal** · Base $48 · Educational $45 · Min 1 h · Increment 15 · Cancel ≥ 24 h 0%, < 24 h 100% ·
+- **Bridge Access Network** (cam) — **Agency portal** · Base $48 · Educational $45 · Min 1 h · Increment 15 · Cancel ≥ 24 h 0%, < 24 h 100% ·
   No-show 100% · không travel · Twice a month · Net 30.
 - **SignLink VRS** (W-2, xám) — $32.00/h.
 

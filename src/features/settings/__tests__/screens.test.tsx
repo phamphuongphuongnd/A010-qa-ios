@@ -98,7 +98,7 @@ describe.each([
 
   it('S-08 agencies & employers', async () => {
     const t = texts((await render(<AgenciesScreen />, scheme)).container);
-    for (const s of ['Lakeside Interpreting', '$55/h · 2 h min · Every 2 weeks, Net 30', 'W-2 employers', 'SignLink VRS', 'Portal']) expect(t).toContain(s);
+    for (const s of ['Lakeside Interpreting', '$55/h · 2 h min · Every 2 weeks, Net 30', 'W-2 employers', 'SignLink VRS', 'Agency portal']) expect(t).toContain(s);
   });
 
   it('S-09 Lakeside: plain English, six pages, Try a job', async () => {
@@ -115,6 +115,16 @@ describe.each([
   it.each(AGENCY_SECTIONS)('S-09 page %s', async (section) => {
     const r = await render(<SectionScreen agencyId={lakeside} section={section} />, scheme);
     expect(texts(r.container).length).toBeGreaterThan(20);
+    await act(async () => r.unmount());
+  });
+
+  it('S-09f asks how the agency pays and about the submit deadline', async () => {
+    const r = await render(<SectionScreen agencyId={lakeside} section="invoicing" />, scheme);
+    const t = texts(r.container);
+    for (const s of ['This agency uses its own portal', 'How does this agency pay?', 'Net days', 'Twice a month (15th and last day)', 'Weekly', 'Payment terms', 'Agency has a deadline to submit jobs']) {
+      expect(t).toContain(s);
+    }
+    expect(t).not.toContain('Agency’s deadline to submit (days after the job)'); // only once the switch is on
     await act(async () => r.unmount());
   });
 
