@@ -8,7 +8,7 @@ import { addDays, dateOf, daysOverdue, setAside, setAsidePeriod, type LocalDateT
 
 import { listAgencies } from '@/db/repos/agencies';
 import { displayNumber, listInvoices } from '@/db/repos/invoices';
-import { listJobs, listNeedsClosing } from '@/db/repos/jobs';
+import { countJobsNotEntered, listJobs, listNeedsClosing } from '@/db/repos/jobs';
 import { paymentsReceivedBetween } from '@/db/repos/payments';
 import { getSettings, type SetAsideSettings } from '@/db/repos/settings';
 import { listW2Sources } from '@/db/repos/w2';
@@ -38,6 +38,8 @@ export interface TodayInvoice {
   /** "MLLS-6" (null for a draft / portal period). */
   number: string | null;
   daysOverdue: number;
+  /** Portal period ready to submit: jobs not marked as entered in the portal yet (0 otherwise). */
+  notEntered: number;
 }
 
 export interface TodayModel {
@@ -139,6 +141,7 @@ export function todayRest(db: AppDb, now: LocalDateTime): TodayRest {
       periodEnd: inv.periodEnd,
       number: displayNumber(inv),
       daysOverdue: status === 'overdue' && inv.dueOn ? daysOverdue(inv.dueOn, today) : 0,
+      notEntered: status === 'ready_to_submit' ? countJobsNotEntered(db, inv.id) : 0,
     });
   }
   // Ready first (the period that ended earliest on top, as in the mockup), then overdue.

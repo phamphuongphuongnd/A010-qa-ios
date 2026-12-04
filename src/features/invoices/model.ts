@@ -256,6 +256,8 @@ export interface LineView {
   note: string | null;
   /** Billed minutes (service / travel time lines). */
   minutes: number;
+  /** Service lines of a job: when it was typed into the agency's portal (null = not yet). Other lines: undefined. */
+  portalEnteredOn?: LocalDate | null;
   // ---- PDF columns
   jobNo: string | null;
   /** Type column ("Legal · Team") — or the whole description of a travel / expense line ("Mileage 34 mi round trip, first 20 unpaid"). */
@@ -439,6 +441,7 @@ export function buildLineViews(db: AppDb, invoiceId: number, jobs: readonly Job[
       tagKeys: l.tags,
       note: l.note,
       minutes,
+      ...(job && l.group === 'service' ? { portalEnteredOn: job.portalEnteredOn } : {}),
       jobNo,
       pdfType,
       pdfTime,
@@ -489,6 +492,18 @@ export interface PaymentView {
   amountCents: number;
 }
 
+/** S-15 "N of M jobs entered in the portal": `pendingJobIds` are the jobs "Mark all as entered" would stamp. */
+export interface PortalProgress {
+  entered: number;
+  total: number;
+  pendingJobIds: number[];
+}
+
+export function portalProgress(jobs: readonly Pick<Job, 'id' | 'portalEnteredOn'>[]): PortalProgress {
+  const pendingJobIds = jobs.filter((j) => j.portalEnteredOn === null).map((j) => j.id);
+  return { entered: jobs.length - pendingJobIds.length, total: jobs.length, pendingJobIds };
+}
+
 export interface InvoiceDetailModel {
   id: number;
   recon: boolean;
@@ -514,6 +529,8 @@ export interface InvoiceDetailModel {
   jobsCount: number;
   /** Sum of service hours (portal summary). */
   serviceMinutes: number;
+  /** S-15: how many of the period's jobs are entered in the agency portal; null for an invoice. */
+  portal: PortalProgress | null;
   lines: LineView[];
   groups: LineGroupView[];
   totalCents: number;
@@ -604,6 +621,7 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
     periodEnd: inv.periodEnd,
     jobsCount,
     serviceMinutes: lines.filter((l) => l.group === 'service').reduce((s, l) => s + l.minutes, 0),
+    portal: recon ? portalProgress(jobs) : null,
     lines,
     groups: groupLines(lines),
     totalCents: inv.totalCents,

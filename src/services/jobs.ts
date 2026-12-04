@@ -3,19 +3,19 @@
  * invoice of the agency's period (product.md §3.1, §3.8), edit, undo, delete, and the lock of jobs on a sent invoice.
  * W-2 jobs: worked minutes × wage snapshot, never on an invoice.
  */
-import type { ExpenseInput, JobBilling, JobInput, JobOutcome, LocalDateTime, RateProfile, SurchargeKind } from '@/domain/types';
+import type { ExpenseInput, JobBilling, JobInput, JobOutcome, LocalDate, LocalDateTime, RateProfile, SurchargeKind } from '@/domain/types';
 
 import { getAgency, getRateProfile } from '@/db/repos/agencies';
 import { enabledHolidaySet } from '@/db/repos/holidays';
 import { displayNumber, getInvoice } from '@/db/repos/invoices';
-import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, updateJobRow, type JobListItem } from '@/db/repos/jobs';
+import { deleteJobRow, getJob, insertJob, listExpenses, replaceExpenses, setOverrunTold, setPortalEntered, updateJobRow, type JobListItem } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
 import type { AppDb, Expense, Job, NewJob } from '@/db/types';
 
 import { ServiceError } from './errors';
 import { afterJobLeft, findTarget, inTx, rebuildLines } from './invoicing';
 import type { ServiceDeps } from './ports';
-import { centsFor, spanMinutes } from './time';
+import { centsFor, localDateTimeOf, spanMinutes } from './time';
 
 /** Fields of the S-03 Job form. */
 export interface JobFields {
@@ -359,4 +359,55 @@ export function previewJob(
     unpaidBreakMinutes: fields.unpaidBreakMin ?? 0,
   };
   return deps.engine.billJob(input, profile, { holidays: enabledHolidaySet(deps.db) });
+}
+
+/**
+ * Bookkeeping that never goes through `assertEditable`: it changes no total, line or invoice, so it works on a job of a
+ * submitted period too. Only an agency job that was closed can carry it.
+ */
+function mustBeClosedAgencyJob(db: AppDb, jobId: number): Job {
+  const job = getJob(db, jobId);
+  if (!job) throw new ServiceError('not_found');
+  if (job.w2Id !== null || job.status === 'upcoming') throw new ServiceError('not_found', 'Job is not a closed agency job');
+  return job;
+}
+
+/** S-06 "Entered in the agency portal": `entered` stores `date` (default today), otherwise clears it. */
+export function setJobPortalEntered(deps: ServiceDeps, jobId: number, entered: boolean, date?: LocalDate): void {
+  inTx(deps, (d) => {
+    mustBeClosedAgencyJob(d.db, jobId);
+    setPortalEntered(d.db, jobId, entered ? (date ?? d.today()) : null);
+  });
+}
+
+/**
+ * S-15 "Mark all as entered": stamps every job in `jobIds` not entered yet with `date` (default today). Returns the ids it
+ * changed — the snackbar's Undo clears exactly those (`clearJobsPortalEntered`).
+ */
+export function markJobsPortalEntered(deps: ServiceDeps, jobIds: readonly number[], date?: LocalDate): number[] {
+  return inTx(deps, (d) => {
+    const on = date ?? d.today();
+    const changed: number[] = [];
+    for (const id of jobIds) {
+      const job = mustBeClosedAgencyJob(d.db, id);
+      if (job.portalEnteredOn !== null) continue;
+      setPortalEntered(d.db, id, on);
+      changed.push(id);
+    }
+    return changed;
+  });
+}
+
+export function clearJobsPortalEntered(deps: ServiceDeps, jobIds: readonly number[]): void {
+  inTx(deps, (d) => {
+    for (const id of jobIds) setPortalEntered(d.db, id, null);
+  });
+}
+
+/** S-06 "Mark as told" (job ran over): stores `at` (default now, local) or, with `told: false`, clears it. */
+export function setJobOverrunTold(deps: ServiceDeps, jobId: number, told: boolean, at?: LocalDateTime): void {
+  inTx(deps, (d) => {
+    mustBeClosedAgencyJob(d.db, jobId);
+    setOverrunTold(d.db, jobId, told ? (at ?? localDateTimeOf(new Date())) : null);
+  });
 }

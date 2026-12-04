@@ -256,7 +256,15 @@
     "submittedSnack": "Marked as submitted.",
     "reopenTitle": "Reopen this period?",
     "reopenBody": "Its jobs can be edited again. Submit the changes in {{agency}}’s portal too.",
-    "closeTitle": "Close {{period}} with {{amount}} unpaid?"
+    "closeTitle": "Close {{period}} with {{amount}} unpaid?",
+    "progress": "{{entered}} of {{total}} jobs entered in the portal",
+    "markAll": "Mark all as entered",
+    "markedAll_one": "Marked {{count}} job as entered.",
+    "markedAll_other": "Marked {{count}} jobs as entered.",
+    "lineEntered": "Entered in portal · {{date}}",
+    "lineNotEntered": "Not entered yet",
+    "notEnteredWarn_one": "{{count}} job is not marked as entered yet.",
+    "notEnteredWarn_other": "{{count}} jobs are not marked as entered yet."
   },
   "s16": {
     "title": "Reports",

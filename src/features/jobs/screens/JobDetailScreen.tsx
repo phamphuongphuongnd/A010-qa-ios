@@ -31,8 +31,9 @@ import { getJobWithExpenses } from '@/db/repos/jobs';
 import { getW2Source } from '@/db/repos/w2';
 import { t } from '@/i18n';
 import { routes } from '@/routes';
+import { appDeps } from '@/services';
 import { invoiceStatus } from '@/services/invoicing';
-import { jobLock, toJobInput } from '@/services/jobs';
+import { jobLock, setJobOverrunTold, setJobPortalEntered, toJobInput } from '@/services/jobs';
 import { localDateOf, localDateTimeOf } from '@/services/time';
 import { router } from '@/services/router';
 import { useClock } from '@/services/clock';
@@ -51,15 +52,31 @@ import {
   SectionHeader,
   Sheet,
   StatusChip,
+  SwitchRow,
   Tag,
   TextButton,
   Txt,
   W2Chip,
+  haptics,
+  showSnackbar,
   type ChipStatus,
 } from '@/ui';
 
 import { explainSteps } from '../explain';
-import { jobChipStatus, payerOf, shortName, shortPeriod, timeRange, typeLabel } from '../model';
+import { errorText } from '../actions';
+import { jobChipStatus, overrunInfo, payerOf, portalRowVisible, shortName, shortPeriod, timeRange, toldAtText, typeLabel } from '../model';
+
+/** Bookkeeping write (never blocked by a lock): runs it, buzzes, snackbar on a refusal. */
+function bookkeeping(run: () => void, done?: () => void) {
+  try {
+    run();
+    haptics.tick();
+    done?.();
+  } catch (e) {
+    haptics.error();
+    showSnackbar({ message: errorText(e) });
+  }
+}
 
 export function JobDetailScreen({ jobId }: { jobId: number }) {
   const { colors } = useTheme();
@@ -90,6 +107,10 @@ export function JobDetailScreen({ jobId }: { jobId: number }) {
     job.status === 'completed' && job.actualStart && job.actualEnd && (job.actualStart !== job.bookedStart || job.actualEnd !== job.bookedEnd);
   const upcoming = job.status === 'upcoming';
   const agencyShort = shortName(payer?.name ?? '');
+  const overrun = overrunInfo(job);
+  const showPortal = portalRowVisible(job, !!payer?.portal);
+  const toggleOverrun = (told: boolean) => bookkeeping(() => setJobOverrunTold(appDeps(), jobId, told, told ? now : undefined));
+  const togglePortal = (entered: boolean) => bookkeeping(() => setJobPortalEntered(appDeps(), jobId, entered, dateOf(now)));
 
   // "How this was billed" (closed) or the estimate (upcoming).
   let bill: { steps: ReturnType<typeof explainSteps>['steps']; total: string; totalLabel?: string; rulesDate?: string } | null = null;
@@ -201,6 +222,25 @@ export function JobDetailScreen({ jobId }: { jobId: number }) {
           </View>
         </Card>
 
+        {overrun ? (
+          <Card>
+            <View style={{ gap: 12 }}>
+              {overrun.toldAt ? (
+                <View style={styles.told}>
+                  <Icon name="check" size={20} color={colors.inkMuted} />
+                  <Txt style={[font(400, 15, 22), { flex: 1 }]}>{t('jobs:s06.overrunTold', { when: toldAtText(overrun.toldAt) })}</Txt>
+                  <TextButton label={t('jobs:s06.overrunUndo')} onPress={() => toggleOverrun(false)} />
+                </View>
+              ) : (
+                <>
+                  <Txt style={font(400, 15, 22)}>{t('jobs:s06.overrunBody', { minutes: formatDuration(overrun.minutes) })}</Txt>
+                  <Button variant="secondary" size="sm" label={t('jobs:s06.overrunMark')} onPress={() => toggleOverrun(true)} style={{ alignSelf: 'flex-start' }} />
+                </>
+              )}
+            </View>
+          </Card>
+        ) : null}
+
         {bill ? (
           <View style={{ gap: 12 }}>
             <SectionHeader title={w2 ? t('jobs:s06.pay') : upcoming ? t('jobs:s06.estimate') : t('jobs:s06.howBilled')} />
@@ -226,6 +266,17 @@ export function JobDetailScreen({ jobId }: { jobId: number }) {
               right={invStatus ? <StatusChip status={invStatus} /> : undefined}
               chevron
               onPress={openInvoice}
+            />
+          </Card>
+        ) : null}
+
+        {showPortal ? (
+          <Card flush>
+            <SwitchRow
+              title={t('jobs:s06.portalEntered')}
+              subtitle={job.portalEnteredOn ? t('jobs:s06.portalEnteredOn', { date: formatShortDate(job.portalEnteredOn) }) : t('jobs:s06.portalNotEntered')}
+              value={job.portalEnteredOn !== null}
+              onChange={togglePortal}
             />
           </Card>
         ) : null}
@@ -279,6 +330,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   times: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  told: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lockIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { flexGrow: 1, flexBasis: 140 },

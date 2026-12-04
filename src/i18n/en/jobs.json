@@ -1,5 +1,6 @@
 {
   "s02": {
+    "notEntered": "{{count}} not entered",
     "title": "Today",
     "needsClosing": "Needs closing",
     "today": "Today",
@@ -134,7 +135,14 @@
     "rulesTitle": "Rules as of {{date}}",
     "rulesNote": "The agency’s rules when this job was closed. Later changes to the agency don’t change this job.",
     "goneTitle": "Job not found",
-    "goneBody": "It may have been deleted."
+    "goneBody": "It may have been deleted.",
+    "portalEntered": "Entered in the agency portal",
+    "portalEnteredOn": "Entered on {{date}}",
+    "portalNotEntered": "Not entered yet",
+    "overrunBody": "This job ran {{minutes}} over the booked time. Some agencies only pay the extra time if you tell them the same day.",
+    "overrunMark": "Mark as told",
+    "overrunTold": "Told the agency on {{when}}",
+    "overrunUndo": "Undo"
   },
   "s07": {
     "title": "Jobs",

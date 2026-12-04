@@ -229,3 +229,21 @@ export function hasAnyJob(db: AppDb): boolean {
 export function hasClosedJobs(db: AppDb): boolean {
   return rawValue(db, "select 1 from jobs where status != 'upcoming' limit 1") !== undefined;
 }
+
+/**
+ * Bookkeeping only (realism G): the date the user typed this job into the agency's own portal, null to clear. Writes
+ * the one column — no `updated_at`, no billing, no invoice rebuild — so it is safe on a job of a submitted period.
+ */
+export function setPortalEntered(db: AppDb, jobId: number, date: LocalDate | null): void {
+  rawRun(db, 'update jobs set portal_entered_on = ? where id = ?', [date, jobId]);
+}
+
+/** Bookkeeping only (realism E2): when the user told the agency this job ran over its booked time, null to clear. */
+export function setOverrunTold(db: AppDb, jobId: number, at: LocalDateTime | null): void {
+  rawRun(db, 'update jobs set overrun_told_at = ? where id = ?', [at, jobId]);
+}
+
+/** Jobs on an invoice / portal period not marked as entered in the agency portal yet (Today "Ready to submit" row). */
+export function countJobsNotEntered(db: AppDb, invoiceId: number): number {
+  return Number(rawValue(db, 'select count(*) from jobs where invoice_id = ? and portal_entered_on is null', [invoiceId]));
+}

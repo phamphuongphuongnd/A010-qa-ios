@@ -9,18 +9,20 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { font, useTheme } from '@/theme';
+
 import { db, useLive } from '@/db';
 import { formatHours, formatDayDate } from '@/domain/time';
 import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { parseId, routes } from '@/routes';
-import { closeAsShortPaid, deletePayment, markReconSubmitted, reopenInvoice } from '@/services';
-import { Button, ButtonRow, Callout, ConfirmDialog, DateField, EmptyState, NavBar, Screen, Sheet, TextField, haptics, showSnackbar } from '@/ui';
+import { clearJobsPortalEntered, closeAsShortPaid, deletePayment, markJobsPortalEntered, markReconSubmitted, reopenInvoice } from '@/services';
+import { Button, ButtonRow, Callout, Card, ConfirmDialog, DateField, EmptyState, Icon, NavBar, Screen, Sheet, TextField, Txt, haptics, showSnackbar } from '@/ui';
 
 import { HeaderCard, LinesScreen, PaymentsCard, PossibleCuts } from '../components/InvoiceParts';
 import { useToday } from '../hooks';
-import { invoiceDetail, portalSummary, type InvoiceDetailModel, type PaymentView } from '../model';
+import { invoiceDetail, portalSummary, type InvoiceDetailModel, type PaymentView, type PortalProgress } from '../model';
 import { runWrite } from '../run';
 import { dueText } from './InvoiceDetailScreen';
 
@@ -65,6 +67,19 @@ export function ReconScreen() {
   if (!m.recon) return <Redirect href={routes.invoice(id)} />;
 
   const open = m.stored === 'draft';
+  const markAllEntered = () => {
+    const pending = m.portal?.pendingJobIds ?? [];
+    runWrite(
+      (d) => markJobsPortalEntered(d, pending, today),
+      (changed) => {
+        haptics.success();
+        showSnackbar({
+          message: t('invoices:s15.markedAll', { count: changed.length }),
+          actions: [{ label: t('ui:snackbar.undo'), onPress: () => void runWrite((d) => clearJobsPortalEntered(d, changed)) }],
+        });
+      },
+    );
+  };
   const copy = async (thenSubmit: boolean) => {
     try {
       await Clipboard.setStringAsync(portalSummary(m));
@@ -104,6 +119,7 @@ export function ReconScreen() {
               meta={reconMeta(m, today)}
               totalLabel={t('invoices:s15.expected')}
             />
+            {m.portal && m.portal.total > 0 ? <PortalProgressCard progress={m.portal} onMarkAll={markAllEntered} /> : null}
           </>
         }
         bottom={
@@ -145,6 +161,7 @@ export function ReconScreen() {
           m={m}
           today={today}
           copied={copied}
+          notEntered={open ? (m.portal?.pendingJobIds.length ?? 0) : 0}
           onClose={() => {
             setSubmitOpen(false);
             setCopied(false);
@@ -210,16 +227,36 @@ export function ReconScreen() {
   );
 }
 
+/** "2 of 3 jobs entered in the portal" (check / clock icon + text) and "Mark all as entered". */
+function PortalProgressCard({ progress, onMarkAll }: { progress: PortalProgress; onMarkAll: () => void }) {
+  const { colors } = useTheme();
+  const done = progress.entered === progress.total;
+  return (
+    <Card>
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name={done ? 'check' : 'clock'} size={20} color={done ? colors.statusPaidFg : colors.inkMuted} />
+          <Txt style={[font(600, 15, 22), { flex: 1 }]}>{t('invoices:s15.progress', { entered: progress.entered, total: progress.total })}</Txt>
+        </View>
+        {done ? null : <Button variant="secondary" size="sm" label={t('invoices:s15.markAll')} onPress={onMarkAll} style={{ alignSelf: 'flex-start' }} />}
+      </View>
+    </Card>
+  );
+}
+
 function SubmitSheet({
   m,
   today,
   copied,
+  notEntered,
   onClose,
   onSubmit,
 }: {
   m: InvoiceDetailModel;
   today: string;
   copied: boolean;
+  /** Jobs of the period not marked as entered in the portal yet (a gentle warning, never blocks). */
+  notEntered: number;
   onClose: () => void;
   onSubmit: (submittedOn: string, portalRef: string | null) => void;
 }) {
@@ -238,6 +275,7 @@ function SubmitSheet({
       <View style={{ gap: 16 }}>
         <DateField label={t('invoices:s15.submittedOn')} value={date} onChange={setDate} />
         <TextField label={t('invoices:s15.portalRef')} optional value={ref} onChangeText={setRef} maxLength={80} autoCapitalize="characters" />
+        {notEntered > 0 ? <Callout tone="warn">{t('invoices:s15.notEnteredWarn', { count: notEntered })}</Callout> : null}
         {copied ? (
           <Callout tone="brand" icon="check">
             {t('invoices:s15.copied', summaryStats(m))}

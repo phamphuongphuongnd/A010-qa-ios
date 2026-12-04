@@ -148,6 +148,7 @@ export function InvoiceLine({
   note,
   first,
   onPress,
+  portal,
 }: {
   /** "Nov 17". */
   title: string;
@@ -160,6 +161,8 @@ export function InvoiceLine({
   /** First line under a LineGroup: no top border. */
   first?: boolean;
   onPress?: () => void;
+  /** S-15: whether the job was typed into the agency's portal (check icon + text, never colour only). */
+  portal?: { entered: boolean; label: string };
 }) {
   const { colors } = useTheme();
   // B-06: from 150 % text the amount goes under the texts, which then get the whole width ("#LKS-136 / 85" split otherwise).
@@ -192,6 +195,12 @@ export function InvoiceLine({
           {tags.map((g) => (
             <Tag key={g.label} label={g.label} tone={g.tone} />
           ))}
+        </View>
+      ) : null}
+      {portal ? (
+        <View style={styles.note} accessible accessibilityLabel={portal.label}>
+          <Icon name={portal.entered ? 'check' : 'clock'} size={16} color={portal.entered ? colors.statusPaidFg : colors.inkMuted} />
+          <Txt style={[font(portal.entered ? 600 : 400, 14, 20), { color: portal.entered ? colors.statusPaidFg : colors.inkMuted, flex: 1 }]}>{portal.label}</Txt>
         </View>
       ) : null}
       {note ? (

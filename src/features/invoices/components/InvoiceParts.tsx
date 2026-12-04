@@ -8,6 +8,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatUsd } from '@/domain/money';
+import { formatShortDate } from '@/domain/time';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 import {
@@ -98,6 +99,11 @@ export function HeaderCard({
       </View>
     </Card>
   );
+}
+
+/** S-15 line state: "Entered in portal · Dec 2" (check) or "Not entered yet" (clock). */
+function portalState(on: string | null): { entered: boolean; label: string } {
+  return on ? { entered: true, label: t('invoices:s15.lineEntered', { date: formatShortDate(on) }) } : { entered: false, label: t('invoices:s15.lineNotEntered') };
 }
 
 /** A group band or a line, in the order of the lines card. */
@@ -235,6 +241,7 @@ export function LinesScreen({
                   amount={formatUsd(it.line.amountCents)}
                   tags={it.line.tags}
                   note={it.line.note ?? undefined}
+                  portal={m.recon && it.line.portalEnteredOn !== undefined ? portalState(it.line.portalEnteredOn) : undefined}
                   onPress={onPressLine ? () => onPressLine(it.line) : undefined}
                 />
               ),

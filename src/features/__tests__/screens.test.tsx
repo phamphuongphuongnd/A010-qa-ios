@@ -6,9 +6,11 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root, type TestInstance } from 'test-renderer';
 
 import { db } from '@/db/client';
-import { listJobs } from '@/db/repos/jobs';
+import { listAgencies } from '@/db/repos/agencies';
+import { getJob, listJobs } from '@/db/repos/jobs';
 import { loadSampleData } from '@/sample/load';
 import { engine } from '@/services/engine';
+import { jobLock } from '@/services/jobs';
 import { ThemeProvider, type Scheme } from '@/theme';
 
 import { CompleteSheet } from '../jobs/screens/CompleteSheet';
@@ -189,6 +191,52 @@ describe('S-06 Job detail', () => {
     expect(s).toContain('Reopen the invoice to edit this job.');
     expect(s).toContain('Open invoice');
     expect(s).not.toContain('Change outcome');
+  });
+
+  const pressLabel = async (root: Root, label: string) => {
+    const hit = root.container.queryAll((n) => typeof n.props.onClick === 'function' && texts(n).includes(label));
+    await act(async () => press(hit.at(-1)!));
+  };
+
+  it('E2: a job that ran over shows the card; Mark as told stores the time, Undo clears it', async () => {
+    // Lakeside Nov 17: booked 9:00–10:00, actual 9:00–10:10 → 10 min over.
+    const id = jobAt('2026-11-17T09:00');
+    let root = await render(<JobDetailScreen jobId={id} />);
+    expect(texts(root.container)).toContain('This job ran 10 min over the booked time. Some agencies only pay the extra time if you tell them the same day.');
+    await pressLabel(root, 'Mark as told');
+    expect(getJob(db, id)!.overrunToldAt).toBe('2026-12-02T10:00');
+    root = await render(<JobDetailScreen jobId={id} />);
+    expect(texts(root.container)).toContain('Told the agency on Dec 2 · 10:00 AM');
+    expect(texts(root.container)).not.toContain('Mark as told');
+    await pressLabel(root, 'Undo');
+    expect(getJob(db, id)!.overrunToldAt).toBeNull();
+  });
+
+  it('E2: no card for a job on time, and none for a W-2 shift', async () => {
+    const onTime = listJobs(db).find((j) => j.status === 'completed' && j.w2Id === null && j.actualEnd === j.bookedEnd)!;
+    expect(texts((await render(<JobDetailScreen jobId={onTime.id} />)).container)).not.toContain('over the booked time');
+    expect(texts((await render(<JobDetailScreen jobId={jobAt('2026-11-29T08:00')} />)).container)).not.toContain('Mark as told');
+  });
+
+  it('G: a portal agency job (even on a submitted period) has the Entered switch; an invoice agency job has none', async () => {
+    const bridge = listAgencies(db).find((x) => x.isPortal)!;
+    const full = listJobs(db).filter((j) => j.agencyId === bridge.id && j.status === 'completed').map((j) => getJob(db, j.id)!).find((j) => j.billing?.billable)!;
+    const job = full;
+    expect(jobLock(db, job.id)).not.toBeNull();
+    let root = await render(<JobDetailScreen jobId={job.id} />);
+    expect(texts(root.container)).toContain('Entered in the agency portal');
+    expect(texts(root.container)).toContain('Not entered yet');
+    await pressLabel(root, 'Entered in the agency portal');
+    const after = getJob(db, job.id)!;
+    expect(after.portalEnteredOn).toBe('2026-12-02');
+    expect(after.totalCents).toBe(full.totalCents);
+    expect(after.billing).toEqual(full.billing);
+    root = await render(<JobDetailScreen jobId={job.id} />);
+    expect(texts(root.container)).toContain('Entered on Dec 2');
+    await pressLabel(root, 'Entered in the agency portal');
+    expect(getJob(db, job.id)!.portalEnteredOn).toBeNull();
+
+    expect(texts((await render(<JobDetailScreen jobId={jobAt('2026-11-17T09:00')} />)).container)).not.toContain('Entered in the agency portal');
   });
 
   it('W-2 shift: hours × wage only', async () => {
