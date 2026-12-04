@@ -20,6 +20,10 @@ export type BillingBasis = {
   spanMinutes: Minutes;
   minimumApplied: boolean;
   rounded: boolean;
+  /** The Minimum in effect for this Job (VRI minimum, less paid travel when travel counts toward it). */
+  minimumMinutes: Minutes;
+  /** Completed only: the Booked time (not the Actual time or the Minimum) set the billed minutes (`earlyFinish: 'booked'`). */
+  bookedApplied: boolean;
   /** Percent of `spanMinutes` paid: 100 for completed, the tier for a cancellation, the no-show percent. */
   percent: number;
   /** Cancelled only. */
@@ -49,18 +53,59 @@ export function tierForNotice(tiers: readonly CancellationTier[], noticeMinutes:
   return { tier: sorted[index], index };
 }
 
-/** Notice in minutes: Booked start − when the interpreter was told (§3.5). */
-export function noticeMinutes(bookedStart: LocalDateTime, noticeAt: LocalDateTime): Minutes {
-  return toAbsMinutes(bookedStart) - toAbsMinutes(noticeAt);
+/** Minutes of [fromAbs, toAbs) that fall on Monday–Friday. A span that is empty or reversed returns `toAbs − fromAbs`. */
+export function weekdayMinutesBetween(fromAbs: number, toAbs: number): Minutes {
+  if (toAbs <= fromAbs) return toAbs - fromAbs;
+  let sum = 0;
+  for (let day = Math.floor(fromAbs / MINUTES_PER_DAY); day <= Math.floor((toAbs - 1) / MINUTES_PER_DAY); day++) {
+    const dow = (day + 4) % 7; // 1970-01-01 was a Thursday
+    if (dow === 0 || dow === 6) continue;
+    sum += Math.min(toAbs, (day + 1) * MINUTES_PER_DAY) - Math.max(fromAbs, day * MINUTES_PER_DAY);
+  }
+  return sum;
+}
+
+/**
+ * Notice in minutes: Booked start − when the interpreter was told (§3.5). `weekdays` counts only Monday–Friday hours
+ * (agencies that count business days; holidays are not skipped).
+ */
+export function noticeMinutes(bookedStart: LocalDateTime, noticeAt: LocalDateTime, clock: 'calendar' | 'weekdays' = 'calendar'): Minutes {
+  const from = toAbsMinutes(noticeAt);
+  const to = toAbsMinutes(bookedStart);
+  return clock === 'weekdays' ? weekdayMinutesBetween(from, to) : to - from;
+}
+
+/** The Minimum for a Job's assignment type: a VRI job may have its own (`vriMinimumMinutes`). */
+export function minimumFor(job: Pick<JobInput, 'type'>, profile: RateProfile): Minutes {
+  return job.type === 'vri' && profile.vriMinimumMinutes !== null ? profile.vriMinimumMinutes : profile.minimumMinutes;
+}
+
+/** Paid travel-time minutes: round-trip minutes after the free ones, rounded up to the travel increment (0 when travel time is off). */
+export function paidTravelMinutes(job: Pick<JobInput, 'travelMinutes'>, profile: RateProfile): Minutes {
+  const t = profile.travelTime;
+  if (!t.enabled) return 0;
+  return roundUpMinutes(Math.max(0, job.travelMinutes - t.freeMinutes), t.roundingMinutes);
+}
+
+/** The Minimum less paid travel when travel counts toward it ("assignments under 2 h including travel bill 2 h"). */
+function effectiveMinimum(job: JobInput, profile: RateProfile, percent: number): Minutes {
+  const min = minimumFor(job, profile);
+  if (!profile.travelCountsTowardMinimum) return min;
+  const o = job.outcome;
+  const travels = o.kind === 'completed' || o.kind === 'no_show' || (percent > 0 && profile.payTravelOnLateCancel);
+  return travels ? Math.max(0, min - paidTravelMinutes(job, profile)) : min;
 }
 
 export function billingBasis(job: JobInput, profile: RateProfile): BillingBasis {
   const o = job.outcome;
-  const min = profile.minimumMinutes;
   if (o.kind === 'completed') {
+    const min = effectiveMinimum(job, profile, 100);
     const worked = spanMinutes(o.actualStart, o.actualEnd);
     const rounded = roundUpMinutes(worked, profile.roundingMinutes);
-    const span = Math.max(rounded, min);
+    // earlyFinish 'booked': ending before the Booked end still bills the Booked time (ADR 0001 amended 2026-12-04).
+    const bookedFloor = profile.earlyFinish === 'booked' ? spanMinutes(job.bookedStart, job.bookedEnd) : 0;
+    const span = Math.max(rounded, min, bookedFloor);
+    const bookedApplied = span > rounded && bookedFloor > min;
     return {
       start: o.actualStart,
       startAbs: toAbsMinutes(o.actualStart),
@@ -68,12 +113,17 @@ export function billingBasis(job: JobInput, profile: RateProfile): BillingBasis 
       workedMinutes: worked,
       roundedMinutes: rounded,
       spanMinutes: span,
-      minimumApplied: min > rounded,
+      minimumApplied: span > rounded && !bookedApplied,
       rounded: rounded > worked,
+      minimumMinutes: min,
+      bookedApplied,
       percent: 100,
     };
   }
   const booked = spanMinutes(job.bookedStart, job.bookedEnd);
+  const noShow = o.kind === 'no_show';
+  const noticePercent = o.kind === 'cancelled' ? tierForNotice(profile.cancellationTiers, noticeMinutes(job.bookedStart, o.noticeAt, profile.cancellationClock)).tier.percent : 100;
+  const min = effectiveMinimum(job, profile, noShow ? 100 : noticePercent);
   const base: BillingBasis = {
     start: job.bookedStart,
     startAbs: toAbsMinutes(job.bookedStart),
@@ -83,10 +133,12 @@ export function billingBasis(job: JobInput, profile: RateProfile): BillingBasis 
     spanMinutes: Math.max(booked, min),
     minimumApplied: min > booked,
     rounded: false,
+    minimumMinutes: min,
+    bookedApplied: false,
     percent: o.kind === 'no_show' ? profile.noShowPercent : 100,
   };
   if (o.kind === 'cancelled') {
-    const n = noticeMinutes(job.bookedStart, o.noticeAt);
+    const n = noticeMinutes(job.bookedStart, o.noticeAt, profile.cancellationClock);
     const { tier, index } = tierForNotice(profile.cancellationTiers, n);
     base.percent = tier.percent;
     base.notice = { minutes: n, tier, tierIndex: index };

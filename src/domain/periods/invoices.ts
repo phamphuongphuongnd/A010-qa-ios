@@ -74,7 +74,7 @@ export const CUT_REASON_LABEL: Record<CutReason, string> = {
   often_disputed: 'Often disputed',
 };
 
-const DISPUTED: readonly LineTag[] = ['late_cancel', 'no_show', 'minimum'];
+const DISPUTED: readonly LineTag[] = ['late_cancel', 'no_show', 'minimum', 'booked_time'];
 
 export function isOftenDisputed(tags: readonly LineTag[]): boolean {
   return tags.some((t) => DISPUTED.includes(t));

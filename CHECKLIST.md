@@ -55,10 +55,20 @@
 ## Bước 5 — Sửa lỗi
 - [x] Sửa hết BUGS.md (tick trong BUGS.md) — 4/12: B-01…B-14 + iOS-01…06 đã code + jest; B-09 Phương đổi ý → đã sửa; thêm perf5 (nạp sẵn tab, bỏ reanimated)
 - [x] Chỉ thử lại lỗi đã sửa + vùng bị ảnh hưởng (không chạy toàn bộ) → gộp `dev` → `main` — 4/12: jest 663 + tsc xanh; B-01…B-14 đã thử A13/emulator (B-02 bằng lùi giờ máy); iOS-06 gộp main trước khi iOS dựng lại xong (run 47261074743 đang chạy)
+- [ ] **Sát thực tế (Phương duyệt A–H 4/12, nguồn `docs/khao-sat-thuc-te-2026-12-04.md`)** — mỗi dòng: spec `product.md` + engine/DB + UI + test + thử lại vùng đổi
+  - [ ] A. Mỗi agency chọn ca kết thúc sớm: trả giờ đặt / giờ thực (đổi ADR 0001; mặc định agency mới = giờ thực, giữ hành vi cũ) — 4/12 code + jest xong, chờ thử máy (S-09b)
+  - [ ] B. Huỷ theo giờ / ngày làm việc (bỏ cuối tuần), tuỳ chọn thêm — 4/12 code + jest xong, chờ thử máy (S-09d)
+  - [ ] C. Tối thiểu riêng tại chỗ / VRI · giờ đi lại tính vào tối thiểu · làm tròn đi lại ¼ giờ (tuỳ chọn) — 4/12 code + jest xong, chờ thử máy (S-09b, S-09e)
+  - [ ] D. Job: ghi đè giá / giá trọn gói · giờ nghỉ không lương
+  - [ ] E. Hạn nộp theo agency + nhắc · cờ "đã báo agency ca kéo dài"
+  - [ ] F. Lịch trả theo agency (ngày 15 / cuối tháng, hàng tuần) thay Net X · đổi chip "Portal" → "Agency portal"
+  - [ ] G. Portal ngang hàng hoá đơn: trạng thái từng ca "đã đóng / đã nộp trong cổng"
+  - [ ] H. Ca lặp theo học kỳ (Phương chọn dù khảo sát khuyên chờ lời kể thật về luồng ghi ca)
+  - [ ] Cập nhật dữ liệu mẫu §8 + test §3.11, báo cáo A010, rồi gộp `dev` → `main`
 
 ## iOS — theo dõi riêng (Phương 4/12: chưa có máy thật; Bước 1–6 theo Android, iOS vẫn thử CI và ghi tiến độ)
 - [x] iOS CI (A010-qa-ios): build + native crypto + share iPad OK; iPad 16/16 ✅, Pro Max nhóm A 9/9 ✅, nhóm B qua 10/11/14/16; iOS-01…05 sửa
-- [ ] iOS-06 (pod RNWorklets, sửa 5242266 đã vào main): chờ run 47261074743 dựng lại + chạy nốt 08/09/15 Pro Max
+- [x] iOS-06 (pod RNWorklets, sửa 5242266) + iOS-07 (thanh Done cho bàn phím số) — 4/12: build iOS ✅; Pro Max AX-XL nhóm A 9/9 + nhóm B 8/8 (08/09/15/16 đã qua), SE A 9/9 + B 8/8 (run 47290480520), iPad 16/16 (run 47296799872), 0 crash; code = ca061c9, không khác main 2df8829 ở src
 - [ ] Thử máy iOS thật (khi Phương có máy) · TestFlight · Apple Team ID (Bước 6)
 
 ## Bước 6 — Kiểm cuối & lên store

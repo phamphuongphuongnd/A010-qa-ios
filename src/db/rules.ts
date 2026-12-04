@@ -39,7 +39,9 @@ export const rateProfileSchema = z.object({
   typeRatesCents: z.partialRecord(z.enum(ASSIGNMENT_TYPES), z.number().int().positive()),
   teamRateCents: z.number().int().positive().nullable(),
   minimumMinutes: z.number().int().min(0).max(24 * 60),
+  vriMinimumMinutes: z.number().int().min(0).max(24 * 60).nullable(),
   roundingMinutes: z.union([z.literal(0), z.literal(15), z.literal(30), z.literal(60)]),
+  earlyFinish: z.enum(['actual', 'booked']),
   afterHours: z.object({
     enabled: z.boolean(),
     amount: surchargeAmount,
@@ -63,6 +65,7 @@ export const rateProfileSchema = z.object({
         ctx.addIssue({ code: 'custom', message: 'The last tier must start at 0 h', path: [tiers.length - 1, 'minNoticeHours'] });
       }
     }),
+  cancellationClock: z.enum(['calendar', 'weekdays']),
   noShowPercent: z.number().min(0).max(100),
   payTravelOnLateCancel: z.boolean(),
   mileage: z.object({
@@ -74,9 +77,11 @@ export const rateProfileSchema = z.object({
     freeMiles: z.number().min(0),
     entry: z.enum(['round_trip', 'one_way']),
   }),
+  travelCountsTowardMinimum: z.boolean(),
   travelTime: z.object({
     enabled: z.boolean(),
     freeMinutes: z.number().int().min(0),
+    roundingMinutes: z.union([z.literal(0), z.literal(15), z.literal(30), z.literal(60)]),
     pay: z.discriminatedUnion('unit', [
       z.object({ unit: z.literal('percent_of_rate'), percent }),
       z.object({ unit: z.literal('per_hour'), cents }),

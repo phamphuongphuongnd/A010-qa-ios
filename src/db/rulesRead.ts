@@ -8,7 +8,25 @@ import type { RateProfile } from '@/domain/types';
 
 /** Stored JSON of any known version → the current shape. */
 export function upgradeRules(raw: unknown): unknown {
-  return raw;
+  if (!raw || typeof raw !== 'object') return raw;
+  const v = raw as Record<string, unknown>;
+  // Fields added after the first stored profiles (2026-12-04): a profile or Rule snapshot without them keeps today's behaviour.
+  const travel = v.travelTime as Record<string, unknown> | undefined;
+  const missing =
+    v.vriMinimumMinutes === undefined ||
+    v.earlyFinish === undefined ||
+    v.cancellationClock === undefined ||
+    v.travelCountsTowardMinimum === undefined ||
+    (travel && travel.roundingMinutes === undefined);
+  if (!missing) return raw;
+  return {
+    ...v,
+    vriMinimumMinutes: v.vriMinimumMinutes ?? null,
+    earlyFinish: v.earlyFinish ?? 'actual',
+    cancellationClock: v.cancellationClock ?? 'calendar',
+    travelCountsTowardMinimum: v.travelCountsTowardMinimum ?? false,
+    ...(travel ? { travelTime: { ...travel, roundingMinutes: travel.roundingMinutes ?? 0 } } : {}),
+  };
 }
 
 /** The stored text of a validated profile → RateProfile; throws on something that is not one. */

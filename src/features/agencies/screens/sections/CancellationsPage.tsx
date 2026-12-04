@@ -5,7 +5,7 @@
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, Footnote, IconButton, SectionHeader, SwitchRow, Txt } from '@/ui';
+import { Button, Card, FieldShell, Footnote, IconButton, SectionHeader, Segmented, SwitchRow, Txt } from '@/ui';
 
 import { NumberField } from '../../components/NumberField';
 import { TwoCol } from '../../components/TwoCol';
@@ -80,6 +80,18 @@ export function CancellationsPage({ value, onChange, errors }: PageProps) {
         />
         <Footnote>{t('s09d.help', { max: MAX_TIERS })}</Footnote>
       </View>
+      <FieldShell label={t('s09d.clock')}>
+        <Segmented<'calendar' | 'weekdays'>
+          accessibilityLabel={t('s09d.clock')}
+          options={[
+            { value: 'calendar', label: t('s09d.clockCalendar') },
+            { value: 'weekdays', label: t('s09d.clockWeekdays') },
+          ]}
+          value={r.cancellationClock}
+          onChange={(cancellationClock) => onChange({ ...value, rules: { ...r, cancellationClock } })}
+        />
+      </FieldShell>
+      <Footnote>{r.cancellationClock === 'weekdays' ? t('s09d.clockWeekdaysHelp') : t('s09d.clockCalendarHelp')}</Footnote>
       <NumberField
         label={t('s09d.noShow')}
         suffix={t('s09d.ofBooked')}

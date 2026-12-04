@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatDuration, formatHours } from '@/domain';
-import { Card, ChoiceChips, FieldShell, ListGroup, ListRow, Txt } from '@/ui';
+import { Card, ChoiceChips, FieldShell, Footnote, ListGroup, ListRow, Segmented, Txt } from '@/ui';
 
 import { billedMinutes, hoursExample } from '../../summary';
 import type { PageProps } from '../SectionScreen';
@@ -20,6 +20,11 @@ export function HoursPage({ value, onChange }: PageProps) {
   const minimums = (MINIMUM_CHOICES as readonly number[]).includes(r.minimumMinutes)
     ? [...MINIMUM_CHOICES]
     : [...MINIMUM_CHOICES, r.minimumMinutes].sort((a, b) => a - b);
+
+  const vriChoices =
+    r.vriMinimumMinutes === null || (MINIMUM_CHOICES as readonly number[]).includes(r.vriMinimumMinutes)
+      ? [...MINIMUM_CHOICES]
+      : [...MINIMUM_CHOICES, r.vriMinimumMinutes].sort((a, b) => a - b);
 
   return (
     <>
@@ -39,6 +44,30 @@ export function HoursPage({ value, onChange }: PageProps) {
           onChange={(v) => onChange({ ...value, rules: { ...r, roundingMinutes: Number(v) as 0 | 15 | 30 | 60 } })}
         />
       </FieldShell>
+      <FieldShell label={t('s09b.early')}>
+        <Segmented<'actual' | 'booked'>
+          accessibilityLabel={t('s09b.early')}
+          options={[
+            { value: 'actual', label: t('s09b.earlyActual') },
+            { value: 'booked', label: t('s09b.earlyBooked') },
+          ]}
+          value={r.earlyFinish}
+          onChange={(earlyFinish) => onChange({ ...value, rules: { ...r, earlyFinish } })}
+        />
+      </FieldShell>
+      <Footnote>{r.earlyFinish === 'booked' ? t('s09b.earlyBookedHelp') : t('s09b.earlyActualHelp')}</Footnote>
+      <FieldShell label={t('s09b.vriMinimum')}>
+        <ChoiceChips
+          accessibilityLabel={t('s09b.vriMinimum')}
+          options={[
+            { value: 'same', label: t('s09b.sameAsAbove') },
+            ...vriChoices.map((m) => ({ value: String(m), label: m === 0 ? t('s09b.none') : `${Number((m / 60).toFixed(2))} h` })),
+          ]}
+          value={r.vriMinimumMinutes === null ? 'same' : String(r.vriMinimumMinutes)}
+          onChange={(v) => onChange({ ...value, rules: { ...r, vriMinimumMinutes: v === 'same' ? null : Number(v) } })}
+        />
+      </FieldShell>
+      <Footnote>{t('s09b.vriHelp')}</Footnote>
       <Card>
         <View style={{ gap: 6 }} accessibilityLiveRegion="polite">
           <Txt variant="headline">{example.title}</Txt>

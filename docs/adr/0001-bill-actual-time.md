@@ -8,4 +8,7 @@ to the booked end on that Job.
 
 ## Consequences
 - The engine needs both Booked and Actual time on every completed Job; Actual defaults to Booked when the user taps Complete.
-- A per-Agency "pay booked time when ending early" switch is deliberately not in 1.0; add it only if testers ask.
+- **Amended 2026-12-04:** the per-Agency switch now exists (`earlyFinish: 'actual' | 'booked'`, default `'actual'`, so every
+  stored profile keeps today's behaviour). The agency survey (docs/khao-sat-thuc-te-2026-12-04.md) found agencies that bill
+  "the minimum or the scheduled time" (Vital Signs) and the whole requested time for 2–8 h bookings (ASLMO). With `'booked'` a
+  completed job bills `max(rounded actual, Minimum, Booked)`; a job that runs long still bills the time worked.

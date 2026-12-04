@@ -64,7 +64,8 @@ function extras(job: JobInput, billing: JobBilling): string[] {
 export function completedParts(job: JobInput, profile: RateProfile, billing: JobBilling): LiveParts {
   const basis = billingBasis(job, profile);
   const reasons: string[] = [];
-  if (basis.minimumApplied) reasons.push(minimumPhrase(profile.minimumMinutes));
+  if (basis.bookedApplied) reasons.push(t('jobs:live.bookedTime'));
+  else if (basis.minimumApplied) reasons.push(minimumPhrase(basis.minimumMinutes));
   else if (basis.rounded) reasons.push(t('jobs:live.increment', { minutes: profile.roundingMinutes }));
   for (const s of billing.surcharges) reasons.push(t(`jobs:surcharges.${s.kind}`));
   reasons.push(...extras(job, billing));

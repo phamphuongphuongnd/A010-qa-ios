@@ -71,13 +71,19 @@ export type RateProfile = {
   /** Replaces the hourly of a Team job; null = same as a solo job. */
   teamRateCents: Cents | null;
   minimumMinutes: Minutes;
+  /** Minimum for a VRI (remote) job; null = same as `minimumMinutes` (agencies that bill on-site and remote differently). */
+  vriMinimumMinutes: Minutes | null;
   /** Rounding increment for Actual time: 0 = none. */
   roundingMinutes: 0 | 15 | 30 | 60;
+  /** A completed job that ends before its Booked end: 'actual' bills the Actual time, 'booked' bills at least the Booked time (ADR 0001, amended 2026-12-04). */
+  earlyFinish: 'actual' | 'booked';
   afterHours: AfterHoursRule;
   weekendHoliday: WeekendHolidayRule;
   shortNotice: ShortNoticeRule;
   /** Longest notice first; the last tier has minNoticeHours 0 (§3.5). */
   cancellationTiers: CancellationTier[];
+  /** How notice is counted: 'calendar' = every hour, 'weekdays' = only Monday–Friday hours (agencies that count business days). */
+  cancellationClock: 'calendar' | 'weekdays';
   noShowPercent: number;
   payTravelOnLateCancel: boolean;
   mileage: {
@@ -88,10 +94,14 @@ export type RateProfile = {
     /** How miles are typed on a job; one_way is doubled before the free miles are taken off. */
     entry: 'round_trip' | 'one_way';
   };
+  /** Paid travel time counts toward the Minimum: service minutes are raised only to Minimum − paid travel (agencies that bill "including travel"). */
+  travelCountsTowardMinimum: boolean;
   travelTime: {
     enabled: boolean;
     /** Round trip minutes not paid. */
     freeMinutes: Minutes;
+    /** Paid travel minutes are rounded up to this increment: 0 = none. */
+    roundingMinutes: 0 | 15 | 30 | 60;
     pay: { unit: 'percent_of_rate'; percent: number } | { unit: 'per_hour'; cents: Cents };
   };
   /** Default of the "Agency reimburses" switch for Parking and Tolls expenses. */
@@ -138,6 +148,7 @@ export type LineGroup = 'service' | 'travel' | 'expense';
 
 export type LineTag =
   | 'minimum'
+  | 'booked_time'
   | 'rounded'
   | 'team'
   | 'after_hours'

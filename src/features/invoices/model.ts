@@ -6,6 +6,7 @@
 
 import {
   billingBasis,
+  minimumFor,
   explainJob,
   formatDayDate,
   formatDuration,
@@ -329,8 +330,11 @@ function serviceRemark(l: InvoiceLine, ctx: JobCtx, date: LocalDate, holidayName
     if (l.tags.includes('late_cancel')) {
       parts.unshift(t('invoices:pdf.lateCancel', { notice: formatDuration(ctx.noticeMinutes ?? 0), percent: ctx.percent }));
     }
+    if (l.tags.includes('booked_time')) parts.push(parts.length ? t('invoices:pdf.bookedTimeShort') : t('invoices:pdf.bookedTime'));
     if (l.tags.includes('minimum')) {
-      parts.push(parts.length ? t('invoices:pdf.minimumShort') : t('invoices:pdf.minimum', { minimum: minimumPhrase(rules.minimumMinutes) }));
+      parts.push(
+        parts.length ? t('invoices:pdf.minimumShort') : t('invoices:pdf.minimum', { minimum: minimumPhrase(minimumFor(ctx.job, rules)) }),
+      );
     }
   }
   if (l.tags.includes('earlier_period')) parts.push(t('invoices:pdf.earlierPeriod'));
@@ -350,6 +354,7 @@ function lineTags(l: InvoiceLine, ctx: JobCtx | undefined, date: LocalDate, holi
     if (has(kind)) out.push({ label: surchargeLabel(kind, date, holidayNames) });
   }
   if (has('minimum')) out.push({ label: t('invoices:lines.minimum') });
+  if (has('booked_time')) out.push({ label: t('invoices:lines.bookedTime') });
   if (has('earlier_period')) out.push({ label: t('invoices:lines.earlierPeriod') });
   return out;
 }

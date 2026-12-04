@@ -68,7 +68,12 @@
 - `actual = Actual end − Actual start` (phút).
 - `rounded = ceil(actual / increment) × increment` (increment 0 = không làm tròn; 15 / 30 / 60).
 - `billable = max(rounded, Minimum)`. Dòng dịch vụ = billable × hourly.
-- Kết thúc sớm hơn Booked → tính ít hơn (theo giờ thực). Actual mặc định = Booked khi bấm Complete.
+- Kết thúc sớm hơn Booked → mặc định tính ít hơn (theo giờ thực). Actual mặc định = Booked khi bấm Complete.
+- **"When a job ends early" (mỗi agency, S-09b, khảo sát 4/12):** "Pay time worked" (mặc định, như trên) hoặc "Pay booked time":
+  `billable = max(rounded actual, Minimum, Booked)`; Job chạy lâu hơn Booked vẫn tính giờ thực làm tròn. Dòng gắn nhãn "Booked time".
+- **Minimum cho VRI (S-09b):** `vriMinimumMinutes` (trống = như Minimum chung) áp cho Job loại "VRI".
+- **Giờ đi lại tính vào Minimum (S-09e, mặc định tắt):** Minimum của dòng dịch vụ = Minimum − phút đi lại được trả (không dưới 0);
+  tổng dịch vụ + đi lại vẫn ≥ Minimum. Chỉ khi "Pays travel time" bật.
 
 ### 3.4 Surcharge
 | Loại | Khai trong profile | Tự bật khi | Áp lên |
@@ -85,6 +90,8 @@
 - **Notice** = Booked start − lúc nhận báo huỷ (giờ). Profile có danh sách **Cancellation tier**, VD: "48 h or more → 0%",
   "24–48 h → 50%", "under 24 h → 100%". Mốc là **≥ cận dưới** (đúng 48 h → bậc "48 h or more").
 - Giờ tính = `max(Booked duration, Minimum) × tier %` (không làm tròn thêm). Hourly theo §3.2, Surcharge tự bật tính trên Booked time.
+- **Cách đếm báo trước (S-09d, `cancellationClock`):** "All hours" (mặc định, mọi giờ lịch) hoặc "Weekday hours" (chỉ giờ Thứ Hai–Thứ Sáu,
+  bỏ cả Thứ Bảy / Chủ Nhật; không bỏ ngày lễ). Báo Thứ Sáu 9:00 cho Job Thứ Hai 9:00 = đúng 24 giờ.
 - Tier 0% → Job "Not billable", **không** lên hoá đơn (vẫn hiện trong Jobs + báo cáo số Job bị huỷ).
 - **No-show:** % riêng (mặc định 100%) × max(Booked, Minimum); **có** tính Travel (người dịch đã tới).
 - Late cancellation: Travel chỉ tính khi profile bật "Pay travel on late cancellations" (mặc định tắt).
@@ -92,7 +99,7 @@
 ### 3.6 Travel
 - **Mileage:** $/mi; "Free miles" N; cách nhập "Round trip" (mặc định) hoặc "One way" (app nhân 2 khi tính). Tiền = max(0, miles − N) × $/mi.
 - **Travel time** (tuỳ chọn): trả sau "Free minutes" N (round trip), theo "% of job rate" (hourly của Job không gồm Surcharge) hoặc
-  "$/h flat". Không làm tròn phút. Tiền = max(0, minutes − N) × giá/60.
+  "$/h flat". Tiền = max(0, minutes − N, làm tròn lên theo "Round paid travel time up to": không / 15 / 30 / 60) × giá/60 (mặc định không làm tròn).
 - Job huỷ 0% / late cancel không bật travel → bỏ qua miles đã nhập (vẫn lưu cho báo cáo dặm).
 
 ### 3.7 Expense
@@ -250,6 +257,7 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 #### S-09b Hours
 - "Minimum billed" (0, 0.5, 1, 1.5, 2, 2.5, 3, 4 h) · "Round actual time up to" (No rounding / 15 / 30 / 60 min) · ví dụ sống
   "A 1 h 10 min job bills 2.0 h".
+- "When a job ends early" (Pay time worked / Pay booked time) · "Minimum for VRI (remote) jobs" (Same as above / 0…4 h).
 
 #### S-09c Surcharges
 - 3 thẻ (After-hours / Weekend & holiday / Short notice), mỗi thẻ công tắc bật; khi bật: "Amount" + chọn "$/h" / "%";
@@ -258,12 +266,14 @@ Every 2 weeks (neo Monday tuần này) · Net 30 · tiền tố = 3 chữ đầu
 
 #### S-09d Cancellations
 - Danh sách bậc (tối đa 4): "Notice of at least [48] h → pays [0]%"…, bậc cuối luôn "Less than … h → [100]%". Nút "+ Add tier".
+- "Count notice in" (All hours / Weekday hours) + dòng giải thích.
 - "No-show pays [100]% of booked hours" · công tắc "Pay travel on late cancellations".
 - Lỗi: "Tiers must go from longest to shortest notice" · "Percent must be 0–100".
 
 #### S-09e Travel & expenses
 - Công tắc "Pays mileage" → "$ per mile" (mặc định $0.70) · "Free miles" · "Enter miles as" (Round trip / One way).
-- Công tắc "Pays travel time" → "Free minutes (round trip)" · "Pay as" (% of job rate / $ per hour) + ô số.
+- Công tắc "Pays travel time" → "Free minutes (round trip)" · "Round paid travel time up to" (No rounding / 15 / 30 / 60 min) ·
+  công tắc "Travel time counts toward the minimum" · "Pay as" (% of job rate / $ per hour) + ô số.
 - Công tắc "Reimburses parking & tolls by default".
 
 #### S-09f Invoicing

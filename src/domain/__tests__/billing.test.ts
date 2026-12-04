@@ -242,7 +242,7 @@ describe('§3.6 travel and §3.7 expenses', () => {
     const night = sampleJobInput({ date: '2026-11-21', from: '19:00', to: '21:00', type: 'legal', outcome: 'on_time', travel: 67 });
     const b = billJob(night, METRO, ctx);
     expect(b.lines.at(-1)).toMatchObject({ minutes: 7, rateCents: 4250, amountCents: 496 }); // 7 × 42.50 / 60 = 4.958
-    const flat = with_(METRO, { travelTime: { enabled: true, freeMinutes: 0, pay: { unit: 'per_hour', cents: 3000 } } });
+    const flat = with_(METRO, { travelTime: { enabled: true, freeMinutes: 0, roundingMinutes: 0, pay: { unit: 'per_hour', cents: 3000 } } });
     expect(billJob(night, flat, ctx).lines.at(-1)).toMatchObject({ minutes: 67, rateCents: 3000, amountCents: 3350 });
   });
   it('travel time at or under the free minutes → no line', () => {

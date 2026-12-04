@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { RateProfile } from '@/domain/types';
-import { Card, FieldShell, MoneyField, Segmented, SwitchRow } from '@/ui';
+import { Card, ChoiceChips, FieldShell, MoneyField, Segmented, SwitchRow } from '@/ui';
 
 import { NumberField } from '../../components/NumberField';
 import type { PageProps } from '../SectionScreen';
@@ -61,6 +61,23 @@ export function TravelPage({ value, onChange, errors }: PageProps) {
                 suffix={t('units.min')}
                 value={tt.freeMinutes}
                 onChangeValue={(v) => set({ travelTime: { ...tt, freeMinutes: v ?? 0 } })}
+              />
+              <FieldShell label={t('s09e.travelRound')}>
+                <ChoiceChips
+                  accessibilityLabel={t('s09e.travelRound')}
+                  options={([0, 15, 30, 60] as const).map((m) => ({
+                    value: String(m),
+                    label: m === 0 ? t('s09e.travelRoundNone') : `${m} min`,
+                  }))}
+                  value={String(tt.roundingMinutes)}
+                  onChange={(v) => set({ travelTime: { ...tt, roundingMinutes: Number(v) as 0 | 15 | 30 | 60 } })}
+                />
+              </FieldShell>
+              <SwitchRow
+                title={t('s09e.travelToward')}
+                subtitle={t('s09e.travelTowardHelp')}
+                value={r.travelCountsTowardMinimum}
+                onChange={(travelCountsTowardMinimum) => set({ travelCountsTowardMinimum })}
               />
               <FieldShell label={t('s09e.payAs')}>
                 <Segmented<'percent_of_rate' | 'per_hour'>

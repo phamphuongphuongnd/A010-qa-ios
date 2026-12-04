@@ -232,6 +232,7 @@
     "worked": "{{worked}} worked →",
     "billed": "{{billed}} billed",
     "increment": "{{minutes}}-min increment",
+    "bookedTime": "booked time",
     "plusMileage": "+ mileage {{amount}}",
     "plusTravel": "+ travel time {{amount}}",
     "plusExpense": "+ {{kind}} {{amount}}",

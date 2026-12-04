@@ -89,6 +89,8 @@ export function describeProfile(profile: RateProfile, opts: { portal?: boolean }
 
   const min = p.minimumMinutes > 0 ? minimumPhrase(p.minimumMinutes) : 'No minimum';
   parts.push(`${min}, ${p.roundingMinutes === 0 ? 'no rounding' : `rounded up to ${p.roundingMinutes} min`}`);
+  if (p.vriMinimumMinutes !== null) parts.push(`VRI ${p.vriMinimumMinutes > 0 ? minimumPhrase(p.vriMinimumMinutes) : 'no minimum'}`);
+  if (p.earlyFinish === 'booked') parts.push('Booked time paid when a job ends early');
 
   const ah = p.afterHours;
   if (ah.enabled) {
@@ -100,7 +102,7 @@ export function describeProfile(profile: RateProfile, opts: { portal?: boolean }
     parts.push(`Short notice (under ${p.shortNotice.underHours} h) ${surchargeAmountText(p.shortNotice.amount)}`);
   }
 
-  if (p.cancellationTiers.length) parts.push(cancelText(p.cancellationTiers));
+  if (p.cancellationTiers.length) parts.push(cancelText(p.cancellationTiers) + (p.cancellationClock === 'weekdays' ? ' (weekdays only)' : ''));
   parts.push(`No-show ${formatPercent(p.noShowPercent)}`);
   if (p.payTravelOnLateCancel) parts.push('Travel paid on late cancellations');
 
@@ -112,7 +114,9 @@ export function describeProfile(profile: RateProfile, opts: { portal?: boolean }
     const pay = p.travelTime.pay;
     const rate = pay.unit === 'percent_of_rate' ? `${formatPercent(pay.percent)} of rate` : `${formatUsdShort(pay.cents)}/h`;
     const free = p.travelTime.freeMinutes > 0 ? ` after ${formatDuration(p.travelTime.freeMinutes)}` : '';
-    parts.push(`Travel time ${rate}${free}`);
+    const round = p.travelTime.roundingMinutes > 0 ? `, rounded up to ${p.travelTime.roundingMinutes} min` : '';
+    const toward = p.travelCountsTowardMinimum ? ', counts toward the minimum' : '';
+    parts.push(`Travel time ${rate}${free}${round}${toward}`);
   }
 
   parts.push(invoiceText(p.billing.cycle, p.billing.netDays, opts.portal ?? false));

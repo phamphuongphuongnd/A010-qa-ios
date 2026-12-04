@@ -42,8 +42,11 @@ function sizeSteps(basis: BillingBasis, profile: RateProfile, job: JobInput): Ex
   } else {
     rows.push({ kind: 'step', text: `Booked ${formatDuration(basis.workedMinutes)} (${formatTimeRange(job.bookedStart, job.bookedEnd)})` });
   }
-  if (basis.minimumApplied) {
-    rows.push({ kind: 'step', text: `Raised to ${formatHours(basis.spanMinutes)} (${minimumPhrase(profile.minimumMinutes)})` });
+  if (basis.bookedApplied) {
+    rows.push({ kind: 'step', text: `Billed at the booked ${formatHours(basis.spanMinutes)} (this agency pays booked time when a job ends early)` });
+  } else if (basis.minimumApplied) {
+    const travel = profile.travelCountsTowardMinimum && profile.travelTime.enabled && job.travelMinutes > 0 ? ', travel time counts toward it' : '';
+    rows.push({ kind: 'step', text: `Raised to ${formatHours(basis.spanMinutes)} (${minimumPhrase(basis.minimumMinutes)}${travel})` });
   }
   return rows;
 }
@@ -76,12 +79,13 @@ function travelTimeRow(job: JobInput, profile: RateProfile, line: BilledLine | u
   if (!t.enabled || job.travelMinutes <= 0) return null;
   const rate = `${formatRate(travelHourlyScaled(job, profile) / SCALE)}/h`;
   const amount = line?.amountCents ?? 0;
+  const rounded = t.roundingMinutes > 0 ? ` (rounded up to ${t.roundingMinutes} min)` : '';
   const text =
     t.freeMinutes > 0
       ? `Travel time: ${formatDuration(job.travelMinutes)}, first ${formatDuration(t.freeMinutes)} unpaid → ${
-          line ? `${formatDuration(line.minutes ?? 0)} × ${rate} = ${formatUsd(amount)}` : formatUsd(0)
+          line ? `${formatDuration(line.minutes ?? 0)}${rounded} × ${rate} = ${formatUsd(amount)}` : formatUsd(0)
         }`
-      : `Travel time: ${formatDuration(job.travelMinutes)} × ${rate} = ${formatUsd(amount)}`;
+      : `Travel time: ${formatDuration(job.travelMinutes)}${rounded} × ${rate} = ${formatUsd(amount)}`;
   return { kind: 'line', text, amountCents: amount };
 }
 
@@ -97,7 +101,8 @@ export function explainJob(job: JobInput, profile: RateProfile, billing: JobBill
   if (o.kind === 'cancelled' && basis.notice) {
     const band = tierBand(profile.cancellationTiers, basis.notice.tierIndex, 'long');
     const notice = formatDuration(Math.max(0, basis.notice.minutes));
-    rows.push({ kind: 'step', text: `Cancelled with ${notice} notice (${band} → ${formatPercent(basis.percent)})` });
+    const clock = profile.cancellationClock === 'weekdays' ? ', weekdays only' : '';
+    rows.push({ kind: 'step', text: `Cancelled with ${notice} notice${clock} (${band} → ${formatPercent(basis.percent)})` });
     if (!billing.billable) {
       rows.push({ kind: 'note', text: `Not billable (${band} notice)` });
       rows.push({ kind: 'total', text: 'Total', amountCents: 0 });
@@ -150,7 +155,8 @@ function chargeSentence(job: JobInput, profile: RateProfile, billing: JobBilling
   const parts: string[] = [];
   if (o.kind === 'completed') {
     const worked = `worked ${formatDuration(basis.workedMinutes)}`;
-    if (basis.minimumApplied) parts.push(`${worked}; ${agency} bills a ${minimumPhrase(profile.minimumMinutes)}`);
+    if (basis.bookedApplied) parts.push(`${worked}; ${agency} bills the booked ${formatHours(basis.spanMinutes)}`);
+    else if (basis.minimumApplied) parts.push(`${worked}; ${agency} bills a ${minimumPhrase(basis.minimumMinutes)}`);
     else if (basis.rounded) {
       parts.push(`${worked}, rounded up to ${formatDuration(basis.roundedMinutes)} (${profile.roundingMinutes}-min increment)`);
     } else if (billing.surcharges.length) parts.push(worked);

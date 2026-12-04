@@ -1,7 +1,7 @@
 import { divHalfUp, percentBp } from '../money';
 import { MINUTES_PER_DAY, spanMinutes } from '../time';
 import type { BilledLine, Cents, JobBilling, JobInput, LineTag, LocalDateTime, Minutes, RateProfile, SurchargeKind } from '../types';
-import { type BillingBasis, type BillingContext, billingBasis, inWindow, minutesInWindow, paidMinutes } from './basis';
+import { type BillingBasis, type BillingContext, billingBasis, inWindow, minutesInWindow, paidMinutes, paidTravelMinutes } from './basis';
 import { hourlyScaled, jobRateCents, type SurchargeState, surchargeAmount, surchargeStatesFor } from './surcharges';
 
 const SCALE = 10000;
@@ -41,7 +41,7 @@ export function travelHourlyScaled(job: JobInput, profile: RateProfile): number 
 export function travelTimeLine(job: JobInput, profile: RateProfile): BilledLine | null {
   const t = profile.travelTime;
   if (!t.enabled) return null;
-  const paid = Math.max(0, job.travelMinutes - t.freeMinutes);
+  const paid = paidTravelMinutes(job, profile);
   if (paid === 0) return null;
   const hourly = travelHourlyScaled(job, profile);
   return {
@@ -103,7 +103,7 @@ export function billJob(job: JobInput, profile: RateProfile, ctx: BillingContext
 
   const outcomeTag: LineTag[] =
     job.outcome.kind === 'cancelled' ? ['late_cancel'] : job.outcome.kind === 'no_show' ? ['no_show'] : [];
-  const sizeTag: LineTag[] = basis.minimumApplied ? ['minimum'] : basis.rounded ? ['rounded'] : [];
+  const sizeTag: LineTag[] = basis.bookedApplied ? ['booked_time'] : basis.minimumApplied ? ['minimum'] : basis.rounded ? ['rounded'] : [];
   const parts = splitService(basis, profile, afterHours);
   const split = parts.length > 1;
   const lastInWindow = split ? endsInWindow(basis, profile) : true;
