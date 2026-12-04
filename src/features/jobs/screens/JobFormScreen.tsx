@@ -30,6 +30,7 @@ import { NumberField } from '@/features/agencies/components/NumberField';
 import { t } from '@/i18n';
 import { routes } from '@/routes';
 import { appDeps } from '@/services';
+import { createJobSeries } from '@/services/jobSeries';
 import { createJob, jobLock, updateJob } from '@/services/jobs';
 import { localDateTimeOf } from '@/services/time';
 import { router } from '@/services/router';
@@ -95,6 +96,7 @@ import {
 import { completedParts, estimateParts, outcomeParts, w2Parts, type LiveParts } from '../live';
 import { shortName } from '../model';
 import { SpecialTermsCard } from '../SpecialTerms';
+import { RepeatSection, seriesOf, type RepeatState } from '../series/RepeatSection';
 
 export interface JobFormProps {
   /** Edit this job. */
@@ -148,6 +150,7 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
   const [expenseEdit, setExpenseEdit] = useState<{ index: number | null; draft: ExpenseDraft; start: ExpenseDraft } | null>(null);
   const [expenseErr, setExpenseErr] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<null | (() => void)>(null);
+  const [repeat, setRepeat] = useState<RepeatState | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const ys = useRef<Partial<Record<FieldKey, number>>>({});
 
@@ -271,7 +274,15 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
     try {
       if (!editing) {
         if (draft.mode === 'done') createDoneWithUndo(deps, fields, { expenses: draft.expenses, outcome: actualOutcome(draft) });
-        else {
+        else if (repeat && !payerIsW2) {
+          const series = seriesOf(repeat, draft.date, holidays);
+          if (series.error) {
+            setSaveError(t(`jobs:repeat.errors.${series.error}`));
+            haptics.error();
+            return;
+          }
+          showSnackbar({ message: t('jobs:repeat.snack', { count: createJobSeries(deps, fields, series.dates).length }) });
+        } else {
           const { jobId: id } = createJob(deps, fields);
           showSnackbar({
             message: t('jobs:snack.created', { date: formatShortDate(draft.date) }),
@@ -626,6 +637,8 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
           privacy
           disabled={locked}
         />
+
+        {!editing && !payerIsW2 && draft.mode === 'upcoming' ? <RepeatSection date={draft.date} holidays={holidays} value={repeat} onChange={setRepeat} /> : null}
 
         {editing && jobId !== null ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

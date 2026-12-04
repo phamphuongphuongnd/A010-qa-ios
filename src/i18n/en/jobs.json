@@ -287,6 +287,48 @@
     "notFound": "This job no longer exists.",
     "generic": "Something went wrong. Try again."
   },
+  "repeat": {
+    "title": "Repeat",
+    "off": "Does not repeat",
+    "on": "Repeats",
+    "repeatOn": "Repeat on",
+    "days": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "every": "Repeat every",
+    "everyWeek": "Every week",
+    "everyTwoWeeks": "Every 2 weeks",
+    "ends": "Ends",
+    "endsOnDate": "On a date",
+    "endsAfter": "After N jobs",
+    "lastDay": "Last day",
+    "countLabel": "Number of jobs",
+    "countFormat_one": "{{count}} job",
+    "countFormat_other": "{{count}} jobs",
+    "skipHolidays": "Skip holidays",
+    "skipHolidaysHelp": "Leaves out the holidays that are turned on in Reminders & holidays",
+    "summary_one": "{{count}} job on {{from}}",
+    "summary_other": "{{count}} jobs from {{from}} to {{to}}",
+    "firstLast": "First {{first}} · last {{last}}",
+    "skipped_one": "{{count}} holiday skipped",
+    "skipped_other": "{{count}} holidays skipped",
+    "truncated": "A series holds at most {{max}} jobs, so it stops at {{last}}. Add another series for the rest.",
+    "note": "Each job is added on its own, without a job #. Edit or delete them one by one.",
+    "snack_one": "{{count}} job added",
+    "snack_other": "{{count}} jobs added",
+    "errors": {
+      "noWeekday": "Choose at least one weekday",
+      "endBeforeStart": "The last day is before the first day",
+      "badCount": "Choose at least 1 job",
+      "noDates": "No dates match. Check the weekdays and the last day."
+    }
+  },
   "a11y": {
     "selected": "selected",
     "notSelected": "not selected"
