@@ -9,7 +9,9 @@ export type ServiceErrorCode =
   | 'invoice_not_sent'
   | 'invoice_cannot_reopen'
   | 'invoice_not_short'
-  | 'bad_amount';
+  | 'bad_amount'
+  | 'series_empty'
+  | 'series_too_long';
 
 export class ServiceError extends Error {
   constructor(

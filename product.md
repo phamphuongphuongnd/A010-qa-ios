@@ -189,6 +189,15 @@
 - Lỗi: "Choose an agency or employer" · "End must be after start" (khi bằng nhau) · "A job can't be longer than 16 hours" ·
   "Date is more than a year away".
 - Trùng: cùng agency + Job # đã có → cảnh báo vàng "Job #LKS-55821 already exists on Dec 2" [Save anyway].
+- **Repeat (Upcoming job mới của agency):** khối "Repeat" nằm dưới Note, chỉ hiện khi **tạo mới + Upcoming + payer là agency** (ẩn
+  khi sửa, "Already done", W-2). Mặc định "Does not repeat". Bật lên: chip thứ "Mon…Sun" (mặc định = thứ của ô Date), "Every week" /
+  "Every 2 weeks", "Ends: On a date / After N jobs" (mặc định ngày cuối = Date + 12 tuần, hoặc 10 job), công tắc "Skip holidays"
+  (mặc định bật; bỏ các ngày trong bảng holidays đang bật), dòng tóm tắt sống "12 jobs from Dec 7 to Mar 15" + "First Mon, Dec 7 ·
+  last Mon, Mar 15" (+ "2 holidays skipped"). Tối đa **60 job** một lần; vượt thì cắt và hiện cảnh báo. Lỗi: "Choose at least one
+  weekday" · "The last day is before the first day" · "Choose at least 1 job" · "No dates match…". Ngày đầu của chuỗi là ngày
+  đầu tiên **từ Date trở đi** rơi vào thứ đã chọn (Date không cần trùng thứ). Save = tạo từng job **độc lập** trong một transaction
+  (không cột mới, không mã chuỗi; sửa/xoá một job không đụng job khác): cùng payer, type, giờ, Team, Location, Note, Offered at =
+  lúc mở form, **không Job #**. Snackbar "12 jobs added".
 
 ### S-04 Complete job (sheet)
 - Tiêu đề "Complete job" + tóm tắt "Lakeside · Tue, Nov 17 · Booked 9:00–10:00 AM".
