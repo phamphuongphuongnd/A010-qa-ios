@@ -12,6 +12,7 @@ import {
   dateOf,
   formatRate,
   formatShortDate,
+  MAX_JOB_MINUTES,
   minuteOfDay,
   type ExpenseInput,
   type ExpenseKind,
@@ -25,6 +26,7 @@ import { enabledHolidaySet } from '@/db/repos/holidays';
 import { findJobByNumber, getJob, getJobWithExpenses } from '@/db/repos/jobs';
 import { getSettings, updateSettings } from '@/db/repos/settings';
 import { listW2Sources } from '@/db/repos/w2';
+import { NumberField } from '@/features/agencies/components/NumberField';
 import { t } from '@/i18n';
 import { routes } from '@/routes';
 import { appDeps } from '@/services';
@@ -92,6 +94,7 @@ import {
 } from '../jobForm';
 import { completedParts, estimateParts, outcomeParts, w2Parts, type LiveParts } from '../live';
 import { shortName } from '../model';
+import { SpecialTermsCard } from '../SpecialTerms';
 
 export interface JobFormProps {
   /** Edit this job. */
@@ -201,7 +204,7 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
 
   // Live result.
   let live: LiveParts | null = null;
-  const timesOk = !errors.times && !errors.actual;
+  const timesOk = !errors.times && !errors.actual && !errors.break;
   if (timesOk) {
     try {
       const fields = toFields(draft, { showTravel });
@@ -225,6 +228,10 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
           travelMinutes: fields.travelMin ?? job?.travelMin ?? 0,
           surchargeOverrides: fields.surchargeOverrides ?? {},
           expenses,
+          rateOverrideCents: fields.rateOverrideCents ?? null,
+          flatFeeCents: fields.flatFeeCents ?? null,
+          // The break comes off Actual time only; an Upcoming estimate bills the booked time.
+          unpaidBreakMinutes: showActual ? (fields.unpaidBreakMin ?? 0) : 0,
         };
         const billing = billJob(input, profile, { holidays });
         live = !outcome ? estimateParts(billing) : outcome.kind === 'completed' ? completedParts(input, profile, billing) : outcomeParts(input, profile, billing);
@@ -499,6 +506,26 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
           </View>
         ) : null}
 
+        {showActual && !payerIsW2 ? (
+          <View
+            onLayout={(e) => {
+              ys.current.break = e.nativeEvent.layout.y;
+            }}
+          >
+            <NumberField
+              label={t('jobs:fields.unpaidBreak')}
+              optional
+              value={draft.unpaidBreakMin}
+              onChangeValue={(v) => set({ unpaidBreakMin: v && v > 0 ? v : null })}
+              max={MAX_JOB_MINUTES}
+              suffix={t('jobs:fields.minUnit')}
+              help={(draft.flatFeeCents ?? 0) > 0 ? t('jobs:fields.unpaidBreakFlat') : t('jobs:fields.unpaidBreakHelp')}
+              error={errText('break')}
+              disabled={locked}
+            />
+          </View>
+        ) : null}
+
         {!payerIsW2 ? (
           <FormCard>
             <SwitchRow
@@ -511,6 +538,16 @@ export function JobFormScreen({ jobId = null, from = null, agencyId: presetAgenc
               disabled={locked}
             />
           </FormCard>
+        ) : null}
+
+        {!payerIsW2 ? (
+          <SpecialTermsCard
+            rateOverrideCents={draft.rateOverrideCents}
+            flatFeeCents={draft.flatFeeCents}
+            onChange={set}
+            agencyShort={agencyShort}
+            disabled={locked}
+          />
         ) : null}
 
         {!payerIsW2 ? (

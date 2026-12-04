@@ -198,7 +198,7 @@ export function validateDraft(d: JobDraft, opts: { today: LocalDate; showActual:
   if (opts.showActual) {
     const actual = times(d.actualStart, d.actualEnd);
     if (actual) e.actual = actual;
-    else if ((d.unpaidBreakMin ?? 0) > 0 && d.actualStart !== null && d.actualEnd !== null && (d.unpaidBreakMin ?? 0) >= spanOf(d.actualStart, d.actualEnd)) {
+    else if (!isW2(d.payer) && (d.unpaidBreakMin ?? 0) > 0 && d.actualStart !== null && d.actualEnd !== null && (d.unpaidBreakMin ?? 0) >= spanOf(d.actualStart, d.actualEnd)) {
       e.break = 'breakTooLong';
     }
   }

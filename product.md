@@ -56,6 +56,11 @@
 - Khi Job được đóng (Complete / Cancelled / No-show) → lưu **Rule snapshot** + kết quả tính (các dòng) vào Job. Sửa Rate profile sau
   đó **không** đổi Job cũ; khi Save profile, nếu agency có Job trên hoá đơn đang mở (Draft) → hỏi "Recalculate jobs on open
   invoices with the new rules?" [Keep old rules] [Recalculate]. Job trên hoá đơn đã gửi không bao giờ tự tính lại.
+- **Điều khoản riêng của một Job (Agency Job, khảo sát 4/12 #5, #9):** `rateOverrideCents` ("Hourly rate for this job" — thay Base /
+  Type / Team rate của agency; Surcharge vẫn cộng), `flatFeeCents` ("Flat fee for the service" — thay giờ × giá **và** Surcharge,
+  một dòng dịch vụ = phí trọn gói; × % huỷ / no-show; đi lại + expense hoàn lại vẫn tính; **có cả hai thì flat fee thắng**) và
+  `unpaidBreakMin` ("Unpaid break" — phút nghỉ không lương trừ khỏi Actual trước khi làm tròn / Minimum; chỉ Job Completed; phải
+  nhỏ hơn thời gian Actual). W-2 không có các trường này.
 - **Làm tròn tiền:** mỗi dòng = round half-up(phút × cent/giờ ÷ 60) hoặc (phần mười dặm × cent/dặm ÷ 10). Tổng = cộng các dòng.
 
 ### 3.2 Giá giờ (hourly) của Job
@@ -181,18 +186,27 @@
   (chip 6 loại) · "Date" · "Start" · "End" (bắt buộc; nhãn "(+1 day)" khi qua đêm) · "Team job" (công tắc, ẩn với W-2) ·
   "Offered at" (mặc định = lúc tạo khi Upcoming; trống khi Already done; giải thích "Used for short-notice surcharges") ·
   "Location" (tuỳ chọn, ≤ 40 ký tự, placeholder "e.g. Downtown clinic") · "Note" (tuỳ chọn, ≤ 200 ký tự).
+- **Thẻ "Special terms"** (chỉ Agency Job, ẩn với W-2; thu gọn mặc định, tự mở khi Job đã có điều khoản; khi thu gọn dòng phụ ghi
+  "Flat fee $300.00" / "$90.00/h for this job"): "Hourly rate for this job" (tiền, tuỳ chọn; giải thích "Replaces {agency}’s rate.
+  Surcharges still add.") · "Flat fee for the service" (tiền, tuỳ chọn; giải thích "Replaces hours × rate and Surcharges. Mileage, travel
+  time and reimbursed expenses are still added."; điền cả hai → "Both are filled — the flat fee wins and the hourly rate is not used.") ·
+  chú thích "Only for jobs where you agreed different terms with the agency." Duplicate giữ điều khoản.
 - Dưới ô Location / Note luôn có dòng nhỏ: "Keep it general — no consumer names or health details."
 - Chế độ "Already done": thêm "Actual start" / "Actual end" (mặc định = Booked), "Miles (round trip)", "Travel minutes" (chỉ khi
-  agency trả), "+ Add expense" → Save = Complete luôn.
+  agency trả), **"Unpaid break"** (phút, 0 / trống = không nghỉ; chỉ Agency Job, nằm ngay dưới Actual start / end),
+  "+ Add expense" → Save = Complete luôn.
 - Xem trước dưới cùng (sống): "Estimated: 2.0 h × $60.00 = $120.00" (Upcoming) hoặc tổng thật (Already done).
 - Nút "Save" · khi sửa thêm "Duplicate" và "Delete job" (đỏ; Job trên hoá đơn đã gửi → ẩn, thay bằng dòng khoá S-06).
 - Lỗi: "Choose an agency or employer" · "End must be after start" (khi bằng nhau) · "A job can't be longer than 16 hours" ·
-  "Date is more than a year away".
+  "Date is more than a year away" · "The break can’t be as long as the job" (Unpaid break ≥ thời gian Actual; Save cuộn tới ô này).
+- Xem trước với điều khoản riêng: flat fee → "Estimated · Flat fee · $300.00" (không có "0.0 h"), Already done → "2 h worked → flat fee";
+  có giá riêng → "2.0 h × $90.00" + dòng phụ "rate agreed for this job"; có nghỉ → "1 h 30 min worked → … " + "− 30 min unpaid break".
 - Trùng: cùng agency + Job # đã có → cảnh báo vàng "Job #LKS-55821 already exists on Dec 2" [Save anyway].
 
 ### S-04 Complete job (sheet)
 - Tiêu đề "Complete job" + tóm tắt "Lakeside · Tue, Nov 17 · Booked 9:00–10:00 AM".
-- "Actual start" / "Actual end" (mặc định Booked; nút nhanh "+15 min", "+30 min" cho End) · "Team job" · "Miles (round trip)"
+- "Actual start" / "Actual end" (mặc định Booked; nút nhanh "+15 min", "+30 min" cho End) · "Unpaid break" (phút, Agency Job; lỗi
+  "The break can’t be as long as the job" khoá nút Complete) · "Team job" · "Miles (round trip)"
   (gợi ý số dặm lần trước cùng Location) · "Travel minutes" (nếu agency trả) · chip Surcharge (Auto / On / Off) · "+ Add expense" (S-04a).
 - Khung kết quả sống: "1 h 10 min worked → 2.0 h billed (2-hour minimum)" + "Total $120.00".
 - Nút "Complete" (Primary). Sau Save: snackbar "Added to Lakeside invoice (Nov 16–29)" [Undo] [View].

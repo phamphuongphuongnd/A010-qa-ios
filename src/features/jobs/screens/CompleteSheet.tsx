@@ -28,6 +28,7 @@ import { appDeps } from '@/services';
 import { jobLock } from '@/services/jobs';
 import { router } from '@/services/router';
 import { formatMiles } from '@/domain';
+import { NumberField } from '@/features/agencies/components/NumberField';
 import { Button, Callout, MilesField, SheetFrame, SurchargeChip, SwitchRow, TextButton, TextField, TimeField, Txt } from '@/ui';
 
 import { closeWithUndo, errorText } from '../actions';
@@ -43,6 +44,8 @@ interface State {
   milesTenths: number | null;
   travelMin: number | null;
   overrides: Partial<Record<SurchargeKind, 'on' | 'off'>>;
+  /** Unpaid break in minutes (null = none). */
+  unpaidBreakMin: number | null;
 }
 
 export function CompleteSheet({ jobId }: { jobId: number }) {
@@ -58,6 +61,7 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
           milesTenths: job.milesTenths > 0 ? job.milesTenths : null,
           travelMin: job.travelMin > 0 ? job.travelMin : null,
           overrides: job.surchargeOverrides ?? {},
+          unpaidBreakMin: job.unpaidBreakMin > 0 ? job.unpaidBreakMin : null,
         }
       : null,
   );
@@ -93,6 +97,9 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
   const actualEnd = at(date, s.actualEnd);
   const span = spanOf(s.actualStart, s.actualEnd);
   const timeError = s.actualStart === s.actualEnd ? t('jobs:s03.errors.endAfterStart') : span > MAX_JOB_MINUTES ? t('jobs:s03.errors.tooLong') : null;
+  const breakMin = w2 ? 0 : (s.unpaidBreakMin ?? 0);
+  const breakError = !timeError && breakMin > 0 && breakMin >= span ? t('jobs:s03.errors.breakTooLong') : null;
+  const blocked = !!timeError || !!breakError;
   const set = (patch: Partial<State>) => {
     setS((x) => (x ? { ...x, ...patch } : x));
     setError(null);
@@ -109,10 +116,13 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
     travelMinutes: s.travelMin ?? 0,
     surchargeOverrides: s.overrides,
     expenses: job.expenses.map((e) => ({ kind: e.kind, amountCents: e.amountCents, reimbursable: e.reimbursable })),
+    rateOverrideCents: job.rateOverrideCents,
+    flatFeeCents: job.flatFeeCents,
+    unpaidBreakMinutes: breakMin,
   };
   let live: LiveParts | null = null;
   let chips: ReturnType<typeof surchargeStates> = [];
-  if (!timeError) {
+  if (!blocked) {
     try {
       if (w2) live = w2Parts(actualStart, actualEnd, wage);
       else if (profile) {
@@ -134,11 +144,11 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
     .join(' · ');
 
   const complete = () => {
-    if (timeError) return;
+    if (blocked) return;
     try {
       closeWithUndo(appDeps(), jobId, {
         outcome: { kind: 'completed', actualStart, actualEnd },
-        ...(w2 ? {} : { team: s.team, surchargeOverrides: s.overrides }),
+        ...(w2 ? {} : { team: s.team, surchargeOverrides: s.overrides, unpaidBreakMin: breakMin }),
         milesTenths: s.milesTenths ?? 0,
         travelMin: s.travelMin ?? 0,
       });
@@ -162,7 +172,7 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
               {error}
             </Txt>
           ) : null}
-          <Button label={t('jobs:s04.complete')} icon="check" onPress={complete} disabled={!!lock || !!timeError} block />
+          <Button label={t('jobs:s04.complete')} icon="check" onPress={complete} disabled={!!lock || blocked} block />
         </>
       }
     >
@@ -192,6 +202,17 @@ export function CompleteSheet({ jobId }: { jobId: number }) {
 
       {!w2 ? (
         <>
+          <NumberField
+            label={t('jobs:fields.unpaidBreak')}
+            optional
+            value={s.unpaidBreakMin}
+            onChangeValue={(v) => set({ unpaidBreakMin: v && v > 0 ? v : null })}
+            max={MAX_JOB_MINUTES}
+            suffix={t('jobs:fields.minUnit')}
+            help={(job.flatFeeCents ?? 0) > 0 ? t('jobs:fields.unpaidBreakFlat') : t('jobs:fields.unpaidBreakHelp')}
+            error={breakError}
+            disabled={!!lock}
+          />
           <TwoCol>
             <MilesField
               label={mileage?.entry === 'one_way' ? t('jobs:fields.milesOneWay') : t('jobs:fields.miles')}
