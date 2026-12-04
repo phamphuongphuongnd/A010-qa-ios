@@ -1,8 +1,8 @@
 import { sortedTiers } from '../billing/basis';
 import { formatPercent, formatRate, formatUsdShort } from '../money';
 import { cycleText } from '../periods/periods';
-import { formatDuration, formatWindow } from '../time';
-import type { AssignmentType, BillingCycle, CancellationTier, ExpenseKind, Minutes, RateProfile, SurchargeAmount } from '../types';
+import { formatDuration, formatWindow, WEEKDAY_NAMES } from '../time';
+import type { AssignmentType, BillingCycle, CancellationTier, ExpenseKind, Minutes, PaySchedule, RateProfile, SurchargeAmount } from '../types';
 import { ASSIGNMENT_TYPES } from '../types';
 
 export const ASSIGNMENT_TYPE_LABEL: Record<AssignmentType, string> = {
@@ -70,8 +70,33 @@ function cancelText(tiers: readonly CancellationTier[]): string {
   return `Cancel: ${parts.join(', ')}`;
 }
 
-function invoiceText(cycle: BillingCycle, netDays: number, portal: boolean): string {
-  return portal ? `Portal, ${cycleText(cycle)}, Net ${netDays}` : `Invoice ${cycleText(cycle)}, Net ${netDays}`;
+/** How the agency pays, short: "Net 30", "15th & last day", "Weekly, Fri" (S-08 rows, S-09 summaries, S-12 Terms). */
+export function payTermsShort(netDays: number, schedule: PaySchedule): string {
+  switch (schedule.kind) {
+    case 'net':
+      return `Net ${netDays}`;
+    case 'twice_monthly':
+      return '15th & last day';
+    case 'weekly':
+      return `Weekly, ${WEEKDAY_NAMES[schedule.weekday].slice(0, 3)}`;
+  }
+}
+
+/** The same in a sentence: "Net 30", "paid on the 15th and last day of the month", "paid on Fridays". */
+export function payTermsPhrase(netDays: number, schedule: PaySchedule): string {
+  switch (schedule.kind) {
+    case 'net':
+      return `Net ${netDays}`;
+    case 'twice_monthly':
+      return 'paid on the 15th and last day of the month';
+    case 'weekly':
+      return `paid on ${WEEKDAY_NAMES[schedule.weekday]}s`;
+  }
+}
+
+function invoiceText(billing: RateProfile['billing'], portal: boolean): string {
+  const terms = payTermsPhrase(billing.netDays, billing.paySchedule);
+  return portal ? `Agency portal, ${cycleText(billing.cycle)}, ${terms}` : `Invoice ${cycleText(billing.cycle)}, ${terms}`;
 }
 
 /**
@@ -119,7 +144,8 @@ export function describeProfile(profile: RateProfile, opts: { portal?: boolean }
     parts.push(`Travel time ${rate}${free}${round}${toward}`);
   }
 
-  parts.push(invoiceText(p.billing.cycle, p.billing.netDays, opts.portal ?? false));
+  parts.push(invoiceText(p.billing, opts.portal ?? false));
+  if (p.billing.submitWithinDays !== null) parts.push(`Submit within ${p.billing.submitWithinDays} days of the job`);
   return parts.join(' · ');
 }
 
@@ -134,5 +160,5 @@ const CYCLE_SHORT: Record<BillingCycle['kind'], string> = {
 /** S-08 list row: "$55/h · 2 h min · Every 2 weeks, Net 30" (mockup wording). */
 export function profileSummaryLine(profile: RateProfile): string {
   const min = profile.minimumMinutes > 0 ? `${hoursNumber(profile.minimumMinutes)} h min` : 'No minimum';
-  return `${formatUsdShort(profile.baseRateCents)}/h · ${min} · ${CYCLE_SHORT[profile.billing.cycle.kind]}, Net ${profile.billing.netDays}`;
+  return `${formatUsdShort(profile.baseRateCents)}/h · ${min} · ${CYCLE_SHORT[profile.billing.cycle.kind]}, ${payTermsShort(profile.billing.netDays, profile.billing.paySchedule)}`;
 }

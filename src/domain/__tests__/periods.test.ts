@@ -63,6 +63,32 @@ describe('due date and numbering', () => {
   it('Due = issue + Net X', () => {
     expect(dueDate('2026-11-16', 30)).toBe('2026-12-16');
     expect(dueDate('2026-12-20', 15)).toBe('2027-01-04');
+    expect(dueDate('2026-12-20', 15, { kind: 'net' })).toBe('2027-01-04');
+  });
+  it('twice a month (ASLIS): received 1st–15th → last day of the month, 16th–end → the 15th of the next', () => {
+    const tm = { kind: 'twice_monthly' } as const;
+    expect(dueDate('2026-11-01', 30, tm)).toBe('2026-11-30');
+    expect(dueDate('2026-11-15', 30, tm)).toBe('2026-11-30');
+    expect(dueDate('2026-11-16', 30, tm)).toBe('2026-12-15');
+    expect(dueDate('2026-11-30', 30, tm)).toBe('2026-12-15');
+    expect(dueDate('2026-12-31', 30, tm)).toBe('2027-01-15'); // year end
+    expect(dueDate('2026-12-16', 30, tm)).toBe('2027-01-15');
+    expect(dueDate('2026-12-10', 30, tm)).toBe('2026-12-31');
+    expect(dueDate('2027-02-10', 30, tm)).toBe('2027-02-28'); // February
+    expect(dueDate('2028-02-10', 30, tm)).toBe('2028-02-29'); // leap year
+    expect(dueDate('2027-02-28', 30, tm)).toBe('2027-03-15');
+  });
+  it('weekly: the pay weekday of the week after the issue date (strictly after it)', () => {
+    const fri = { kind: 'weekly', weekday: 5 } as const;
+    expect(dayOfWeek('2026-12-04')).toBe(5);
+    expect(dueDate('2026-12-04', 30, fri)).toBe('2026-12-11'); // issued on the pay weekday itself → next week
+    expect(dueDate('2026-12-02', 30, fri)).toBe('2026-12-11'); // Wednesday → Friday of next week
+    expect(dueDate('2026-11-30', 30, fri)).toBe('2026-12-11'); // Monday
+    expect(dueDate('2026-12-06', 30, fri)).toBe('2026-12-11'); // Sunday still belongs to the week that began Monday Nov 30
+    expect(dueDate('2026-12-07', 30, fri)).toBe('2026-12-18');
+    expect(dueDate('2026-12-30', 30, fri)).toBe('2027-01-08'); // year end
+    expect(dueDate('2026-12-04', 30, { kind: 'weekly', weekday: 1 })).toBe('2026-12-07'); // Monday of next week
+    expect(dueDate('2026-12-04', 30, { kind: 'weekly', weekday: 0 })).toBe('2026-12-13'); // Sunday closes next week
   });
   it('LKS-101, revisions -R1, -R2', () => {
     expect(invoiceNumber('LKS-', 101)).toBe('LKS-101');

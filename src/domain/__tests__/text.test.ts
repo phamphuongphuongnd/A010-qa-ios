@@ -52,12 +52,26 @@ describe('describeProfile (S-09)', () => {
   it('Bridge (portal): 1-hour minimum, twice a month', () => {
     expect(describeProfile(SAMPLE_PROFILES.bridge, { portal: true })).toBe(
       '$48/h · Educational $45 · 1-hour minimum, rounded up to 15 min · Cancel: 24 h+ free, under 24 h 100% · No-show 100% · ' +
-        'Portal, twice a month, Net 30',
+        'Agency portal, twice a month, Net 30',
     );
   });
   it('S-08 one-line summary', () => {
     expect(profileSummaryLine(SAMPLE_PROFILES.lakeside)).toBe('$55/h · 2 h min · Every 2 weeks, Net 30');
     expect(profileSummaryLine({ ...SAMPLE_PROFILES.bridge, minimumMinutes: 90 })).toBe('$48/h · 1.5 h min · Twice a month, Net 30');
+  });
+});
+
+describe('pay schedule and submit deadline wording', () => {
+  const billing = (b: object) => ({ ...SAMPLE_PROFILES.lakeside, billing: { ...SAMPLE_PROFILES.lakeside.billing, ...b } });
+  it('summary line and sentence follow the schedule instead of "Net 30"', () => {
+    expect(profileSummaryLine(billing({ paySchedule: { kind: 'twice_monthly' } }))).toBe('$55/h · 2 h min · Every 2 weeks, 15th & last day');
+    expect(profileSummaryLine(billing({ paySchedule: { kind: 'weekly', weekday: 5 } }))).toBe('$55/h · 2 h min · Every 2 weeks, Weekly, Fri');
+    expect(describeProfile(billing({ paySchedule: { kind: 'twice_monthly' } }))).toMatch(/ · Invoice every 2 weeks, paid on the 15th and last day of the month$/);
+    expect(describeProfile(billing({ paySchedule: { kind: 'weekly', weekday: 5 } }), { portal: true })).toMatch(/ · Agency portal, every 2 weeks, paid on Fridays$/);
+  });
+  it('mentions the submit deadline only when there is one', () => {
+    expect(describeProfile(SAMPLE_PROFILES.lakeside)).not.toContain('Submit within');
+    expect(describeProfile(billing({ submitWithinDays: 30 }))).toMatch(/Net 30 · Submit within 30 days of the job$/);
   });
 });
 

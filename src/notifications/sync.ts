@@ -11,6 +11,7 @@ import { getSettings, updateSettings, type AppSettings } from '@/db/repos/settin
 import { agencies } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { usableLastBackup } from '@/backup/lastBackup';
+import { invoiceDeadline } from '@/features/invoices/deadline';
 
 import type { LocalNotification, NotificationAdapter } from './adapter';
 import { DEFAULT_CLOSE_MINUTE, ID_PREFIX, planNotifications, type PlanInput, type ReminderSwitches } from './plan';
@@ -28,19 +29,32 @@ export function writeReminders(db: AppDb, patch: Partial<RemindersSetting>): voi
   updateSettings(db, { reminders: { ...r, ...patch } as AppSettings['reminders'] });
 }
 
+function localToday(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 export function planInput(db: AppDb): PlanInput {
   const ags = new Map(listAgencies(db, { includeArchived: true }).map((a) => [a.id, a]));
-  const remind = new Map<number, boolean>();
-  const invoices = listInvoices(db, { statuses: ['draft', 'sent', 'submitted'] }).flatMap((inv) => {
+  const billing = new Map<number, { remind: boolean; submitWithinDays: number | null }>();
+  const today = localToday();
+  const invoices = listInvoices(db, { statuses: ['draft', 'finalized', 'sent', 'submitted'] }).flatMap((inv) => {
     const a = ags.get(inv.agencyId);
     if (!a || a.archivedAt) return [];
-    if (!remind.has(a.id)) remind.set(a.id, getRateProfile(db, a.id).billing.remindAtPeriodEnd);
+    if (!billing.has(a.id)) {
+      const b = getRateProfile(db, a.id).billing;
+      billing.set(a.id, { remind: b.remindAtPeriodEnd, submitWithinDays: b.submitWithinDays });
+    }
+    const bill = billing.get(a.id);
+    const unsent = inv.status === 'draft' || inv.status === 'finalized';
+    const deadline = unsent ? invoiceDeadline(db, inv.id, bill?.submitWithinDays ?? null, today) : null;
     return [
       {
         id: inv.id,
         recon: inv.kind === 'reconciliation',
         agencyName: a.name,
-        remindAtPeriodEnd: remind.get(a.id) ?? true,
+        remindAtPeriodEnd: bill?.remind ?? true,
         stored: inv.status,
         periodStart: inv.periodStart,
         periodEnd: inv.periodEnd,
@@ -48,6 +62,7 @@ export function planInput(db: AppDb): PlanInput {
         totalCents: inv.totalCents,
         paidCents: inv.paidCents,
         dueOn: inv.dueOn,
+        submitBy: deadline ? { date: deadline.date, jobs: deadline.jobs } : null,
       },
     ];
   });

@@ -72,6 +72,14 @@
       "all": "No invoices yet."
     }
   },
+  "deadline": {
+    "sendBy": "Send by {{date}}",
+    "sendByToday": "Send by today",
+    "sendByLeft_one": "Send by {{date}} · {{count}} day left",
+    "sendByLeft_other": "Send by {{date}} · {{count}} days left",
+    "past": "Past the agency’s {{days}}-day window — ask the agency before sending",
+    "pastShort": "Past the agency’s {{days}}-day window"
+  },
   "s12": {
     "title": "Invoice",
     "issueDate": "Issue date",
@@ -84,7 +92,7 @@
     "dueIn_one": "{{date}} · in {{count}} day",
     "dueIn_other": "{{date}} · in {{count}} days",
     "dueToday": "{{date}} · today",
-    "dueNet": "{{date}} · Net {{days}}",
+    "dueNet": "{{date}} · {{terms}}",
     "total": "Total",
     "lines": "Lines",
     "noLines": "No billable lines yet. Close a job for this agency and it lands here.",
@@ -164,6 +172,8 @@
     "askTitle": "Did you send {{number}}?",
     "askBody_one": "Marking it sent locks its {{count}} job and starts the Net {{days}} clock (due {{date}}).",
     "askBody_other": "Marking it sent locks its {{count}} jobs and starts the Net {{days}} clock (due {{date}}).",
+    "askBodySchedule_one": "Marking it sent locks its {{count}} job. This agency pays {{terms}} — due {{date}}.",
+    "askBodySchedule_other": "Marking it sent locks its {{count}} jobs. This agency pays {{terms}} — due {{date}}.",
     "notYet": "Not yet",
     "markSent": "Mark as sent",
     "issueDate": "Issue date",
@@ -237,7 +247,7 @@
     "notOpen": "Payments can be recorded once the invoice is sent and has a balance."
   },
   "s15": {
-    "title": "Portal period",
+    "title": "Agency portal period",
     "explain": "{{agency}} uses its own portal. Submit these jobs there, then compare what they pay.",
     "kindLine": "Reconciliation period · {{jobs}}",
     "expected": "Expected",
@@ -252,7 +262,7 @@
     "copied": "Summary copied — {{jobs}} · {{hours}} · {{amount}}. Paste it into the portal.",
     "sheetSubtitle": "{{agency}} · {{period}}",
     "submittedOn": "Submitted on",
-    "portalRef": "Portal reference",
+    "portalRef": "Agency portal reference",
     "submittedSnack": "Marked as submitted.",
     "reopenTitle": "Reopen this period?",
     "reopenBody": "Its jobs can be edited again. Submit the changes in {{agency}}’s portal too.",
@@ -390,6 +400,9 @@
     "periodEnded": "{{agency}}’s period ended — invoice {{period}} is ready ({{amount}}).",
     "readyToSubmitTitle": "Ready to submit",
     "readyToSubmit": "{{agency}}: {{period}} is ready to submit in their portal ({{amount}}).",
+    "deadlineTitle": "Send before the deadline",
+    "deadline_one": "{{count}} job for {{agency}} must be sent by {{date}}.",
+    "deadline_other": "{{count}} jobs for {{agency}} must be sent by {{date}}.",
     "overdueTitle": "Payment overdue",
     "overdue": "{{name}} is overdue — {{amount}} was due {{date}}.",
     "closeTitle": "Close today’s jobs",

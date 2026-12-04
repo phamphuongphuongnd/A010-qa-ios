@@ -1,14 +1,15 @@
 /**
  * S-09f Invoicing: "This agency uses its own portal", Billing cycle (sheet: Per job / Weekly + start day / Every 2 weeks
- * + anchor date / Twice a month / Monthly), Payment terms (Net 7…60 / Custom), prefix + next number (hidden for a
- * portal agency), default invoice note, "Remind me when a period ends".
+ * + anchor date / Twice a month / Monthly), "How does this agency pay?" (Net days: Net 7…60 / Custom · Twice a month, 15th and
+ * last day · Weekly on a weekday), "Agency's deadline to submit" (optional days after the job), prefix + next number (hidden
+ * for an agency-portal agency), default invoice note, "Remind me when a period ends".
  */
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { invoiceNumber, mondayOf, WEEKDAY_NAMES } from '@/domain';
-import type { BillingCycle, RateProfile } from '@/domain/types';
+import type { BillingCycle, PaySchedule, RateProfile } from '@/domain/types';
 import { useTheme } from '@/theme';
 import { Button, Callout, Icon, ChoiceChips, DateField, FieldShell, ListGroup, ListRow, SelectField, Sheet, SwitchRow, TextField, Txt } from '@/ui';
 
@@ -19,6 +20,7 @@ import { cycleLabel } from '../../summary';
 import type { PageProps } from '../SectionScreen';
 
 export const NET_CHOICES = [7, 15, 30, 45, 60] as const;
+const PAY_KINDS: PaySchedule['kind'][] = ['net', 'twice_monthly', 'weekly'];
 const CYCLE_KINDS: BillingCycle['kind'][] = ['per_job', 'weekly', 'biweekly', 'semi_monthly', 'monthly'];
 
 /** A cycle of `kind`, keeping the current day / anchor when there is one. */
@@ -34,6 +36,18 @@ export function cycleOfKind(kind: BillingCycle['kind'], current: BillingCycle, t
   }
 }
 
+type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+/** Pay-schedule chips show Monday first. */
+const WEEKDAY_ORDER: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
+export const DEFAULT_PAY_WEEKDAY: Weekday = 5;
+export const DEFAULT_SUBMIT_DAYS = 30;
+
+/** A pay schedule of `kind`, keeping the chosen weekday when it is already weekly. */
+export function payScheduleOfKind(kind: PaySchedule['kind'], current: PaySchedule): PaySchedule {
+  if (kind === current.kind) return current;
+  return kind === 'weekly' ? { kind, weekday: DEFAULT_PAY_WEEKDAY } : { kind };
+}
+
 export function InvoicingPage({ value, onChange, errors }: PageProps) {
   const { t } = useTranslation('agencies');
   const r = value.rules;
@@ -41,6 +55,8 @@ export function InvoicingPage({ value, onChange, errors }: PageProps) {
   const setBilling = (patch: Partial<RateProfile['billing']>) => onChange({ ...value, rules: { ...r, billing: { ...b, ...patch } } });
   const [cycleOpen, setCycleOpen] = useState(false);
   const [custom, setCustom] = useState(!(NET_CHOICES as readonly number[]).includes(b.netDays));
+  // The days field can be empty (0) while typing; the switch follows the saved value, not the field.
+  const [deadlineOn, setDeadlineOn] = useState(b.submitWithinDays !== null);
 
   return (
     <>
@@ -54,28 +70,83 @@ export function InvoicingPage({ value, onChange, errors }: PageProps) {
       <SelectField label={t('s09f.cycle')} value={cycleLabel(b.cycle)} onPress={() => setCycleOpen(true)} />
 
       <View style={{ gap: 8 }}>
-        <FieldShell label={t('s09f.terms')}>
+        <FieldShell label={t('s09f.pay')}>
           <ChoiceChips
-            accessibilityLabel={t('s09f.terms')}
-            options={[...NET_CHOICES.map((n) => ({ value: String(n), label: t('summary.net', { days: n }) })), { value: 'custom', label: t('s09f.custom') }]}
-            value={custom ? 'custom' : String(b.netDays)}
-            onChange={(v) => {
-              if (v === 'custom') setCustom(true);
-              else {
-                setCustom(false);
-                setBilling({ netDays: Number(v) });
-              }
-            }}
+            accessibilityLabel={t('s09f.pay')}
+            options={PAY_KINDS.map((k) => ({ value: k, label: t(`s09f.pay_${k}`) }))}
+            value={b.paySchedule.kind}
+            onChange={(k) => setBilling({ paySchedule: payScheduleOfKind(k as PaySchedule['kind'], b.paySchedule) })}
           />
         </FieldShell>
-        {custom ? (
+        {b.paySchedule.kind === 'twice_monthly' ? (
+          <Txt variant="caption" color="inkMuted">
+            {t('s09f.payTwiceHelp')}
+          </Txt>
+        ) : null}
+        {b.paySchedule.kind === 'weekly' ? (
+          <>
+            <FieldShell label={t('s09f.payWeekday')}>
+              <ChoiceChips
+                accessibilityLabel={t('s09f.payWeekday')}
+                options={WEEKDAY_ORDER.map((d) => ({ value: String(d), label: WEEKDAY_NAMES[d].slice(0, 3) }))}
+                value={String(b.paySchedule.weekday)}
+                onChange={(v) => setBilling({ paySchedule: { kind: 'weekly', weekday: Number(v) as Weekday } })}
+              />
+            </FieldShell>
+            <Txt variant="caption" color="inkMuted">
+              {t('s09f.payWeeklyHelp')}
+            </Txt>
+          </>
+        ) : null}
+      </View>
+
+      {b.paySchedule.kind === 'net' ? (
+        <View style={{ gap: 8 }}>
+          <FieldShell label={t('s09f.terms')}>
+            <ChoiceChips
+              accessibilityLabel={t('s09f.terms')}
+              options={[...NET_CHOICES.map((n) => ({ value: String(n), label: t('summary.net', { days: n }) })), { value: 'custom', label: t('s09f.custom') }]}
+              value={custom ? 'custom' : String(b.netDays)}
+              onChange={(v) => {
+                if (v === 'custom') setCustom(true);
+                else {
+                  setCustom(false);
+                  setBilling({ netDays: Number(v) });
+                }
+              }}
+            />
+          </FieldShell>
+          {custom ? (
+            <NumberField
+              label={t('s09f.customDays')}
+              suffix={t('units.days')}
+              max={365}
+              value={b.netDays}
+              onChangeValue={(d) => setBilling({ netDays: d ?? 0 })}
+              error={errors.netDays || null}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={{ gap: 8 }}>
+        <SwitchRow
+          title={t('s09f.deadline')}
+          subtitle={t('s09f.deadlineHelp')}
+          value={deadlineOn}
+          onChange={(on) => {
+            setDeadlineOn(on);
+            setBilling({ submitWithinDays: on ? DEFAULT_SUBMIT_DAYS : null });
+          }}
+        />
+        {deadlineOn ? (
           <NumberField
-            label={t('s09f.customDays')}
+            label={t('s09f.deadlineDays')}
             suffix={t('units.days')}
             max={365}
-            value={b.netDays}
-            onChangeValue={(d) => setBilling({ netDays: d ?? 0 })}
-            error={errors.netDays || null}
+            value={b.submitWithinDays ?? 0}
+            onChangeValue={(d) => setBilling({ submitWithinDays: d ?? 0 })}
+            error={errors.submitWithinDays || null}
           />
         ) : null}
       </View>

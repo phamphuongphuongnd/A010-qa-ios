@@ -1,5 +1,5 @@
 import { addDays, dayOfWeek, daysBetween, daysInMonth, toDayNumber } from '../time';
-import type { BillingCycle, LocalDate } from '../types';
+import type { BillingCycle, LocalDate, PaySchedule } from '../types';
 
 export type Period = { start: LocalDate; end: LocalDate };
 
@@ -48,9 +48,29 @@ export function periodEnded(period: Period, today: LocalDate): boolean {
   return daysBetween(period.end, today) > 0;
 }
 
-/** Due date = Issue date + Net X days (§3.8). */
-export function dueDate(issued: LocalDate, netDays: number): LocalDate {
-  return addDays(issued, netDays);
+/**
+ * Due date (§3.8) from the date the agency received the invoice (Issue date / Submitted date):
+ * net (default) → issued + `netDays` · twice_monthly → received 1st–15th is paid on the last day of that month, received
+ * 16th–end is paid on the 15th of the next month (ASLIS) · weekly → `weekday` of the Monday–Sunday week after the one holding
+ * `issued`, so a Wednesday invoice paid on Fridays is due the Friday of next week and an invoice issued on the pay weekday itself
+ * is due 7 days later.
+ */
+export function dueDate(issued: LocalDate, netDays: number, schedule: PaySchedule = { kind: 'net' }): LocalDate {
+  switch (schedule.kind) {
+    case 'net':
+      return addDays(issued, netDays);
+    case 'twice_monthly': {
+      const [y, m, d] = issued.split('-').map(Number);
+      toDayNumber(issued); // validates
+      if (d <= 15) return `${issued.slice(0, 7)}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+      const [ny, nm] = m === 12 ? [y + 1, 1] : [y, m + 1];
+      return `${String(ny).padStart(4, '0')}-${String(nm).padStart(2, '0')}-15`;
+    }
+    case 'weekly': {
+      const nextMonday = addDays(mondayOf(issued), 7);
+      return addDays(nextMonday, (schedule.weekday + 6) % 7);
+    }
+  }
 }
 
 /** Monday of the week holding `date` — the default "Every 2 weeks" anchor (§5.1 "neo Monday tuần này"). */

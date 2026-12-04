@@ -208,6 +208,34 @@ describe('per job and portal agencies', () => {
   });
 });
 
+describe('pay schedule drives the Due date', () => {
+  it('twice a month: sent Nov 20 → due Dec 15; weekly Friday: sent Wed Dec 2 → Fri Dec 11; net unchanged', () => {
+    const twice = agency({ ...LAKESIDE, billing: { ...LAKESIDE.billing, paySchedule: { kind: 'twice_monthly' } } }, false, 'ASL Twice');
+    const a1 = closeJob(deps, job(twice, '2026-11-17'), complete('2026-11-17')).invoiceId!;
+    markInvoiceSent(deps, a1, '2026-11-20');
+    expect(getInvoice(db, a1)).toMatchObject({ issuedOn: '2026-11-20', dueOn: '2026-12-15' });
+    markInvoiceSent(deps, a1, '2026-11-12'); // editing the date of a sent invoice follows the rule again
+    expect(getInvoice(db, a1)!.dueOn).toBe('2026-11-30');
+
+    const weekly = agency({ ...LAKESIDE, billing: { ...LAKESIDE.billing, paySchedule: { kind: 'weekly', weekday: 5 } } }, false, 'Weekly Agency');
+    const a2 = closeJob(deps, job(weekly, '2026-11-17'), complete('2026-11-17')).invoiceId!;
+    markInvoiceSent(deps, a2, '2026-12-02');
+    expect(getInvoice(db, a2)!.dueOn).toBe('2026-12-11');
+
+    const net = agency(LAKESIDE, false, 'Net Agency');
+    const a3 = closeJob(deps, job(net, '2026-11-17'), complete('2026-11-17')).invoiceId!;
+    markInvoiceSent(deps, a3, '2026-12-02');
+    expect(getInvoice(db, a3)!.dueOn).toBe('2027-01-01');
+  });
+
+  it('portal period submitted under a pay schedule', () => {
+    const a = agency({ ...BRIDGE, billing: { ...BRIDGE.billing, paySchedule: { kind: 'twice_monthly' } } }, true, 'Bridge Access Network');
+    const id = closeJob(deps, job(a, '2026-11-16', { type: 'educational' }), complete('2026-11-16', '10:20')).invoiceId!;
+    markReconSubmitted(deps, id, { submittedOn: '2026-12-16' });
+    expect(getInvoice(db, id)!.dueOn).toBe('2027-01-15');
+  });
+});
+
 describe('Finalize, Mark as sent, lock, Reopen', () => {
   function sentInvoice() {
     const a = agency();

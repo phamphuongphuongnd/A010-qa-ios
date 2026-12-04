@@ -4,6 +4,8 @@
  * - "Lakeside's period ended — invoice Nov 16–29 is ready ($978.00)." → S-12, 9:00 AM the day after the period ends
  *   (agency "Remind me when a period ends" + S-21 "Invoice period ended");
  * - "Bridge: Nov 16–30 is ready to submit in their portal ($298.50)." → S-15 (portal agency);
+ * - "2 jobs for Lakeside must be sent by Dec 11." → S-12, 9:00 AM the day before the earliest agency submit deadline
+ *   of an unsent invoice (agency "Agency's deadline to submit"; same switch as "Invoice period ended");
  * - "MLLS-6 is overdue — $637.50 was due Nov 16." → S-12, 9:00 AM the day after the Due date;
  * - "2 jobs from today still need closing." → S-02, at the chosen time (default 7:00 PM), only on days with a job
  *   still open by then (the next 7 days are planned; every sync replans);
@@ -50,6 +52,8 @@ export interface PlanInvoice {
   totalCents: number;
   paidCents: number;
   dueOn: LocalDate | null;
+  /** Earliest agency deadline to submit a job of this unsent invoice, with how many jobs share it; null = no window. */
+  submitBy?: { date: LocalDate; jobs: number } | null;
 }
 
 export interface PlanInput {
@@ -110,6 +114,18 @@ export function planNotifications(input: PlanInput, now: Date): LocalNotificatio
                 url: routes.invoice(inv.id) as string,
               },
         );
+      }
+    }
+    if (s.periodEnd && inv.submitBy && (inv.stored === 'draft' || inv.stored === 'finalized')) {
+      const at = localDateAt(addDays(inv.submitBy.date, -1), PERIOD_MINUTE);
+      if (future(at)) {
+        out.push({
+          id: `${ID_PREFIX}deadline-${inv.id}`,
+          title: t('invoices:notify.deadlineTitle'),
+          body: t('invoices:notify.deadline', { count: inv.submitBy.jobs, agency: short, date: formatShortDate(inv.submitBy.date) }),
+          at,
+          url: (inv.recon ? routes.recon(inv.id) : routes.invoice(inv.id)) as string,
+        });
       }
     }
     const left = inv.totalCents - inv.paidCents;

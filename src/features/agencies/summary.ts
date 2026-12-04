@@ -10,6 +10,7 @@ import {
   formatPercent,
   formatUsdShort,
   invoiceNumber,
+  payTermsShort,
   roundUpMinutes,
   sortedTiers,
   tierBand,
@@ -89,7 +90,7 @@ export function cycleLabel(c: BillingCycle): string {
 export const cycleName = (c: BillingCycle) => t(`agencies:cycle.${c.kind}`);
 
 export function invoicingSummary(p: RateProfile, portal: boolean): string {
-  const net = t('agencies:summary.net', { days: p.billing.netDays });
+  const net = payTermsShort(p.billing.netDays, p.billing.paySchedule);
   if (portal) return [t('agencies:summary.portal'), cycleName(p.billing.cycle), net].join(SEP);
   const next = t('agencies:summary.nextNumber', { number: invoiceNumber(p.billing.prefix, p.billing.nextNumber, 0) });
   return [cycleName(p.billing.cycle), net, next].join(SEP);

@@ -167,7 +167,7 @@ describe.each<[Scheme, number]>([
   it('renders every main component with its words', async () => {
     const root = await render(<Kit />, scheme);
     const all = texts(root.container).join('|');
-    const words = ['Today', 'Needs closing', 'Cancelled — billable', 'Portal', 'W-2', '#LKS-55790', 'est.', 'Total', 'Rules as of Nov 17, 2026', 'mi', '10:10 AM', 'End must be after start', '2 / 200', 'Keep it general — no consumer names or health details.', 'Undo', 'No jobs match these filters.'];
+    const words = ['Today', 'Needs closing', 'Cancelled — billable', 'Agency portal', 'W-2', '#LKS-55790', 'est.', 'Total', 'Rules as of Nov 17, 2026', 'mi', '10:10 AM', 'End must be after start', '2 / 200', 'Keep it general — no consumer names or health details.', 'Undo', 'No jobs match these filters.'];
     for (const w of words) expect(all).toContain(w);
     // Inputs show their value as a prop: money "12.00" (2 decimals), miles "12.5" (1 decimal).
     const values = root.container.queryAll((n) => n.type === 'TextInput').map((n) => n.props.value);

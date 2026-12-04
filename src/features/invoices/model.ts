@@ -26,8 +26,9 @@ import {
   daysOverdue,
   formatMiles,
   dateOf,
+  payTermsShort,
 } from '@/domain';
-import type { LineGroup, LineTag, LocalDate, RateProfile, SurchargeKind } from '@/domain/types';
+import type { LineGroup, LineTag, LocalDate, PaySchedule, RateProfile, SurchargeKind } from '@/domain/types';
 import { t } from '@/i18n';
 
 import { getAgency, getRateProfile, listAgencies } from '@/db/repos/agencies';
@@ -38,6 +39,8 @@ import { listPayments } from '@/db/repos/payments';
 import { rawRows } from '@/db/raw';
 import type { Agency, AppDb, InvoiceLine, Job, Payment } from '@/db/types';
 import { invoiceStatus, type InvoiceDisplayStatus } from '@/services/invoicing';
+
+import { invoiceDeadline, type SubmitDeadline } from './deadline';
 import { toJobInput } from '@/services/jobs';
 import type { InvoicesSegment } from '@/routes';
 
@@ -530,6 +533,11 @@ export interface InvoiceDetailModel {
   submittedOn: LocalDate | null;
   portalRef: string | null;
   netDays: number;
+  /** How the agency pays (the Due date rule) and its short text: "Net 30", "15th & last day", "Weekly, Fri". */
+  paySchedule: PaySchedule;
+  termsText: string;
+  /** Earliest agency deadline to submit this unsent invoice's jobs; null = no window, or already sent. */
+  deadline: SubmitDeadline | null;
   overdueDays: number;
   closedShortCents: number;
   pdfPath: string | null;
@@ -625,6 +633,9 @@ export function invoiceDetail(db: AppDb, id: number, today: LocalDate): InvoiceD
     submittedOn: inv.submittedOn,
     portalRef: inv.portalRef,
     netDays: rules.billing.netDays,
+    paySchedule: rules.billing.paySchedule,
+    termsText: payTermsShort(rules.billing.netDays, rules.billing.paySchedule),
+    deadline: sent ? null : invoiceDeadline(db, id, rules.billing.submitWithinDays, today),
     overdueDays: status === 'overdue' && inv.dueOn ? daysOverdue(inv.dueOn, today) : 0,
     closedShortCents,
     pdfPath: inv.pdfPath,

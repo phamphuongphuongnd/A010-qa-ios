@@ -40,7 +40,7 @@ export function businessReady(b: BusinessInfo): boolean {
 export function docFromModel(m: InvoiceDetailModel, business: BusinessInfo, today: LocalDate): InvoiceDoc | null {
   if (m.recon || !m.number) return null;
   const issuedOn = m.issuedOn ?? today;
-  const due = m.dueOn ?? dueDate(issuedOn, m.netDays);
+  const due = m.dueOn ?? dueDate(issuedOn, m.netDays, m.paySchedule);
   const balance = m.stored === 'closed_short' ? 0 : Math.max(0, m.totalCents - m.paidCents);
   const name = business.yourName.trim() || business.businessName.trim();
   return {

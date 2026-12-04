@@ -25,6 +25,7 @@ import { Button, ButtonRow, Callout, Card, ConfirmDialog, EmptyState, NavBar, Sc
 
 import { HeaderCard, LinesScreen, PaymentsCard, PossibleCuts, Section } from '../components/InvoiceParts';
 import { TextSheet } from '../components/TextSheet';
+import { deadlineText } from '../deadline';
 import { businessReady } from '../document';
 import { useToday } from '../hooks';
 import { invoiceDetail, type InvoiceDetailModel, type LineView, type PaymentView } from '../model';
@@ -39,14 +40,14 @@ export function dueText(m: InvoiceDetailModel, today: string): string {
   if ((m.status === 'sent' || m.status === 'partially_paid' || m.status === 'submitted') && days >= 0) {
     return days === 0 ? t('invoices:s12.dueToday', { date }) : t('invoices:s12.dueIn', { date, count: days });
   }
-  return t('invoices:s12.dueNet', { date, days: m.netDays });
+  return t('invoices:s12.dueNet', { date, terms: m.termsText });
 }
 
 export function headerMeta(m: InvoiceDetailModel, today: string): [string, string][] {
   if (!m.sent) {
     return [
       [t('invoices:s12.issueDate'), t('invoices:s12.issueDateDraft')],
-      [t('invoices:s12.terms'), t('invoices:common.net', { days: m.netDays })],
+      [t('invoices:s12.terms'), m.termsText],
       [t('invoices:s12.number'), m.number ?? t('invoices:s12.numberDraft', { number: m.nextNumber ?? '' })],
     ];
   }
@@ -142,6 +143,11 @@ export function InvoiceDetailScreen() {
             {m.status === 'overdue' && m.dueOn ? (
               <Callout tone="alert">
                 {t('invoices:s12.overdueBanner', { count: m.overdueDays, amount: formatUsd(m.outstandingCents), date: formatDayDate(m.dueOn) })}
+              </Callout>
+            ) : null}
+            {m.deadline ? (
+              <Callout tone={m.deadline.warn ? 'warn' : 'neutral'} icon="clock">
+                {deadlineText(m.deadline)}
               </Callout>
             ) : null}
             <HeaderCard

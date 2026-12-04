@@ -160,11 +160,15 @@ export function InvoicePdfScreen() {
       <ConfirmDialog
         visible={ask}
         title={t('invoices:s13.askTitle', { number: doc.number })}
-        body={t('invoices:s13.askBody', {
-          count: m.jobsCount,
-          days: m.netDays,
-          date: formatLongDate(dueDate(issuedOn, m.netDays)),
-        })}
+        body={
+          m.paySchedule.kind === 'net'
+            ? t('invoices:s13.askBody', { count: m.jobsCount, days: m.netDays, date: formatLongDate(dueDate(issuedOn, m.netDays)) })
+            : t('invoices:s13.askBodySchedule', {
+                count: m.jobsCount,
+                terms: m.termsText,
+                date: formatLongDate(dueDate(issuedOn, m.netDays, m.paySchedule)),
+              })
+        }
         cancelLabel={t('invoices:s13.notYet')}
         confirmLabel={t('invoices:s13.markSent')}
         onCancel={() => setAsk(false)}

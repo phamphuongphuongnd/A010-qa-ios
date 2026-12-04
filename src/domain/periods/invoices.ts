@@ -1,5 +1,5 @@
-import { daysBetween } from '../time';
-import type { Cents, LineTag, LocalDate } from '../types';
+import { addDays, dateOf, daysBetween } from '../time';
+import type { Cents, LineTag, LocalDate, LocalDateTime } from '../types';
 
 /** "LKS-101", revision 1 → "LKS-101-R1" (§3.8). Numbers are given at Finalize, never to a Draft. */
 export function invoiceNumber(prefix: string, number: number, revision = 0): string {
@@ -65,6 +65,21 @@ export function outstandingCents(s: Pick<InvoiceState, 'totalCents' | 'paidCents
 export function daysOverdue(dueOn: LocalDate, today: LocalDate): number {
   return Math.max(0, daysBetween(dueOn, today));
 }
+
+// ---------- Agency deadline to submit a job (E1) ----------
+
+/** The last day the agency takes a job: the date of its Booked end + `days` (profile.billing.submitWithinDays). */
+export function submitDeadline(bookedEnd: LocalDateTime, days: number): LocalDate {
+  return addDays(dateOf(bookedEnd), days);
+}
+
+/** Days left to send by `deadline` on `today`: 0 = today is the last day, negative = past. */
+export function daysToDeadline(deadline: LocalDate, today: LocalDate): number {
+  return daysBetween(today, deadline);
+}
+
+/** "Warning" from this many days left (or past). */
+export const DEADLINE_WARN_DAYS = 2;
 
 // ---------- Short-pay: "Possible cuts" (§3.9) ----------
 
