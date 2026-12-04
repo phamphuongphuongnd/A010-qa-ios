@@ -17,4 +17,8 @@ config.transformer.getTransformOptions = async (...args) => {
   return { ...base, transform: { ...base.transform, inlineRequires: true } };
 };
 
+// perf5: reanimated / worklets are never imported by the app, but gesture-handler tries to require them (in try / catch)
+// and npm installs them as peers of react-native-drawer-layout. Block them so the bundle stays without their ~MB of JS.
+config.resolver.blockList = [].concat(config.resolver.blockList ?? [], [/node_modules[\\/]react-native-(reanimated|worklets)[\\/].*/]);
+
 module.exports = config;

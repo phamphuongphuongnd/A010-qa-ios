@@ -25,7 +25,7 @@ describe('font scale refresh in MainActivity (B-05)', () => {
   it('adds an onConfigurationChanged override when there is none, once', () => {
     const out = addFontScaleRefresh(MAIN);
     expect(out).toContain('override fun onConfigurationChanged');
-    expect(out).toContain('DeviceInfoModule::class.java)?.onHostResume()');
+    expect(out).toContain('getNativeModule("DeviceInfo")');
     expect(addFontScaleRefresh(out)).toBe(out);
   });
   it('goes into the override the tablet-rotation plugin already wrote (no second override)', () => {

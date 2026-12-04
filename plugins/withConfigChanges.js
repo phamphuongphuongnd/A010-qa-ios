@@ -18,8 +18,9 @@ function addConfigChanges(value) {
 
 const MARKER = 'B-05 refresh font scale';
 const REFRESH = `    // ${MARKER}: DeviceInfoModule re-reads fontScale only on resume; a configuration change handled in place never resumes.
-    (application as? com.facebook.react.ReactApplication)?.reactHost?.currentReactContext
-      ?.getNativeModule(com.facebook.react.modules.deviceinfo.DeviceInfoModule::class.java)?.onHostResume()
+    // (DeviceInfoModule is an internal Kotlin class: reached by its name, as the LifecycleEventListener it is.)
+    ((application as? com.facebook.react.ReactApplication)?.reactHost?.currentReactContext
+      ?.getNativeModule("DeviceInfo") as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()
 `;
 
 /** Adds the refresh call to MainActivity.onConfigurationChanged (creating the override when there is none). */
