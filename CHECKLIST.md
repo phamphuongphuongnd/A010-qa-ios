@@ -59,11 +59,11 @@
   - [ ] A. Mỗi agency chọn ca kết thúc sớm: trả giờ đặt / giờ thực (đổi ADR 0001; mặc định agency mới = giờ thực, giữ hành vi cũ) — 4/12 code + jest xong, chờ thử máy (S-09b)
   - [ ] B. Huỷ theo giờ / ngày làm việc (bỏ cuối tuần), tuỳ chọn thêm — 4/12 code + jest xong, chờ thử máy (S-09d)
   - [ ] C. Tối thiểu riêng tại chỗ / VRI · giờ đi lại tính vào tối thiểu · làm tròn đi lại ¼ giờ (tuỳ chọn) — 4/12 code + jest xong, chờ thử máy (S-09b, S-09e)
-  - [ ] D. Job: ghi đè giá / giá trọn gói · giờ nghỉ không lương
-  - [ ] E. Hạn nộp theo agency + nhắc · cờ "đã báo agency ca kéo dài"
-  - [ ] F. Lịch trả theo agency (ngày 15 / cuối tháng, hàng tuần) thay Net X · đổi chip "Portal" → "Agency portal"
-  - [ ] G. Portal ngang hàng hoá đơn: trạng thái từng ca "đã đóng / đã nộp trong cổng"
-  - [ ] H. Ca lặp theo học kỳ (Phương chọn dù khảo sát khuyên chờ lời kể thật về luồng ghi ca)
+  - [ ] D. Job: ghi đè giá / giá trọn gói · giờ nghỉ không lương — 4/12 engine + cột DB (migration 0001) xong; giao diện: phiên a010-realism-d (wt/realism-d)
+  - [ ] E. Hạn nộp theo agency + nhắc · cờ "đã báo agency ca kéo dài" — trường profile xong; hạn nộp: a010-realism-ef (wt/realism-ef), cờ ca kéo dài: a010-realism-g (wt/realism-g)
+  - [ ] F. Lịch trả theo agency (ngày 15 / cuối tháng, hàng tuần) thay Net X · đổi chip "Portal" → "Agency portal" — a010-realism-ef (wt/realism-ef)
+  - [ ] G. Portal ngang hàng hoá đơn: trạng thái từng ca "đã đóng / đã nộp trong cổng" — a010-realism-g (wt/realism-g)
+  - [ ] H. Ca lặp theo học kỳ (Phương chọn dù khảo sát khuyên chờ lời kể thật về luồng ghi ca) — a010-realism-h (wt/realism-h)
   - [ ] Cập nhật dữ liệu mẫu §8 + test §3.11, báo cáo A010, rồi gộp `dev` → `main`
 
 ## iOS — theo dõi riêng (Phương 4/12: chưa có máy thật; Bước 1–6 theo Android, iOS vẫn thử CI và ghi tiến độ)
