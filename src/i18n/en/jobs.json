@@ -58,7 +58,8 @@
       "endAfterStart": "End must be after start",
       "tooLong": "A job can't be longer than 16 hours",
       "tooFar": "Date is more than a year away",
-      "timeMissing": "Choose a start and an end"
+      "timeMissing": "Choose a start and an end",
+      "breakTooLong": "The break can’t be as long as the job"
     }
   },
   "s04": {
@@ -200,7 +201,24 @@
     "location": "Location",
     "locationPlaceholder": "e.g. Downtown clinic",
     "note": "Note",
-    "notePlaceholder": "Parking, building entrance…"
+    "notePlaceholder": "Parking, building entrance…",
+    "unpaidBreak": "Unpaid break",
+    "unpaidBreakHelp": "Taken off the Actual time. 0 = none.",
+    "unpaidBreakFlat": "A flat fee doesn’t depend on the hours."
+  },
+  "terms": {
+    "title": "Special terms",
+    "empty": "A different rate or a flat fee for this job",
+    "summaryRate": "{{rate}}/h for this job",
+    "summaryFlat": "Flat fee {{amount}}",
+    "rate": "Hourly rate for this job",
+    "rateHelp": "Replaces {{agency}}’s rate. Surcharges still add.",
+    "flat": "Flat fee for the service",
+    "flatHelp": "Replaces hours × rate and Surcharges. Mileage, travel time and reimbursed expenses are still added.",
+    "flatWins": "Both are filled — the flat fee wins and the hourly rate is not used.",
+    "footnote": "Only for jobs where you agreed different terms with the agency.",
+    "expandA11y": "Special terms, collapsed",
+    "collapseA11y": "Special terms, expanded"
   },
   "expense": {
     "add": "Add expense",
@@ -234,6 +252,9 @@
     "increment": "{{minutes}}-min increment",
     "bookedTime": "booked time",
     "flatFee": "flat fee",
+    "flatFeeCalc": "Flat fee",
+    "rateAgreed": "rate agreed for this job",
+    "unpaidBreak": "− {{duration}} unpaid break",
     "plusMileage": "+ mileage {{amount}}",
     "plusTravel": "+ travel time {{amount}}",
     "plusExpense": "+ {{kind}} {{amount}}",

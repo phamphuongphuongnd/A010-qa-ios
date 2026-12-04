@@ -171,6 +171,104 @@ describe('S-03 job form', () => {
   });
 });
 
+describe('S-03 / S-04 special terms (rate for this job, flat fee, unpaid break)', () => {
+  const base = () => newDraft({ now: NOW, mode: 'done', lastPayer: { agencyId: 3 } });
+  const today = '2026-12-02';
+
+  it('draft ↔ fields round trip', () => {
+    const d: JobDraft = { ...base(), rateOverrideCents: 9000, flatFeeCents: 25000, actualStart: 8 * 60, actualEnd: 10 * 60, unpaidBreakMin: 30 };
+    expect(toFields(d, { showTravel: true })).toMatchObject({ rateOverrideCents: 9000, flatFeeCents: 25000, unpaidBreakMin: 30 });
+    // Nothing typed → null / 0 (not undefined: updateJob must clear a term the user emptied).
+    expect(toFields(base(), { showTravel: true })).toMatchObject({ rateOverrideCents: null, flatFeeCents: null, unpaidBreakMin: 0 });
+    const j = job({ status: 'completed', actualStart: '2026-12-02T08:00', actualEnd: '2026-12-02T10:00', rateOverrideCents: 9000, flatFeeCents: null, unpaidBreakMin: 30 });
+    const back = draftFromJob(j, []);
+    expect(back).toMatchObject({ rateOverrideCents: 9000, flatFeeCents: null, unpaidBreakMin: 30 });
+    expect(isDirty(back, draftFromJob(j, []))).toBe(false);
+    expect(isDirty({ ...back, flatFeeCents: 1 }, back)).toBe(true);
+    expect(draftFromJob(job({ unpaidBreakMin: 0 }), []).unpaidBreakMin).toBeNull();
+  });
+
+  it('Duplicate keeps the agreed terms but not the break', () => {
+    const j = job({ status: 'completed', rateOverrideCents: 9000, flatFeeCents: 25000, unpaidBreakMin: 30, actualStart: '2026-11-17T09:00', actualEnd: '2026-11-17T11:00' });
+    expect(duplicateDraft(j, { now: NOW })).toMatchObject({ rateOverrideCents: 9000, flatFeeCents: 25000, unpaidBreakMin: null });
+  });
+
+  it('a break as long as the actual time is an error that Save scrolls to (after Actual)', () => {
+    const d: JobDraft = { ...base(), actualStart: 9 * 60, actualEnd: 10 * 60 };
+    expect(validateDraft({ ...d, unpaidBreakMin: 30 }, { today, showActual: true })).toEqual({});
+    expect(validateDraft({ ...d, unpaidBreakMin: 59 }, { today, showActual: true })).toEqual({});
+    expect(validateDraft({ ...d, unpaidBreakMin: 60 }, { today, showActual: true })).toEqual({ break: 'breakTooLong' });
+    expect(validateDraft({ ...d, unpaidBreakMin: 90 }, { today, showActual: true }).break).toBe('breakTooLong');
+    // Across midnight the span is 22:00 → 01:00 = 180 min.
+    const night: JobDraft = { ...d, actualStart: 22 * 60, actualEnd: 60 };
+    expect(validateDraft({ ...night, unpaidBreakMin: 179 }, { today, showActual: true }).break).toBeUndefined();
+    expect(validateDraft({ ...night, unpaidBreakMin: 180 }, { today, showActual: true }).break).toBe('breakTooLong');
+    // Not shown (Upcoming) → not checked; a time error comes first; 0 / empty is "no break".
+    expect(validateDraft({ ...d, unpaidBreakMin: 90 }, { today, showActual: false }).break).toBeUndefined();
+    expect(validateDraft({ ...d, actualEnd: 9 * 60, unpaidBreakMin: 90 }, { today, showActual: true })).toEqual({ actual: 'endAfterStart' });
+    expect(validateDraft({ ...d, unpaidBreakMin: 0 }, { today, showActual: true })).toEqual({});
+    expect(firstError({ break: 'breakTooLong', times: 'x' })).toBe('times');
+    expect(firstError({ break: 'breakTooLong' })).toBe('break');
+  });
+
+  it('W-2 ignores the terms and the break (no field, no error, nothing saved)', () => {
+    const d: JobDraft = { ...base(), payer: { w2Id: 2 }, rateOverrideCents: 9000, flatFeeCents: 25000, unpaidBreakMin: 500, actualStart: 540, actualEnd: 600 };
+    const f = toFields(d, { showTravel: true });
+    expect('rateOverrideCents' in f).toBe(false);
+    expect('flatFeeCents' in f).toBe(false);
+    expect('unpaidBreakMin' in f).toBe(false);
+    expect(validateDraft(d, { today, showActual: true })).toEqual({});
+  });
+
+  describe('live result text', () => {
+    const l1 = () => {
+      const s = sample('L1');
+      const p = SAMPLE_PROFILES[s.agency];
+      const withTerms = (t: Partial<typeof s.input>) => {
+        const input = { ...s.input, ...t };
+        return { input, p, billing: billJob(input, p, { holidays: SAMPLE_HOLIDAYS }) };
+      };
+      return withTerms;
+    };
+
+    it('flat fee: no "0.0 h × $0.00", the fee is the total', () => {
+      const { input, p, billing } = l1()({ flatFeeCents: 30000 });
+      expect(estimateParts(billing)).toEqual({ lead: 'Estimated', bold: 'Flat fee', totalCents: 30000 });
+      expect(completedParts(input, p, billing)).toEqual({ lead: '1 h 10 min worked →', bold: 'flat fee', tail: undefined, totalCents: 30000 });
+    });
+
+    it('flat fee plus paid travel keeps the extras in the second line', () => {
+      const { input, p, billing } = l1()({ flatFeeCents: 30000, milesTenths: 260 });
+      const parts = completedParts(input, p, billing);
+      expect(parts.bold).toBe('flat fee');
+      expect(parts.tail).toBe('+ mileage $4.20');
+      expect(parts.totalCents).toBe(30420);
+    });
+
+    it('rate agreed for this job: the hourly shows in the estimate and in the second line', () => {
+      const { input, p, billing } = l1()({ rateOverrideCents: 9000 });
+      expect(estimateParts(billing)).toEqual({ lead: 'Estimated', bold: '2.0 h × $90.00', tail: 'rate agreed for this job', totalCents: 18000 });
+      expect(completedParts(input, p, billing)).toMatchObject({ bold: '2.0 h billed', tail: '2-hour minimum · rate agreed for this job', totalCents: 18000 });
+    });
+
+    it('unpaid break: worked time is after the break, and the break is named', () => {
+      const s = sample('L1');
+      const p = SAMPLE_PROFILES[s.agency];
+      const input = { ...s.input, unpaidBreakMinutes: 10 };
+      const billing = billJob(input, p, { holidays: SAMPLE_HOLIDAYS });
+      expect(completedParts(input, p, billing)).toMatchObject({ lead: '1 h worked →', bold: '2.0 h billed', tail: '− 10 min unpaid break · 2-hour minimum' });
+    });
+
+    it('cancelled with a flat fee says "Flat fee" (S-05)', () => {
+      const s = sample('L5');
+      const p = SAMPLE_PROFILES[s.agency];
+      const input = { ...s.input, flatFeeCents: 30000 };
+      const billing = billJob(input, p, { holidays: SAMPLE_HOLIDAYS });
+      expect(outcomeParts(input, p, billing)).toMatchObject({ lead: 'Billable', bold: 'Flat fee', totalCents: 30000 });
+    });
+  });
+});
+
 describe('S-07 jobs list', () => {
   const list = [
     job({ id: 1, bookedStart: '2026-12-03T09:00', bookedEnd: '2026-12-03T12:00', jobNo: 'MLLS-9' }),

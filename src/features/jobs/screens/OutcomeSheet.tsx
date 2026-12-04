@@ -119,6 +119,8 @@ export function OutcomeSheet({ jobId, outcome }: { jobId: number; outcome: JobOu
     travelMinutes: s.outcome === 'no_show' ? (s.travelMin ?? 0) : job.travelMin,
     surchargeOverrides: job.surchargeOverrides ?? {},
     expenses: job.expenses.map((e) => ({ kind: e.kind, amountCents: e.amountCents, reimbursable: e.reimbursable })),
+    rateOverrideCents: job.rateOverrideCents,
+    flatFeeCents: job.flatFeeCents,
   };
 
   let live: LiveParts | null = null;

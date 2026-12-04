@@ -30,16 +30,25 @@ export interface LiveParts {
   muted?: boolean;
 }
 
-/** "2.0 h × $60.00" (one service line) or "2.0 h" (split after-hours lines / no service line). */
+/** "2.0 h × $60.00" (one service line), "Flat fee" (a negotiated flat fee: no hours) or "2.0 h" (split after-hours lines). */
 export function serviceCalc(billing: JobBilling): string {
   const service = billing.lines.filter((l) => l.group === 'service');
-  if (service.length === 1) return `${formatHours(service[0].minutes ?? 0)} × ${formatRate(service[0].rateCents ?? 0)}`;
+  if (service.length === 1) {
+    if (service[0].tags.includes('flat_rate')) return t('jobs:live.flatFeeCalc');
+    return `${formatHours(service[0].minutes ?? 0)} × ${formatRate(service[0].rateCents ?? 0)}`;
+  }
   return formatHours(billing.billableMinutes);
 }
 
-/** Upcoming (S-03): "Estimated · 2.0 h × $60.00 · $120.00". */
+/** Upcoming (S-03): "Estimated · 2.0 h × $60.00 · $120.00"; a rate agreed for the job says so on the second line. */
 export function estimateParts(billing: JobBilling): LiveParts {
-  return { lead: t('jobs:live.estimated'), bold: serviceCalc(billing), totalCents: billing.totalCents };
+  const agreed = billing.lines.some((l) => l.group === 'service' && l.tags.includes('rate_override'));
+  return {
+    lead: t('jobs:live.estimated'),
+    bold: serviceCalc(billing),
+    ...(agreed ? { tail: t('jobs:live.rateAgreed') } : {}),
+    totalCents: billing.totalCents,
+  };
 }
 
 /** Travel / reimbursed-expense extras: "+ mileage $4.20", "+ parking $8.00". */
@@ -63,16 +72,22 @@ function extras(job: JobInput, billing: JobBilling): string[] {
  */
 export function completedParts(job: JobInput, profile: RateProfile, billing: JobBilling): LiveParts {
   const basis = billingBasis(job, profile);
+  const flat = job.flatFeeCents != null && job.flatFeeCents > 0;
+  const brk = job.unpaidBreakMinutes ?? 0;
   const reasons: string[] = [];
-  if (basis.bookedApplied) reasons.push(t('jobs:live.bookedTime'));
-  else if (basis.minimumApplied) reasons.push(minimumPhrase(basis.minimumMinutes));
-  else if (basis.rounded) reasons.push(t('jobs:live.increment', { minutes: profile.roundingMinutes }));
-  if (job.flatFeeCents != null && job.flatFeeCents > 0) reasons.push(t('jobs:live.flatFee'));
+  // A flat fee has no hours, rounding, Minimum or Surcharges to explain; the unpaid break still shows what was taken off.
+  if (brk > 0) reasons.push(t('jobs:live.unpaidBreak', { duration: formatDuration(brk) }));
+  if (!flat) {
+    if (basis.bookedApplied) reasons.push(t('jobs:live.bookedTime'));
+    else if (basis.minimumApplied) reasons.push(minimumPhrase(basis.minimumMinutes));
+    else if (basis.rounded) reasons.push(t('jobs:live.increment', { minutes: profile.roundingMinutes }));
+    if (job.rateOverrideCents != null && job.rateOverrideCents > 0) reasons.push(t('jobs:live.rateAgreed'));
+  }
   for (const s of billing.surcharges) reasons.push(t(`jobs:surcharges.${s.kind}`));
   reasons.push(...extras(job, billing));
   return {
     lead: t('jobs:live.worked', { worked: formatDuration(basis.workedMinutes) }),
-    bold: t('jobs:live.billed', { billed: formatHours(billing.billableMinutes) }),
+    bold: flat ? t('jobs:live.flatFee') : t('jobs:live.billed', { billed: formatHours(billing.billableMinutes) }),
     tail: reasons.length ? reasons.join(' · ') : undefined,
     totalCents: billing.totalCents,
   };
