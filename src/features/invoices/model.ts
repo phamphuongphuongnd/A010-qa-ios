@@ -82,6 +82,11 @@ const RANK: Record<InvoiceDisplayStatus, number> = {
 
 // ---------------------------------------------------------------- S-11 list
 
+/** B-03: true when a payment's "Date received" falls before the invoice's issue date (ISO dates compare as text). */
+export function receivedBeforeIssued(receivedOn: LocalDate, issuedOn: LocalDate | null): boolean {
+  return issuedOn !== null && receivedOn < issuedOn;
+}
+
 export interface InvoiceListItem {
   id: number;
   recon: boolean;

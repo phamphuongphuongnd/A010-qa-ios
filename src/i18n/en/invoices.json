@@ -223,6 +223,8 @@
     "overBody": "Save it anyway if the agency really paid that much.",
     "edit": "Edit",
     "saveAnyway": "Save anyway",
+    "earlyTitle": "Date received is before the invoice was issued",
+    "earlyBody": "This invoice was issued {{date}}. Save it anyway if the payment really arrived earlier.",
     "notOpen": "Payments can be recorded once the invoice is sent and has a balance."
   },
   "s15": {

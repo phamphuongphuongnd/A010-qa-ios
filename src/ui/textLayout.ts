@@ -36,8 +36,19 @@ export function amountRowStacked(fontScale: number): boolean {
  * width; 40 = the screen's side padding and the control's own.
  */
 export function segmentedStacked(width: number, fontScale: number, count: number): boolean {
-  if (count < 2) return false;
-  return atLeastScale(fontScale, 2) || (width - 40) / count / Math.max(1, fontScale) < 80;
+  return segmentedLayout(width, fontScale, count) !== 'row';
+}
+
+/**
+ * How a segmented control lays out (B-09): 'row' when every option has room; 'scroll' — one row the finger can slide
+ * sideways — when the width is short but the text is not huge (4 options on a 320 dp phone no longer eat a third of the
+ * screen stacked); 'stack' from 200 % text, where even one option per row is wide.
+ */
+export type SegmentedLayout = 'row' | 'scroll' | 'stack';
+export function segmentedLayout(width: number, fontScale: number, count: number): SegmentedLayout {
+  if (count < 2) return 'row';
+  if (atLeastScale(fontScale, 2)) return 'stack';
+  return (width - 40) / count / Math.max(1, fontScale) < 80 ? 'scroll' : 'row';
 }
 
 /** Job card quick actions (Complete · Cancelled · No-show): one row up to 130 % on ≥ 360 dp, else stacked. */

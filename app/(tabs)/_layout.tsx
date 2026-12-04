@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 
 import { useOnboardingLanding } from '@/features/onboarding';
 import { perfMark } from '@/perf/marks';
+import { router } from '@/services/router';
+import { afterFirstScreen } from '@/services/startupGate';
+import { preloadTabs } from '@/services/tabPreload';
 import { t } from '@/i18n';
 import { TAB_ICONS, tabA11yLabel, TabIcon, useTabBarOptions } from '@/ui';
 
@@ -13,6 +16,17 @@ import { TAB_ICONS, tabA11yLabel, TabIcon, useTabBarOptions } from '@/ui';
 export default function TabsLayout() {
   perfMark('tabs');
   useEffect(() => perfMark('tabsCommit'), []);
+  // Once Today has settled, mount the other tabs off-screen one by one: the first tap on them is then instant.
+  useEffect(() => {
+    let cancel = () => {};
+    const off = afterFirstScreen(() => {
+      cancel = preloadTabs((href) => router.prefetch(href as never));
+    });
+    return () => {
+      off();
+      cancel();
+    };
+  }, []);
   const options = useTabBarOptions();
   // tabBarLabel is a function (capped text size, iOS QA B7), so the iOS label React Navigation built from the plain
   // string is given here.

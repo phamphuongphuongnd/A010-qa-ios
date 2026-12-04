@@ -26,6 +26,7 @@ import {
   LineGroup,
   ListGroup,
   ListRow,
+  CompactSheetFooter,
   LiveTotal,
   MilesField,
   MoneyField,
@@ -235,5 +236,59 @@ describe('job card quick actions', () => {
     expect(await dir(390, 1)).toBe('row');
     expect(await dir(390, 2)).toBe('column');
     expect(await dir(320, 1)).toBe('column');
+  });
+
+  it('B-04: stacks as soon as a label really wraps (measured), e.g. "Complet|e" at 393 dp', async () => {
+    mockWin.width = 393;
+    mockWin.fontScale = 1;
+    const root = await render(
+      <JobCard agencyName="L" agencyColor="blue" when="x" status="needs_closing" onComplete={() => {}} onCancelled={() => {}} onNoShow={() => {}} />,
+      'light',
+    );
+    const rowOf = () => flat(root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).marginTop === 14)[0]!.props.style).flexDirection;
+    expect(rowOf()).toBe('row');
+    const label = root.container.queryAll((n) => n.type === 'Text' && typeof n.props.onTextLayout === 'function')[0]!;
+    await act(async () => {
+      label.props.onTextLayout({ nativeEvent: { lines: [{}, {}] } }); // "Complet" / "e"
+    });
+    expect(rowOf()).toBe('column');
+  });
+});
+
+describe('invoice lines at large text (B-06)', () => {
+  const lineTop = async (scale: number) => {
+    mockWin.width = 320;
+    mockWin.fontScale = scale;
+    const root = await render(<InvoiceLine title="Nov 23" detail="#LKS-13685 · 2.0 h × $60.00" amount="$120.00" />, 'light');
+    // The row holding the texts and the amount is the one whose children are [texts view, amount text].
+    const row = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).gap === 12 && flat(n.props.style).alignItems === 'flex-start' || (n.type === 'View' && flat(n.props.style).gap === 4 && flat(n.props.style).flexDirection === 'column'));
+    return flat(row[0]!.props.style).flexDirection;
+  };
+  it('amount beside the texts below 150 %, under them from 150 %', async () => {
+    expect(await lineTop(1)).toBe('row');
+    expect(await lineTop(2)).toBe('column');
+  });
+  it('group label wraps its amount instead of breaking the word', async () => {
+    const root = await render(<LineGroup label="Services" amount="$240.00" />, 'light');
+    const v = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).flexWrap === 'wrap');
+    expect(v.length).toBeGreaterThan(0);
+  });
+});
+
+describe('LiveTotal with the keyboard up at large text (B-07)', () => {
+  it('keeps only the amount in a compact footer, the explanation otherwise', async () => {
+    mockWin.width = 320;
+    mockWin.fontScale = 2;
+    const full = await render(<LiveTotal value="$210.00">3 h 30 min worked</LiveTotal>, 'light');
+    expect(texts(full.container).join('|')).toContain('3 h 30 min worked');
+    const compact = await render(
+      <CompactSheetFooter value={true}>
+        <LiveTotal value="$210.00">3 h 30 min worked</LiveTotal>
+      </CompactSheetFooter>,
+      'light',
+    );
+    const all = texts(compact.container).join('|');
+    expect(all).toContain('$210.00');
+    expect(all).not.toContain('3 h 30 min worked');
   });
 });

@@ -12,7 +12,7 @@ import { formatUsd } from '@/domain/money';
 import { t } from '@/i18n';
 import { router } from '@/services/router';
 import { routes, type InvoicesSegment } from '@/routes';
-import { AgencyHeader, CardSlice, EmptyState, InvoiceRow, Screen, Segmented, StatusChip, SummaryStrip, TitleBar, Txt, haptics, type ChipStatus } from '@/ui';
+import { AgencyHeader, CardSlice, EmptyState, InvoiceRow, Screen, Segmented, StatusChip, SummaryStrip, TAB_SNACK_OFFSET, TitleBar, Txt, haptics, useSnackbarOffset, type ChipStatus } from '@/ui';
 
 import { useToday } from '../hooks';
 import { invoiceEntries, invoiceList, type InvoiceListEntry as Entry } from '../model';
@@ -26,6 +26,7 @@ export function parseSegment(v: string | string[] | undefined): InvoicesSegment 
 
 export function InvoicesScreen() {
   'use no memo';
+  useSnackbarOffset(TAB_SNACK_OFFSET); // B-08: "Job deleted" [Undo] sat on top of the tab bar
   const params = useLocalSearchParams<{ segment?: string }>();
   const [segment, setSegment] = useState<InvoicesSegment>(() => parseSegment(params.segment));
   const today = useToday();

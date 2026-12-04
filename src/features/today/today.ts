@@ -15,6 +15,7 @@ import { listW2Sources } from '@/db/repos/w2';
 import { jobs as jobsTable } from '@/db/schema';
 import type { JobSummary as Job } from '@/db/repos/jobs';
 import type { AppDb } from '@/db/types';
+import { usableLastBackup } from '@/backup/lastBackup';
 import { invoiceStatus } from '@/services/invoicing';
 
 import { isNow, needsClosing } from '../jobs/model';
@@ -86,9 +87,10 @@ export function todayTop(db: AppDb, now: LocalDateTime, clock: Date = new Date()
 
   // Backup reminder (not while only the sample is loaded).
   let backupDays: number | null = null;
-  const neverBackedUp = !settings.lastBackupAt;
+  const lastBackupAt = usableLastBackup(settings.lastBackupAt, clock);
+  const neverBackedUp = !lastBackupAt;
   if (!settings.sampleLoaded && hasJobs) {
-    const since = settings.lastBackupAt ?? firstCreated;
+    const since = lastBackupAt ?? firstCreated;
     const days = since ? daysSince(since, clock) : 0;
     if (days > BACKUP_REMIND_DAYS) backupDays = days;
   }

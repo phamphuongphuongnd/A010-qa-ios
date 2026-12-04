@@ -4,7 +4,7 @@ import type { ServiceDeps } from '@/services/ports';
 import { closeAsShortPaid, finalizeInvoice, markInvoiceSent, recordPayment, reopenInvoice } from '@/services/invoicing';
 
 import { agencyShortName, isWholeMonth, periodLong, periodShort } from '../format';
-import { invoiceDetail, invoiceEntries, invoiceList, invoiceTitle, portalSummary, SLICE_ROWS } from '../model';
+import { invoiceDetail, invoiceEntries, invoiceList, invoiceTitle, portalSummary, receivedBeforeIssued, SLICE_ROWS } from '../model';
 import { firstLines } from '../hooks';
 
 let deps: ServiceDeps;
@@ -216,5 +216,14 @@ describe('firstLines (progressive invoice lines)', () => {
     expect(firstLines(groups, 5).map((x) => x.group)).toEqual(['s']);
     expect(firstLines(groups, 99)).toEqual(groups);
     expect(firstLines(groups, 99)[0]).toBe(groups[0]);
+  });
+});
+
+describe('B-03 payment dated before the invoice was issued', () => {
+  it('flags only a date strictly before the issue date; no issue date → never', () => {
+    expect(receivedBeforeIssued('2026-11-10', '2026-11-16')).toBe(true);
+    expect(receivedBeforeIssued('2026-11-16', '2026-11-16')).toBe(false);
+    expect(receivedBeforeIssued('2026-12-01', '2026-11-16')).toBe(false);
+    expect(receivedBeforeIssued('2026-11-10', null)).toBe(false);
   });
 });

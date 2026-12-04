@@ -93,8 +93,10 @@ export function Screen({
 
 /** Large title of the five tabs (tb-titlebar): title-lg 28/34 bold, optional subtitle ("Wednesday, Dec 2"), right actions. */
 export function TitleBar({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+  const { size } = useTheme();
+  // B-12: on a tablet the title sits in the same centred column as the content, not at the screen's left edge.
   return (
-    <View style={styles.titlebar}>
+    <View style={[styles.titlebar, { width: '100%', maxWidth: size.contentMax, alignSelf: 'center' }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt accessibilityRole="header" variant="titleLg">
           {title}
