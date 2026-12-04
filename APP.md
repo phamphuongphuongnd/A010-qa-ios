@@ -3,7 +3,7 @@
 > Brief tĩnh của app. **≤ 60 dòng, không ghi lịch sử** (lịch sử ở git + `memory/sessions/`).
 > Tiến độ: `CHECKLIST.md` · Tính năng: `product.md` · Kế hoạch phase: `PLAN.md` · Thuật ngữ: `CONTEXT.md` · Ý tưởng gốc: `y-tuong.md`.
 
-**Đang ở:** Bước 5 (4/12) — B-01…B-14 + iOS-01…05 đã sửa trên `dev` (B-09 Phương đổi ý: sửa); thử máy lại xong B-01/03/04/05, còn B-06/07/08/09/10–14 (bản build mới); xong → chạy lại test → gộp `dev` → `main`
+**Đang ở:** Bước 5 **xong phần Android (4/12)** — dev = main 7d9f114, B-01…B-14 đã thử A13; Bước 6 chờ Phương. **iOS (tách riêng, chưa có máy thật):** thử qua CI GitHub Actions; iOS-01…05 ✅, iOS-06 (pod RNWorklets) đã sửa, chờ run 47261074743 dựng lại; thử máy iOS thật + TestFlight làm sau.
 
 ## Brief
 - **Mã app / thư mục:** `A010-terpbook` → `apps/A010-terpbook/`
