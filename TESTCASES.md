@@ -152,11 +152,11 @@
 ## C. iOS (I) — kết quả lượt CI 47052027844 + lượt Today
 | Mã | Tính năng | Trường hợp | Kết quả mong đợi | Cách | Kết quả |
 |---|---|---|---|---|---|
-| TC-191 | F-18 | Khôi phục từ file sao lưu (iPhone 17 Pro Max / SE) | dữ liệu về đủ | I | ✅ SE (run 47060728516) · ⏭ Pro Max: flow 14/15 rớt do script, chưa tới app |
+| TC-191 | F-18 | Khôi phục từ file sao lưu (iPhone 17 Pro Max / SE) | dữ liệu về đủ | I | ✅ SE + Pro Max AX-XL (run 47290480520: xoá hết → khôi phục → dữ liệu về) · ⏭ iPad (picker Files không vào được hierarchy, theo thiết kế flow) |
 | TC-192 | F-12 | Today ảo hoá cuộn tới cuối + See all | đủ khối, mở Jobs | I | ✅ SE + Pro Max AX-XL tối (run 47060728516) |
-| TC-193 | F-08 | DateField trong ConfirmDialog (Mark as sent / Payment date) | chọn ngày được, không lệch | I | ✅ SE (chọn Dec 1 → due Dec 31) · ⏭ Pro Max: share sheet AX-XL ẩn "Copy" (script) |
-| TC-194 | Chữ lớn | AX-XL tối (pm-dark-axl) các tab | sửa B6–B12 giữ đúng | I | ❌ iOS-01, iOS-02, iOS-03, iOS-04 (🟡; B6–B12 đã giữ đúng) |
-| TC-195 | iPad | Share PDF popover (ipad-light) | popover neo đúng, không crash | I | ✅ (run 47052027844: 16/16, 0 crash) |
+| TC-193 | F-08 | DateField trong ConfirmDialog (Mark as sent / Payment date) | chọn ngày được, không lệch | I | ✅ SE + Pro Max (chọn Dec 1 → due Dec 31, nút xếp dọc ở AX-XL) |
+| TC-194 | Chữ lớn | AX-XL tối (pm-dark-axl) các tab | sửa B6–B12 giữ đúng | I | ✅ sau sửa iOS-01…07 (run 47290480520: Pro Max AX-XL nhóm A 9/9, B 8/8; trước đó ❌ iOS-01…04 🟡 rồi sửa) |
+| TC-195 | iPad | Share PDF popover (ipad-light) | popover neo đúng, không crash | I | ✅ (run 47052027844 và 47296799872 sau sửa: 16/16, 0 crash) |
 
 ## Không thử lại (đã ✅ ở Bước 3, code không đổi)
 Onboarding 3 trang; S-09 Discard; W-2 thêm / sửa; Job Already done Portal; Copy summary hiện snackbar; PDF bố cục + tên file;
