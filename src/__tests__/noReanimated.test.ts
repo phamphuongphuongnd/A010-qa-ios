@@ -8,7 +8,8 @@ describe('reanimated / worklets stay out of the build (perf5)', () => {
   it('are not dependencies of the app', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
     expect(pkg.dependencies['react-native-reanimated']).toBeUndefined();
-    expect(pkg.dependencies['react-native-worklets']).toBeUndefined();
+    // iOS-06: RNGestureHandler 3.x's podspec requires the RNWorklets pod, so the package stays (Android never links it).
+    expect(pkg.dependencies['react-native-worklets']).toBeDefined();
   });
 
   it('are blocked from the bundle (Windows and POSIX paths) and from native autolinking', () => {
@@ -25,5 +26,8 @@ describe('reanimated / worklets stay out of the build (perf5)', () => {
     const rn = require('../../react-native.config.js') as { dependencies: Record<string, { platforms: Record<string, null> }> };
     expect(rn.dependencies['react-native-reanimated']!.platforms.android).toBeNull();
     expect(rn.dependencies['react-native-worklets']!.platforms.android).toBeNull();
+    // iOS must still link worklets (pod dependency of RNGestureHandler) — iOS-06.
+    expect(rn.dependencies['react-native-worklets']!.platforms.ios).toBeUndefined();
+    expect(rn.dependencies['react-native-reanimated']!.platforms.ios).toBeNull();
   });
 });
