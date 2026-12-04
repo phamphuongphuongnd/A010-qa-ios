@@ -26,6 +26,7 @@ import {
   LineGroup,
   ListGroup,
   ListRow,
+  CompactSheetFooter,
   LiveTotal,
   MilesField,
   MoneyField,
@@ -271,5 +272,23 @@ describe('invoice lines at large text (B-06)', () => {
     const root = await render(<LineGroup label="Services" amount="$240.00" />, 'light');
     const v = root.container.queryAll((n) => n.type === 'View' && flat(n.props.style).flexWrap === 'wrap');
     expect(v.length).toBeGreaterThan(0);
+  });
+});
+
+describe('LiveTotal with the keyboard up at large text (B-07)', () => {
+  it('keeps only the amount in a compact footer, the explanation otherwise', async () => {
+    mockWin.width = 320;
+    mockWin.fontScale = 2;
+    const full = await render(<LiveTotal value="$210.00">3 h 30 min worked</LiveTotal>, 'light');
+    expect(texts(full.container).join('|')).toContain('3 h 30 min worked');
+    const compact = await render(
+      <CompactSheetFooter value={true}>
+        <LiveTotal value="$210.00">3 h 30 min worked</LiveTotal>
+      </CompactSheetFooter>,
+      'light',
+    );
+    const all = texts(compact.container).join('|');
+    expect(all).toContain('$210.00');
+    expect(all).not.toContain('3 h 30 min worked');
   });
 });

@@ -70,6 +70,7 @@ export {
   ConfirmDialog,
   DialogCard,
   DiscardDialog,
+  CompactSheetFooter,
   LiveTotal,
   Sheet,
   SheetFooter,

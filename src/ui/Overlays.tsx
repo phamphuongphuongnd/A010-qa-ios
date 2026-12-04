@@ -1,5 +1,5 @@
 import { useFocusEffect, usePreventRemove } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -190,6 +190,9 @@ export function SheetHeader({ title, subtitle, onClose }: { title?: string; subt
   );
 }
 
+/** True while a sheet's footer should shrink to its essentials (keyboard up at large text, B-07). */
+export const CompactSheetFooter = createContext(false);
+
 /** Sheet footer (tb-sheet-f): top hairline, padding 12/20, gap 8 — a `LiveTotal` then the primary button. */
 export function SheetFooter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors, size } = useTheme();
@@ -210,12 +213,19 @@ export function LiveTotal({ children, value, muted }: { children: ReactNode; val
   const fg = muted ? colors.statusDraftFg : colors.onBrandSoft;
   // B9: from 150 % text the amount goes under the explanation; the amount itself never breaks ("$110.0 / 0").
   const stacked = amountRowStacked(useWindowDimensions().fontScale);
+  // B-07: with the keyboard up at large text the sheet keeps only the amount, so the focused field has room above it.
+  const compact = useContext(CompactSheetFooter);
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.live, stacked && styles.liveStacked, { backgroundColor: muted ? colors.statusDraftBg : colors.brandSoft, borderRadius: radius.md }]}
+      style={[
+        styles.live,
+        stacked && !compact && styles.liveStacked,
+        compact && styles.liveCompact,
+        { backgroundColor: muted ? colors.statusDraftBg : colors.brandSoft, borderRadius: radius.md },
+      ]}
     >
-      <Txt style={[font(400, 14, 20), { color: fg }, stacked ? { alignSelf: 'stretch' } : { flex: 1 }]}>{children}</Txt>
+      {compact ? null : <Txt style={[font(400, 14, 20), { color: fg }, stacked ? { alignSelf: 'stretch' } : { flex: 1 }]}>{children}</Txt>}
       <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[font(700, 22, 28), { color: fg, flexShrink: 0 }]}>
         {value}
       </Txt>
@@ -423,7 +433,7 @@ export function SheetFrame({
 }) {
   const { colors, size } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
   const body = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -454,7 +464,11 @@ export function SheetFrame({
           {children}
         </ScrollView>
       </View>
-      {footer ? <SheetFooter style={{ paddingBottom: 8 + (spacer > 0 ? 0 : insets.bottom) }}>{footer}</SheetFooter> : null}
+      {footer ? (
+        <CompactSheetFooter value={spacer > 0 && amountRowStacked(fontScale)}>
+          <SheetFooter style={{ paddingBottom: 8 + (spacer > 0 ? 0 : insets.bottom) }}>{footer}</SheetFooter>
+        </CompactSheetFooter>
+      ) : null}
       <View style={{ height: spacer }} />
       {guard}
     </View>
@@ -623,6 +637,7 @@ const styles = StyleSheet.create({
   sf: { paddingTop: 12, paddingHorizontal: 20, paddingBottom: 8, gap: 8, borderTopWidth: 1 },
   live: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
   liveStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
+  liveCompact: { justifyContent: 'flex-end', paddingVertical: 4 },
   snackHost: { justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 12 },
   snack: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingLeft: 16, paddingRight: 6 },
   snackAct: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' },
