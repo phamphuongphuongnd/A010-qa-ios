@@ -1,0 +1,30 @@
+appId: com.mandaglobalvn.terpbook
+name: 01_onboarding_sample
+---
+# Fresh install (run-ios.sh reinstalls per lane): first open = SQLite created + migrated, then S-01 (3 pages) →
+# "Explore with sample data" loads product.md §8 → S-02 Today.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-next"
+    timeout: 90000
+- takeScreenshot: ${LANE}_01a_page1
+- tapOn:
+    id: "onboarding-next"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_01b_page2
+- tapOn:
+    id: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-sample"
+    timeout: 10000
+- takeScreenshot: ${LANE}_01c_page3
+- tapOn:
+    id: "onboarding-sample"
+- extendedWaitUntil:
+    visible: "Needs closing.*"
+    timeout: 30000
+- takeScreenshot: ${LANE}_01d_today

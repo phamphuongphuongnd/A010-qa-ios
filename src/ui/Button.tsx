@@ -38,6 +38,8 @@ export interface ButtonProps extends Pick<AccessibilityProps, 'accessibilityLabe
   state?: ButtonState;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** Reports how many lines the label took after each layout (a one-word label on 2 lines = broken mid-word, B-04). */
+  onLabelLines?: (lines: number) => void;
 }
 
 function colorsFor(t: Theme, variant: ButtonVariant, pressed: boolean) {
@@ -97,6 +99,7 @@ export function Button({
   accessibilityHint,
   testID,
   style,
+  onLabelLines,
 }: ButtonProps) {
   const t = useTheme();
   const fill = useContext(ButtonFillContext);
@@ -150,7 +153,10 @@ export function Button({
               ) : null}
               {/* Loading keeps the label's width (transparent) under the spinner, like the mockup. */}
               {icon ? <AnyIcon icon={icon} size={20} color={isLoading ? 'transparent' : fg} strokeWidth={2} /> : null}
-              <Txt style={[sm ? font(600, 15, 20) : font(600, 16, 20), { color: isLoading ? 'transparent' : fg, textAlign: 'center', flexShrink: 1 }]}>
+              <Txt
+                onTextLayout={onLabelLines ? (e) => onLabelLines(e.nativeEvent.lines.length) : undefined}
+                style={[sm ? font(600, 15, 20) : font(600, 16, 20), { color: isLoading ? 'transparent' : fg, textAlign: 'center', flexShrink: 1 }]}
+              >
                 {label}
               </Txt>
               {isLoading ? (

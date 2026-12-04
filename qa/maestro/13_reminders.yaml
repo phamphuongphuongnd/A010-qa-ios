@@ -1,0 +1,56 @@
+appId: com.mandaglobalvn.terpbook
+name: 13_reminders
+---
+# S-21: turning on the first reminder asks for the notification permission (in-app "Allow" banner and/or the iOS
+# alert) → Allow → no "Notifications are off" line. Holidays list below.
+- runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      text: "Reminders & holidays"
+    timeout: 90000
+- tapOn: "Reminders & holidays"
+- extendedWaitUntil:
+    visible: "Invoice period ended"
+    timeout: 10000
+- takeScreenshot: ${LANE}_13a_s21
+- runFlow:
+    when:
+      visible: "Allow notifications for these reminders"
+    commands:
+      - tapOn: "Allow"
+- runFlow:
+    when:
+      notVisible: "Allow notifications for these reminders"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Invoice period ended"
+          timeout: 10000
+      - tapOn:
+          text: "Invoice period ended"
+          index: 1
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - runFlow:
+          when:
+            notVisible: "Allow"
+          commands:
+            - tapOn:
+                text: "Invoice period ended"
+                index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_13b_permission_alert
+- tapOn:
+    text: "Allow"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${LANE}_13c_after_allow
+- assertNotVisible: "Notifications are off in system settings"
+- scrollUntilVisible:
+    element:
+      text: "Holidays.*"
+    timeout: 90000
+- takeScreenshot: ${LANE}_13d_holidays

@@ -103,7 +103,7 @@ export function EmptyState({
         {title}
       </Txt>
       {body ? <Txt style={[font(400, 15, 22), { color: colors.inkMuted, textAlign: 'center', maxWidth: 290 }]}>{body}</Txt> : null}
-      {actionLabel ? <Button variant={actionVariant} label={actionLabel} onPress={onAction} /> : null}
+      {actionLabel ? <Button variant={actionVariant} label={actionLabel} onPress={onAction} style={{ alignSelf: 'center' }} /> : null}
     </View>
   );
 }

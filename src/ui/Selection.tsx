@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t } from '@/i18n';
 import { font, useTheme } from '@/theme';
 
 import { haptics } from './haptics';
 import { AnyIcon, Icon, type IconSource } from './Icon';
-import { segmentedStacked } from './textLayout';
+import { segmentedLayout } from './textLayout';
 import { TOUCH_MIN } from './touch';
 import { Txt } from './Txt';
 
@@ -19,7 +20,9 @@ export interface Choice<T extends string> {
 /**
  * Segmented control (tb-seg: "Upcoming | Already done", "Open | Sent | Paid | All"): sunken track, the chosen part
  * raised. Tick haptic on change. Each option's frame is the full 48 track height (A008 B-75). `stacked` = one option per
- * row (long labels at 200 % on 320 dp — fact expo-device-bugs-checklist).
+ * row (long labels at 200 % on 320 dp — fact expo-device-bugs-checklist). By default the layout follows the window width
+ * and text size (segmentedLayout): one row, a row that slides sideways when it is too narrow (B-09), or stacked from
+ * 200 % text.
  */
 export function Segmented<T extends string>({
   options,
@@ -33,24 +36,29 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
   accessibilityLabel?: string;
-  /** Default: from the window width and text size (segmentedStacked, iOS QA B9 / LB-02). */
+  /** Default: from the window width and text size (segmentedLayout, iOS QA B9 / LB-02 / B-09). */
   stacked?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radius, shadows } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const stack = stacked ?? segmentedStacked(width, fontScale, options.length);
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={accessibilityLabel}
-      style={[styles.seg, { backgroundColor: colors.surfaceSunken, borderRadius: radius.md }, stack && styles.segStacked, style]}
-    >
-      {options.map((o) => {
+  const layout = stacked === undefined ? segmentedLayout(width, fontScale, options.length) : stacked ? 'stack' : 'row';
+  const stack = layout === 'stack';
+  const scroll = layout === 'scroll';
+  // Scroll layout: keep the chosen option in view (it may start off-screen, e.g. "This year" of 4).
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const xs = useRef(new Map<string, number>());
+  useEffect(() => {
+    if (!scroll) return;
+    const x = xs.current.get(value);
+    if (x !== undefined) scroller.current?.scrollTo({ x: Math.max(0, x - 12), animated: true });
+  }, [scroll, value]);
+  const items = options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable
             key={o.value}
+            onLayout={scroll ? (e) => void xs.current.set(o.value, e.nativeEvent.layout.x) : undefined}
             onPress={() => {
               if (!on) {
                 haptics.tick();
@@ -60,14 +68,32 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ checked: on, selected: on }}
-            style={[styles.segItem, !stack && { flex: 1 }, { borderRadius: radius.sm }, on && { backgroundColor: colors.surfaceRaised, boxShadow: shadows.raised }]}
+            style={[
+              styles.segItem,
+              scroll ? { paddingHorizontal: 16, flexGrow: 1 } : !stack && { flex: 1 },
+              { borderRadius: radius.sm },
+              on && { backgroundColor: colors.surfaceRaised, boxShadow: shadows.raised },
+            ]}
           >
-            <Txt align="center" style={[font(on ? 600 : 500, 15, 20), { color: on ? colors.ink : colors.inkMuted }]}>
+            <Txt align="center" numberOfLines={scroll ? 1 : undefined} style={[font(on ? 600 : 500, 15, 20), { color: on ? colors.ink : colors.inkMuted }]}>
               {o.label}
             </Txt>
           </Pressable>
         );
-      })}
+  });
+  const track = { backgroundColor: colors.surfaceSunken, borderRadius: radius.md };
+  if (scroll) {
+    return (
+      <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={[track, style]}>
+        <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.seg, { flexGrow: 1 }]}>
+          {items}
+        </ScrollView>
+      </View>
+    );
+  }
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={[styles.seg, track, stack && styles.segStacked, style]}>
+      {items}
     </View>
   );
 }

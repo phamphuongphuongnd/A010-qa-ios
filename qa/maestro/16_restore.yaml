@@ -1,0 +1,100 @@
+appId: com.mandaglobalvn.terpbook
+name: 16_restore
+---
+# iPad: the Files picker popover is not in the accessibility hierarchy, so the file cannot be chosen there.
+- runFlow:
+    when:
+      true: ${LANE != 'ipad-light'}
+    commands:
+      # After flow 15 wiped the data: Backup & restore → Restore from backup → Files picker → a Terpbook-backup file in
+      # On My iPhone (made by flow 14) → password → "Replace all data?" → Replace → "Backup restored" → the sample is back.
+      - runFlow: common/more.yaml
+      - scrollUntilVisible:
+          element:
+            id: "more-backup"
+          timeout: 90000
+      - tapOn:
+          id: "more-backup"
+      - scrollUntilVisible:
+          element:
+            id: "restore"
+          timeout: 90000
+      - takeScreenshot: ${LANE}_16a_before_restore
+      - tapOn:
+          id: "restore"
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: ${LANE}_16b_picker
+      - extendedWaitUntil:
+          visible: "Cancel"
+          timeout: 30000
+      - tapOn:
+          text: "Browse"
+          optional: true
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          text: "On My (iPhone|iPad)"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${LANE}_16c_picker_on_my_device
+      - tapOn:
+          text: 'Terpbook-backup-.*terpbook, terpbook, .*'
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - extendedWaitUntil:
+          visible:
+            id: "restore-pw"
+          timeout: 60000
+      - takeScreenshot: ${LANE}_16d_password_sheet
+      - tapOn:
+          id: "restore-pw"
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - inputText: "qa-backup-pass-1"
+      - takeScreenshot: ${LANE}_16e_password_keyboard
+      - tapOn:
+          id: "restore-open"
+      - extendedWaitUntil:
+          visible: 'Replace all data\?'
+          timeout: 120000
+      - takeScreenshot: ${LANE}_16f_replace_alert
+      - tapOn: "Replace"
+      - extendedWaitUntil:
+          visible: ".*Backup restored.*"
+          timeout: 60000
+      - takeScreenshot: ${LANE}_16g_restored
+      # Backup & restore is a pushed screen without the tab bar: go back to More first.
+      - tapOn:
+          id: "navbar-left"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          file: common/tab.yaml
+          env:
+            TAB: Invoices
+      # The restore reloads the app state and can land on More after the tap: tap the tab again when needed.
+      - runFlow:
+          when:
+            notVisible: ".*Outstanding.*"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - runFlow:
+                file: common/tab.yaml
+                env:
+                  TAB: Invoices
+      - extendedWaitUntil:
+          visible: ".*Outstanding.*"
+          timeout: 15000
+      - takeScreenshot: ${LANE}_16h_invoices_back
+      # The sample agencies (wiped by flow 15) are back: Lakeside only exists in the backup.
+      - scrollUntilVisible:
+          element:
+            text: "Lakeside.*"
+          timeout: 90000
+      - takeScreenshot: ${LANE}_16i_lakeside_back

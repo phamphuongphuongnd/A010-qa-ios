@@ -96,6 +96,7 @@
       "@react-native-community/datetimepicker",
       "./plugins/withReleasePermissions",
       "./plugins/withProguardRules",
+      "./plugins/withConfigChanges",
       "./plugins/withTabletRotation",
       "expo-mail-composer"
     ],

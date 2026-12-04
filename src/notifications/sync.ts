@@ -10,6 +10,7 @@ import { listJobs } from '@/db/repos/jobs';
 import { getSettings, updateSettings, type AppSettings } from '@/db/repos/settings';
 import { agencies } from '@/db/schema';
 import type { AppDb } from '@/db/types';
+import { usableLastBackup } from '@/backup/lastBackup';
 
 import type { LocalNotification, NotificationAdapter } from './adapter';
 import { DEFAULT_CLOSE_MINUTE, ID_PREFIX, planNotifications, type PlanInput, type ReminderSwitches } from './plan';
@@ -61,7 +62,7 @@ export function planInput(db: AppDb): PlanInput {
     switches: readSwitches(db),
     invoices,
     openJobs: listJobs(db, { statuses: ['upcoming'] }, 'asc').map((j) => ({ bookedStart: j.bookedStart, bookedEnd: j.bookedEnd })),
-    lastBackupAt: s.lastBackupAt,
+    lastBackupAt: usableLastBackup(s.lastBackupAt, new Date()),
     firstDataAt: first?.at ? first.at : null,
   };
 }

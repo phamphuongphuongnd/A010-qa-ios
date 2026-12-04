@@ -12,6 +12,7 @@ import { t } from '@/i18n';
 
 import { DEVICE_KEYS, autoBackupMode, getDeviceValue, setDeviceValue, type AutoBackupMode } from './deviceStore';
 import { BackupError } from './format';
+import { usableLastBackup } from './lastBackup';
 import { BACKUP_NAME_PATTERN, buildBackup, hasBackupPassword, recordBackup, type BackupDeps } from './service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,8 +32,9 @@ export interface FolderPort {
 /** Weekly backup is due: on, a folder picked, and 7 days (less 1 h of scheduling slack) since the last one. */
 export function autoBackupDue(mode: AutoBackupMode, s: Pick<AppSettings, 'backupFolderUri' | 'lastBackupAt'>, now: Date): boolean {
   if (mode !== 'weekly' || !s.backupFolderUri) return false;
-  if (!s.lastBackupAt) return true;
-  return now.getTime() - new Date(s.lastBackupAt).getTime() >= AUTO_INTERVAL_DAYS * DAY_MS - 60 * 60 * 1000;
+  const last = usableLastBackup(s.lastBackupAt, now); // a future time (clock set forward then back) counts as never (B-02)
+  if (!last) return true;
+  return now.getTime() - new Date(last).getTime() >= AUTO_INTERVAL_DAYS * DAY_MS - 60 * 60 * 1000;
 }
 
 /** Our backup files beyond the newest `keep` (other files in the folder are never touched). */
@@ -107,10 +109,11 @@ export function firstDataAt(db: AppDb): string | null {
 
 /** Pure: the reminder state for S-22 and the §6 "Time to back up — last backup 31 days ago." notification (S3). */
 export function backupReminder(lastBackupAt: string | null, dataSince: string | null, now: Date): BackupReminder {
-  const since = lastBackupAt ?? dataSince;
+  const last = usableLastBackup(lastBackupAt, now);
+  const since = last ?? dataSince;
   if (!since) return { due: false, days: null };
   const days = Math.floor((now.getTime() - new Date(since).getTime()) / DAY_MS);
-  return { due: days > REMIND_AFTER_DAYS, days: lastBackupAt ? days : null };
+  return { due: days > REMIND_AFTER_DAYS, days: last ? days : null };
 }
 
 /** The reminder for this database (S3 schedules the notification from it). */

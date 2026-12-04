@@ -1,0 +1,128 @@
+appId: com.mandaglobalvn.terpbook
+name: 15_delete_all_restart
+---
+# S-24: type DELETE → Delete all data → S-01 → Set up my first agency (S-09 firstRun: name only, defaults) → Save →
+# Today (no jobs) → + Job → Start / End on the iOS spinner panel → Save → job on Today.
+- runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      id: "more-delete-all"
+    timeout: 90000
+- tapOn:
+    id: "more-delete-all"
+- extendedWaitUntil:
+    visible:
+      id: "delete-confirm"
+    timeout: 10000
+- tapOn:
+    id: "delete-confirm"
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: "DELETE"
+# Pro Max AX-XL (run 47052027844): only "D" landed. Type it again when the field does not hold the whole word.
+- runFlow:
+    when:
+      notVisible: "DELETE"
+    commands:
+      - tapOn:
+          id: "delete-confirm"
+      - eraseText: 10
+      - inputText: "DELETE"
+- takeScreenshot: ${LANE}_15a_s24_typed
+# Pro Max (AX-XL): the Delete button is above the keyboard, and hideKeyboard / a label tap hit other controls
+# (Back up first / the Paste menu), so the keyboard is left up there; the other lanes close it.
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - hideKeyboard:
+          optional: true
+- takeScreenshot: ${LANE}_15a2_after_hide_keyboard
+- scrollUntilVisible:
+    element:
+      id: "delete-all"
+    timeout: 90000
+- tapOn:
+    id: "delete-all"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-next"
+    timeout: 30000
+- takeScreenshot: ${LANE}_15b_s01_again
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-agency"
+    timeout: 10000
+- tapOn:
+    id: "onboarding-agency"
+- extendedWaitUntil:
+    visible:
+      id: "agency-name"
+    timeout: 10000
+- tapOn:
+    id: "agency-name"
+- inputText: "QA Agency"
+- takeScreenshot: ${LANE}_15c_s09_new
+- tapOn:
+    id: "agency-save"
+- extendedWaitUntil:
+    visible: "No jobs yet"
+    timeout: 15000
+- takeScreenshot: ${LANE}_15d_today_empty
+# The "added" snackbar covers the + Job button for a few seconds.
+- extendedWaitUntil:
+    notVisible: "QA Agency added"
+    timeout: 15000
+- tapOn:
+    text: "Add a job"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "New job"
+    timeout: 10000
+- takeScreenshot: ${LANE}_15e_s03
+- scrollUntilVisible:
+    element:
+      text: "Start, .*"
+    timeout: 90000
+    centerElement: true
+- tapOn: "Start, .*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 5000
+- takeScreenshot: ${LANE}_15f_time_panel
+# Spin the hour wheel back (an hour or more) so Start is before End.
+- runFlow:
+    when:
+      visible: ".*o.clock.*"
+    commands:
+      - swipe:
+          from:
+            text: ".*o.clock.*"
+          direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn: "Done"
+- scrollUntilVisible:
+    element:
+      text: "End, .*"
+    timeout: 90000
+    centerElement: true
+- tapOn: "End, .*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 5000
+- tapOn: "Done"
+- takeScreenshot: ${LANE}_15g_s03_times
+- scrollUntilVisible:
+    element:
+      text: "Save"
+    timeout: 90000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: ".*QA Agency.*"
+    timeout: 15000
+- takeScreenshot: ${LANE}_15h_today_job

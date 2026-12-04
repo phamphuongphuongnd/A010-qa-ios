@@ -3,7 +3,7 @@
 > Brief tĩnh của app. **≤ 60 dòng, không ghi lịch sử** (lịch sử ở git + `memory/sessions/`).
 > Tiến độ: `CHECKLIST.md` · Tính năng: `product.md` · Kế hoạch phase: `PLAN.md` · Thuật ngữ: `CONTEXT.md` · Ý tưởng gốc: `y-tuong.md`.
 
-**Đang ở:** Bước 4 — Test toàn bộ (Bước 3 đóng 3/12: dev 205c8ac, jest 632; còn chờ iOS QA lượt cuối)
+**Đang ở:** Bước 5 (4/12) — B-01…B-14 + iOS-01…05 đã sửa trên `dev` (B-09 Phương đổi ý: sửa); thử máy lại xong B-01/03/04/05, còn B-06/07/08/09/10–14 (bản build mới); xong → chạy lại test → gộp `dev` → `main`
 
 ## Brief
 - **Mã app / thư mục:** `A010-terpbook` → `apps/A010-terpbook/`

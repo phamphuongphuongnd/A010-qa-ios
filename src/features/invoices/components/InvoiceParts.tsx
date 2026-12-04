@@ -4,7 +4,7 @@
  */
 import { FlashList } from '@shopify/flash-list';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatUsd } from '@/domain/money';
@@ -12,6 +12,7 @@ import { t } from '@/i18n';
 import { useTheme } from '@/theme';
 import {
   AgencyName,
+  billingStacked,
   Card,
   CardSlice,
   InvoiceLine,
@@ -56,11 +57,14 @@ export function HeaderCard({
   totalLabel: string;
 }) {
   const { colors } = useTheme();
+  // B-06: from 130 % text (or on a very narrow screen) the status chip goes under the agency name instead of eating its width.
+  const { width, fontScale } = useWindowDimensions();
+  const chipBelow = billingStacked(fontScale) || width < 340;
   return (
     <Card style={{ gap: 10 }}>
-      <View style={styles.headTop}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <AgencyName name={m.agency.name} color={m.agency.color} />
+      <View style={[styles.headTop, chipBelow && { flexDirection: 'column', alignItems: 'flex-start', gap: 6 }]}>
+        <View style={chipBelow ? { alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }}>
+          <AgencyName name={m.agency.name} color={m.agency.color} numberOfLines={chipBelow ? 3 : 1} />
         </View>
         <StatusChip status={m.status as ChipStatus} />
       </View>

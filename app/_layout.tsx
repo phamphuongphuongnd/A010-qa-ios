@@ -1,4 +1,10 @@
-import { t } from '@/i18n'; // first: initialises i18n before any screen module
+// First, as a bare side-effect import: initialises i18n before any screen module. A named import alone is NOT enough —
+// Metro `inlineRequires` (metro.config.js) defers `import { t }` until the first t() call, so a cold start on a fresh
+// install rendered the onboarding with raw keys ("s01.skip", B-01). Bare imports are never inlined.
+/* eslint-disable import/no-duplicates -- the bare import is deliberate (see comment above) */
+import '@/i18n';
+import { t } from '@/i18n';
+/* eslint-enable import/no-duplicates */
 
 import {
   IBMPlexSans_400Regular,
@@ -24,6 +30,7 @@ import { ROOT_STACK_SETTINGS, RootNavigator } from '@/navigation/RootNavigator';
 import { afterRestore, refreshReminders, useNotificationSetup } from '@/notifications';
 import { RouterBridge } from '@/services/router';
 import { afterFirstScreen, FALLBACK_MS, firstScreenSettled } from '@/services/startupGate';
+import { noteTouch } from '@/services/tabPreload';
 import { ThemeProvider, useTheme } from '@/theme';
 import { AppThemeProvider, SystemBars } from '@/theme/preference';
 import { perfMark } from '@/perf/marks';
@@ -86,7 +93,10 @@ export default function RootLayout() {
   }, [attempt]);
 
   useEffect(() => {
-    if (fontsReady && dbState !== 'opening') SplashScreen.hideAsync();
+    if (fontsReady && dbState !== 'opening') {
+      perfMark('splashHide');
+      SplashScreen.hideAsync();
+    }
   }, [fontsReady, dbState]);
 
   // S1: federal holidays, weekly backup task registration, automatic backup when due — only once migrated.
@@ -108,7 +118,7 @@ export default function RootLayout() {
   perfMark('rootRender');
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onTouchStartCapture={noteTouch}>
       <SafeAreaProvider>
         {crashed ? (
           <ThemeProvider>

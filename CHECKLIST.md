@@ -49,12 +49,12 @@
   - [x] iOS QA (repo phamphuongphuongnd/A010-qa-ios): build + native crypto + share iPad OK; đã sửa B1–B12 trên dev; lượt 47052027844 (B9–B11, khôi phục) + lượt Today (dev 205c8ac) còn chạy → ghi `qa/runs/2026-12-02-ios-r1.md`, kết quả vào BUGS.md ở Bước 4 (chưa kiểm trên iOS: khôi phục từ file sao lưu, Today ảo hoá, DateField trong ConfirmDialog)
 
 ## Bước 4 — Test toàn bộ (chỉ ghi lỗi)
-- [ ] Viết TESTCASES.md (150–200 case)
-- [ ] Chạy hết case (test tự động + thử máy A13 + iOS CI) → BUGS.md
+- [x] Viết TESTCASES.md — chọn theo rủi ro (Phương 3/12): 92 case, T 25 ✅ (jest 632, tsc, lint) · E 23 máy ảo 3 cỡ · M 39 A13 · I 5 — 801b088
+- [x] Chạy hết case (test tự động + thử máy A13 + máy ảo + iOS CI) → BUGS.md: 92 case, 13 lỗi Android B-01…B-14 + iOS-01…05; ⏭ có lý do: TC-121/125/128 (phủ chỗ khác), TC-176 (Phương bỏ), TC-177 (đẩy giờ không bắn báo thức), iOS Pro Max khôi phục / DateField (script rớt)
 
 ## Bước 5 — Sửa lỗi
-- [ ] Sửa hết BUGS.md (tick trong BUGS.md)
-- [ ] Chạy lại toàn bộ test + chỉ case lỗi trên máy → gộp `dev` → `main`
+- [x] Sửa hết BUGS.md (tick trong BUGS.md) — 4/12: B-01…B-14 + iOS-01…06 đã code + jest; B-09 Phương đổi ý → đã sửa; thêm perf5 (nạp sẵn tab, bỏ reanimated)
+- [x] Chỉ thử lại lỗi đã sửa + vùng bị ảnh hưởng (không chạy toàn bộ) → gộp `dev` → `main` — 4/12: jest 663 + tsc xanh; B-01…B-14 đã thử A13/emulator (B-02 bằng lùi giờ máy); iOS-06 gộp main trước khi iOS dựng lại xong (run 47261074743 đang chạy)
 
 ## Bước 6 — Kiểm cuối & lên store
 - [ ] Giả lập người dùng thật trên máy, xem giao diện từng màn

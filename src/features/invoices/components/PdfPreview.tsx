@@ -3,19 +3,21 @@
  * `InvoiceDoc` as the HTML (the app has no WebView). Paper colours stay light in dark mode, like the printout.
  */
 import { Fragment } from 'react';
-import { StyleSheet, View, type TextStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type TextStyle } from 'react-native';
 
 import { formatUsd } from '@/domain/money';
 import { formatLongDate } from '@/domain/time';
 import { t } from '@/i18n';
 import { useTheme } from '@/theme';
-import { Txt } from '@/ui';
+import { amountRowStacked, Txt } from '@/ui';
 
 import type { InvoiceDoc } from '../document';
 import { useProgressiveGroups } from '../hooks';
 
 export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
   const groups = useProgressiveGroups(doc.groups);
+  // iOS QA iOS-04: at Accessibility XL the name column shrank to one letter per line beside the INVOICE block.
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   const { colors, radius, shadows } = useTheme();
   const ink: TextStyle = { color: colors.paperInk };
   const muted: TextStyle = { color: colors.paperMuted };
@@ -43,7 +45,7 @@ export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
       accessible
       accessibilityLabel={`${t('invoices:pdf.invoice')} ${doc.number}, ${doc.billTo.name}, ${doc.periodLabel}, ${t('invoices:pdf.balanceDue')} ${formatUsd(doc.balanceCents)}`}
     >
-      <View style={styles.head}>
+      <View style={[styles.head, stacked ? { flexDirection: 'column' } : null]}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Txt variant="bodyStrong" style={ink}>
             {name}
@@ -54,7 +56,7 @@ export function PdfPreview({ doc }: { doc: InvoiceDoc }) {
             </Txt>
           ))}
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View style={{ alignItems: stacked ? 'flex-start' : 'flex-end', gap: 2 }}>
           <Txt variant="title" weight={700} style={[ink, { letterSpacing: 1.5 }]}>
             {t('invoices:pdf.invoice')}
           </Txt>

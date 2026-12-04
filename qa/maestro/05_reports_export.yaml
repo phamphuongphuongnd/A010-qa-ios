@@ -1,0 +1,50 @@
+appId: com.mandaglobalvn.terpbook
+name: 05_reports_export
+---
+# S-16 Reports → Last month (November, by job date): Billed (1099) $3,410.42 · W-2 $384.00 → Export CSV sheet →
+# Export (Jobs) → iOS share sheet.
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: Reports
+- extendedWaitUntil:
+    visible: "Last month"
+    timeout: 10000
+- tapOn: "Last month"
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: '.*3,410\.42.*'
+    timeout: 10000
+- takeScreenshot: ${LANE}_05a_s16_november
+- scrollUntilVisible:
+    element:
+      text: '.*384\.00.*'
+    timeout: 90000
+- takeScreenshot: ${LANE}_05b_s16_w2_chart
+- scrollUntilVisible:
+    element:
+      text: "By agency"
+    timeout: 90000
+- takeScreenshot: ${LANE}_05c_s16_by_agency
+- scrollUntilVisible:
+    element:
+      text: "Export CSV"
+    visibilityPercentage: 20
+    timeout: 90000
+- takeScreenshot: ${LANE}_05d_s16_bottom
+- tapOn:
+    text: "Export CSV"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Export"
+    timeout: 10000
+- takeScreenshot: ${LANE}_05e_s16a_sheet
+- tapOn: "Export"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${LANE}_05f_share_sheet
+- assertVisible: ".*(Save to Files|Copy|AirDrop|dismiss popup).*"
+- runFlow: common/close_share.yaml
+- takeScreenshot: ${LANE}_05g_after_share

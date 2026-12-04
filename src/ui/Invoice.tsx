@@ -162,6 +162,8 @@ export function InvoiceLine({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  // B-06: from 150 % text the amount goes under the texts, which then get the whole width ("#LKS-136 / 85" split otherwise).
+  const stacked = amountRowStacked(useWindowDimensions().fontScale);
   return (
     <Pressable
       onPress={onPress}
@@ -173,15 +175,15 @@ export function InvoiceLine({
         pressed && { backgroundColor: colors.surfaceSunken },
       ]}
     >
-      <View style={styles.lineTop}>
-        <View style={styles.left}>
+      <View style={[styles.lineTop, stacked && { flexDirection: 'column', gap: 4 }]}>
+        <View style={[styles.left, stacked && { alignSelf: 'stretch', flex: 0 }]}>
           <Txt style={font(600, 15, 22)}>
             {title}
             {kind ? <Txt style={[font(400, 15, 22), { color: colors.inkMuted }]}>{` · ${kind}`}</Txt> : null}
           </Txt>
           {detail ? <Txt style={[font(400, 14, 20), { color: colors.inkMuted }]}>{detail}</Txt> : null}
         </View>
-        <Txt numberOfLines={1} style={[font(600, 16, 24), { textAlign: 'right' }]}>
+        <Txt numberOfLines={1} style={[font(600, 16, 24), { textAlign: stacked ? 'left' : 'right' }]}>
           {amount}
         </Txt>
       </View>
@@ -224,7 +226,7 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, overflow: 'hidden' },
   cell: { flexGrow: 1, flexBasis: 140, paddingVertical: 12, paddingHorizontal: 16, gap: 2 },
   k: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  lineGroup: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingTop: 14, paddingBottom: 6, paddingHorizontal: 16 },
+  lineGroup: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8, rowGap: 2, paddingTop: 14, paddingBottom: 6, paddingHorizontal: 16 },
   line: { paddingVertical: 12, paddingHorizontal: 16, gap: 4 },
   lineTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   tags: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 4 },

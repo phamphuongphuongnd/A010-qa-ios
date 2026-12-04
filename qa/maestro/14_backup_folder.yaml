@@ -1,0 +1,143 @@
+appId: com.mandaglobalvn.terpbook
+name: 14_backup_folder
+---
+# S-22 on iOS: Back up now → set the password (twice) → share sheet → "Did you save the backup?" → I saved it.
+# Then Weekly → Files folder picker → On My iPhone/iPad → Open → weekly on; RESTART the app and Back up now writes
+# into the folder through the stored bookmark. run-ios.sh then counts the files in "On My iPhone" (BFILE).
+- runFlow: common/more.yaml
+- scrollUntilVisible:
+    element:
+      id: "more-backup"
+    timeout: 90000
+- tapOn:
+    id: "more-backup"
+- extendedWaitUntil:
+    visible:
+      id: "backup-now"
+    timeout: 10000
+- takeScreenshot: ${LANE}_14a_s22
+- tapOn:
+    id: "backup-now"
+- extendedWaitUntil:
+    visible: "Set a backup password"
+    timeout: 10000
+- tapOn:
+    id: "pw-1"
+- inputText: "qa-backup-pass-1"
+# Pro Max (AX-XL): the second field is behind the keyboard; scroll it to the middle by id (no blind swipes: they
+# moved the sheet under the finger and the second entry was appended to the first field).
+- runFlow:
+    when:
+      true: ${LANE == 'pm-dark-axl'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "pw-2"
+          centerElement: true
+          timeout: 60000
+- tapOn:
+    id: "pw-2"
+- inputText: "qa-backup-pass-1"
+- takeScreenshot: ${LANE}_14a2_password_keyboard_up
+# The keyboard half-covers the footer button on a small iPhone: scroll the sheet up, then tap.
+- runFlow:
+    when:
+      true: ${LANE != 'pm-dark-axl'}
+    commands:
+      - swipe:
+          start: "50%,45%"
+          end: "50%,20%"
+          duration: 300
+- takeScreenshot: ${LANE}_14b_password
+- tapOn:
+    id: "pw-set"
+# Pro Max AX-XL (run 47052027844): "Password again" stayed empty (the tap after the swipe hit the moving sheet).
+# Enter both again, one field at a time.
+- runFlow:
+    when:
+      visible: "The passwords don't match"
+    commands:
+      - takeScreenshot: ${LANE}_14b2_mismatch_retry
+      - scrollUntilVisible:
+          element:
+            id: "pw-1"
+          direction: UP
+          timeout: 30000
+      - tapOn:
+          id: "pw-1"
+      - eraseText: 60
+      - inputText: "qa-backup-pass-1"
+      - scrollUntilVisible:
+          element:
+            id: "pw-2"
+          centerElement: true
+          timeout: 30000
+      - tapOn:
+          id: "pw-2"
+      - eraseText: 60
+      - inputText: "qa-backup-pass-1"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${LANE}_14b3_retyped
+      - tapOn:
+          id: "pw-set"
+- extendedWaitUntil:
+    visible: ".*(Save to Files|Copy|AirDrop|dismiss popup|Preview|View More).*"
+    timeout: 60000
+- takeScreenshot: ${LANE}_14c_share_sheet
+- runFlow: common/close_share.yaml
+- extendedWaitUntil:
+    visible: 'Did you save the backup\?'
+    timeout: 15000
+- takeScreenshot: ${LANE}_14d_did_you_save
+- tapOn: "I saved it"
+- extendedWaitUntil:
+    visible: "Last backup.*"
+    timeout: 10000
+# iPad: the Files picker is a popover whose content is not in the accessibility hierarchy, so the folder part
+# (Weekly -> picker -> restart -> Back up now into the folder) is only exercised on the iPhone lanes.
+- runFlow:
+    when:
+      true: ${LANE != 'ipad-light'}
+    commands:
+    - tapOn: "Weekly"
+    - extendedWaitUntil:
+        visible: "Cancel"
+        timeout: 30000
+    - waitForAnimationToEnd:
+        timeout: 5000
+    - takeScreenshot: ${LANE}_14e_folder_picker
+    - tapOn:
+        text: "Browse"
+        optional: true
+    - tapOn:
+        text: "On My (iPhone|iPad)"
+        optional: true
+    - waitForAnimationToEnd:
+        timeout: 3000
+    - takeScreenshot: ${LANE}_14f_on_my_device
+    - extendedWaitUntil:
+        visible: "Open"
+        timeout: 30000
+    - tapOn:
+        text: "Open"
+        retryTapIfNoChange: true
+    - extendedWaitUntil:
+        visible: ".*Weekly backup is on.*"
+        timeout: 60000
+    - takeScreenshot: ${LANE}_14g_weekly_on
+    # Restart: the security-scoped URL died with the process; only the bookmark is left.
+    - runFlow: common/more.yaml
+    - scrollUntilVisible:
+        element:
+          id: "more-backup"
+        timeout: 90000
+    - tapOn:
+        id: "more-backup"
+    - tapOn:
+        id: "backup-now"
+    - extendedWaitUntil:
+        visible: "Backed up.*"
+        timeout: 60000
+    - takeScreenshot: ${LANE}_14h_saved_after_restart
+    - assertNotVisible: ".*reach the.*folder.*"
