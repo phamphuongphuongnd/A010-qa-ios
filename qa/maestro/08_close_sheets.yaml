@@ -35,11 +35,10 @@ name: 08_close_sheets
 - takeScreenshot: ${LANE}_08c_s05_keypad
 # Close the number pad with a tap on the (non-interactive) live-total text, then on the title; at Accessibility XL
 # the pad otherwise hides Save (run 47085259756, iOS-06).
-# iOS-07: drag the sheet body down (keyboardDismissMode) to close the number pad; Save was under it.
-- swipe:
-    start: "50%,36%"
-    end: "50%,50%"
-    duration: 400
+# iOS-07: the number pad has a "Done" bar above it (iOS has no Return key there); Save was under the pad.
+- tapOn:
+    text: "Done"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - waitForAnimationToEnd:

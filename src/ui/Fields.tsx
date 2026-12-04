@@ -1,6 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
+  InputAccessoryView,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -125,6 +127,25 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'editable
   style?: StyleProp<ViewStyle>;
 }
 
+/**
+ * iOS QA iOS-07: the iOS number / decimal pads have no Return key, so a field using one (Miles, Amount, %) could not be
+ * closed, and at Accessibility XL the sheet's Save button stayed under the pad. A "Done" bar above the pad closes it.
+ */
+export const DONE_BAR_ID = 'terpbook-done-bar';
+export const needsDoneBar = (keyboardType: TextInputProps['keyboardType'], os: string = Platform.OS) =>
+  os === 'ios' && (keyboardType === 'decimal-pad' || keyboardType === 'number-pad' || keyboardType === 'numeric' || keyboardType === 'phone-pad');
+
+function DoneBar() {
+  const { colors } = useTheme();
+  return (
+    <InputAccessoryView nativeID={DONE_BAR_ID}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8, backgroundColor: colors.surfaceRaised, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}>
+        <TextButton label={t('common:actions.done')} onPress={() => Keyboard.dismiss()} />
+      </View>
+    </InputAccessoryView>
+  );
+}
+
 /** Text field (mockup Components › Form controls). Multiline = note box (88 high). */
 export function TextField({
   label,
@@ -181,9 +202,11 @@ export function TextField({
           </View>
         ) : null}
         {prefix ? <Txt style={[font(500, 17, 24), { color: colors.inkMuted }]}>{prefix}</Txt> : null}
+        {needsDoneBar(input.keyboardType) && focused ? <DoneBar /> : null}
         <TextInput
           ref={ref}
           {...input}
+          inputAccessoryViewID={needsDoneBar(input.keyboardType) ? DONE_BAR_ID : input.inputAccessoryViewID}
           multiline={multiline}
           editable={!isDisabled}
           accessibilityLabel={input.accessibilityLabel ?? a11yName}
