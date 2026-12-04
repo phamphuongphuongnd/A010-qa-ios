@@ -62,7 +62,7 @@
 - [ ] Thử máy iOS thật (khi Phương có máy) · TestFlight · Apple Team ID (Bước 6)
 
 ## Bước 6 — Kiểm cuối & lên store
-- [ ] Giả lập người dùng thật trên máy, xem giao diện từng màn
+- [ ] Giả lập người dùng thật trên máy, xem giao diện từng màn — **Phương 4/12: chờ iOS xong, rồi thử lại lần cuối các chức năng chính của app** (không làm trước)
 - [ ] Store listing + privacy + Data safety / App Privacy + ảnh store
 - [ ] **Dừng: báo Phương** — Phương tạo khoá ký, Apple Team ID → tag `1.0.0` → AAB + iOS
 - [ ] checklists release-android + release-ios
